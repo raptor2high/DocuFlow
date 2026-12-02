@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(OrbitWindowsTfm)</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\**\*" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DocuFlow.Core/DocuFlow.Core.csproj" />
+    <ProjectReference Include="../DocuFlow.Infrastructure/DocuFlow.Infrastructure.csproj" />
+    <ProjectReference Include="../DocuFlow.Jobs/DocuFlow.Jobs.csproj" />
+    <ProjectReference Include="../DocuFlow.Windows/DocuFlow.Windows.csproj" />
+  </ItemGroup>
+</Project>

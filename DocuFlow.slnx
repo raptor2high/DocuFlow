@@ -1,0 +1,12 @@
+﻿<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DocuFlow.App/DocuFlow.App.csproj" />
+    <Project Path="src/DocuFlow.Conversion/DocuFlow.Conversion.csproj" />
+    <Project Path="src/DocuFlow.Core/DocuFlow.Core.csproj" />
+    <Project Path="src/DocuFlow.Infrastructure/DocuFlow.Infrastructure.csproj" />
+    <Project Path="src/DocuFlow.Jobs/DocuFlow.Jobs.csproj" />
+    <Project Path="src/DocuFlow.Tools/DocuFlow.Tools.csproj" />
+    <Project Path="src/DocuFlow.UI/DocuFlow.UI.csproj" />
+    <Project Path="src/DocuFlow.Windows/DocuFlow.Windows.csproj" />
+  </Folder>
+</Solution>

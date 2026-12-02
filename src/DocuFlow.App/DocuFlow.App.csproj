@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(OrbitWindowsTfm)</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>DocuFlow</AssemblyName>
+    <RootNamespace>DocuFlow.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\DocuFlow.UI\Assets\docuflow-logo.ico</ApplicationIcon>
+    <Description>DocuFlow: convert, edit and manage files without opening an app.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DocuFlow.Core/DocuFlow.Core.csproj" />
+    <ProjectReference Include="../DocuFlow.Infrastructure/DocuFlow.Infrastructure.csproj" />
+    <ProjectReference Include="../DocuFlow.Jobs/DocuFlow.Jobs.csproj" />
+    <ProjectReference Include="../DocuFlow.Conversion/DocuFlow.Conversion.csproj" />
+    <ProjectReference Include="../DocuFlow.Tools/DocuFlow.Tools.csproj" />
+    <ProjectReference Include="../DocuFlow.Windows/DocuFlow.Windows.csproj" />
+    <ProjectReference Include="../DocuFlow.UI/DocuFlow.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="DocuFlow.SupportUrl" Value="$(DocuFlowSupportUrl)" Condition="'$(DocuFlowSupportUrl)' != ''" />
+    <RuntimeHostConfigurationOption Include="DocuFlow.UpgradeUrl" Value="$(DocuFlowUpgradeUrl)" Condition="'$(DocuFlowUpgradeUrl)' != ''" />
+    <RuntimeHostConfigurationOption Include="DocuFlow.GitHubOwner" Value="$(DocuFlowGitHubOwner)" Condition="'$(DocuFlowGitHubOwner)' != ''" />
+    <RuntimeHostConfigurationOption Include="DocuFlow.GitHubRepository" Value="$(DocuFlowGitHubRepository)" Condition="'$(DocuFlowGitHubRepository)' != ''" />
+    <RuntimeHostConfigurationOption Include="DocuFlow.StoreProductId" Value="$(DocuFlowStoreProductId)" Condition="'$(DocuFlowStoreProductId)' != ''" />
+    <RuntimeHostConfigurationOption Include="DocuFlow.StorePackageFamily" Value="$(DocuFlowStorePackageFamily)" Condition="'$(DocuFlowStorePackageFamily)' != ''" />
+  </ItemGroup>
+  <!-- SkiaSharp and HarfBuzzSharp ship native debug symbols (~100 MB) next to their DLLs; users never need them. -->
+  <Target Name="DropNativeDebugSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+</Project>

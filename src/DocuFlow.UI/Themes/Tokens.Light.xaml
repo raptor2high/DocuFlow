@@ -1,0 +1,72 @@
+<!-- DocuFlow design tokens: LIGHT. Swapped live by ThemeManager. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <sys:Boolean x:Key="Orbit.IsDark">False</sys:Boolean>
+
+    <!-- Brand -->
+    <Color x:Key="Orbit.C.Accent">#1850C6</Color>
+    <Color x:Key="Orbit.C.AccentHover">#1343AC</Color>
+    <Color x:Key="Orbit.C.AccentPressed">#10388F</Color>
+    <Color x:Key="Orbit.C.AccentText">#1749BA</Color>
+    <Color x:Key="Orbit.C.AccentSubtle">#DBEAFE</Color>
+    <Color x:Key="Orbit.C.OnAccent">#FFFFFF</Color>
+
+    <!-- Neutrals -->
+    <Color x:Key="Orbit.C.SurfaceBase">#EFF5FC</Color>
+    <Color x:Key="Orbit.C.Surface">#FFFFFF</Color>
+    <Color x:Key="Orbit.C.SurfaceAlt">#E7F0FB</Color>
+    <Color x:Key="Orbit.C.Card">#F9FCFF</Color>
+    <Color x:Key="Orbit.C.CardHover">#EFF6FF</Color>
+    <Color x:Key="Orbit.C.Stroke">#CFDFF1</Color>
+    <Color x:Key="Orbit.C.StrokeStrong">#839BB7</Color>
+    <Color x:Key="Orbit.C.TextPrimary">#11233B</Color>
+    <Color x:Key="Orbit.C.TextSecondary">#3F5672</Color>
+    <Color x:Key="Orbit.C.TextTertiary">#526A86</Color>
+    <Color x:Key="Orbit.C.SubtleFill">#101A56A1</Color>
+    <Color x:Key="Orbit.C.SubtleFillPressed">#251A56A1</Color>
+
+    <!-- Semantic -->
+    <Color x:Key="Orbit.C.Success">#08704B</Color>
+    <Color x:Key="Orbit.C.Warning">#6340A7</Color>
+    <Color x:Key="Orbit.C.Danger">#AA2B46</Color>
+
+    <!-- Wheel material -->
+    <Color x:Key="Orbit.C.WheelBase">#D6E6FB</Color>
+    <Color x:Key="Orbit.C.WheelTint">#A0EAF4FF</Color>
+    <Color x:Key="Orbit.C.WheelSegment">#F8FBFF</Color>
+    <sys:Double x:Key="Orbit.WheelSegmentOpacity">0.84</sys:Double>
+    <Color x:Key="Orbit.C.WheelSegmentText">#11233B</Color>
+    <Color x:Key="Orbit.C.WheelHub">#F5F5FAFF</Color>
+    <Color x:Key="Orbit.C.WheelRimTop">#E8FFFFFF</Color>
+    <Color x:Key="Orbit.C.WheelRimBottom">#605985BB</Color>
+    <sys:Double x:Key="Orbit.WheelShadowOpacity">0.20</sys:Double>
+    <sys:Double x:Key="Orbit.ToastShadowOpacity">0.14</sys:Double>
+
+    <!-- Brushes -->
+    <SolidColorBrush x:Key="Orbit.Accent" Color="{StaticResource Orbit.C.Accent}" />
+    <SolidColorBrush x:Key="Orbit.AccentHover" Color="{StaticResource Orbit.C.AccentHover}" />
+    <SolidColorBrush x:Key="Orbit.AccentPressed" Color="{StaticResource Orbit.C.AccentPressed}" />
+    <SolidColorBrush x:Key="Orbit.AccentText" Color="{StaticResource Orbit.C.AccentText}" />
+    <SolidColorBrush x:Key="Orbit.AccentSubtle" Color="{StaticResource Orbit.C.AccentSubtle}" />
+    <SolidColorBrush x:Key="Orbit.OnAccent" Color="{StaticResource Orbit.C.OnAccent}" />
+    <LinearGradientBrush x:Key="Orbit.BrandPanel" StartPoint="0,0" EndPoint="1,0.8">
+        <GradientStop Color="{StaticResource Orbit.C.AccentSubtle}" Offset="0" />
+        <GradientStop Color="{StaticResource Orbit.C.Surface}" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="Orbit.SurfaceBase" Color="{StaticResource Orbit.C.SurfaceBase}" />
+    <SolidColorBrush x:Key="Orbit.Surface" Color="{StaticResource Orbit.C.Surface}" />
+    <SolidColorBrush x:Key="Orbit.SurfaceAlt" Color="{StaticResource Orbit.C.SurfaceAlt}" />
+    <SolidColorBrush x:Key="Orbit.CardFill" Color="{StaticResource Orbit.C.Card}" />
+    <SolidColorBrush x:Key="Orbit.CardFillHover" Color="{StaticResource Orbit.C.CardHover}" />
+    <SolidColorBrush x:Key="Orbit.Stroke" Color="{StaticResource Orbit.C.Stroke}" />
+    <SolidColorBrush x:Key="Orbit.StrokeStrong" Color="{StaticResource Orbit.C.StrokeStrong}" />
+    <SolidColorBrush x:Key="Orbit.TextPrimary" Color="{StaticResource Orbit.C.TextPrimary}" />
+    <SolidColorBrush x:Key="Orbit.TextSecondary" Color="{StaticResource Orbit.C.TextSecondary}" />
+    <SolidColorBrush x:Key="Orbit.TextTertiary" Color="{StaticResource Orbit.C.TextTertiary}" />
+    <SolidColorBrush x:Key="Orbit.SubtleFill" Color="{StaticResource Orbit.C.SubtleFill}" />
+    <SolidColorBrush x:Key="Orbit.SubtleFillPressed" Color="{StaticResource Orbit.C.SubtleFillPressed}" />
+    <SolidColorBrush x:Key="Orbit.Success" Color="{StaticResource Orbit.C.Success}" />
+    <SolidColorBrush x:Key="Orbit.Warning" Color="{StaticResource Orbit.C.Warning}" />
+    <SolidColorBrush x:Key="Orbit.Danger" Color="{StaticResource Orbit.C.Danger}" />
+</ResourceDictionary>
