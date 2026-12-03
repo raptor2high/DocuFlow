@@ -17,7 +17,7 @@ public partial class SettingsWindow
         new("General",
         [
             new("General", "General", "\uE713", "explorer steady clicks startup sign-in completion notifications output undo guide tour rate extra tools"),
-            new("Appearance", "Appearance", "\uE790", "theme light dark accent motion language glass wheel size"),
+            new("Appearance", "Appearance", "\uE790", "theme light dark accent motion glass wheel size"),
             new("Shortcuts", "Shortcuts", "\uE765", "hotkey gesture mouse"),
             new("Keys", "Keys", "\uE765", "keyboard key bindings"),
         ]),

@@ -33,6 +33,7 @@ public partial class OnboardingWindow : Window
     public OnboardingWindow(string triggerKey, IGuideAssets? assets = null, string? practiceFolder = null)
     {
         InitializeComponent();
+        WindowBackdrop.Attach(this);
         _triggerKey = triggerKey;
         _practiceFolder = practiceFolder ?? System.IO.Path.Combine(System.IO.Path.GetTempPath(), "DocuFlow guide");
         _steps =

@@ -31,6 +31,7 @@ public sealed class SwitchWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen; UseLayoutRounding = true;
         Icon = new BitmapImage(new Uri("pack://application:,,,/DocuFlow.UI;component/Assets/docuflow-logo.ico"));
         SetResourceReference(BackgroundProperty, "Orbit.SurfaceBase");
+        WindowBackdrop.Attach(this);
         SetResourceReference(ForegroundProperty, "Orbit.TextPrimary");
         FontFamily = (FontFamily)FindResource("Orbit.Font.Text");
         Content = _body;

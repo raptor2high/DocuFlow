@@ -132,10 +132,17 @@ public sealed class RadialWheel : Window
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(ApplyRect); // WPF applies the OS-suggested rect; keep ours
         Handle = new WindowInteropHelper(this).EnsureHandle();
         ApplyTheme();
+        ThemeManager.Current.Changed += OnThemeChanged;
+        Closed += (_, _) => ThemeManager.Current.Changed -= OnThemeChanged;
     }
 
     public IntPtr Handle { get; }
     public int Highlight => _highlight;
+
+    private void OnThemeChanged()
+    {
+        if (IsVisible && !ThemeManager.Current.GlassEnabled) _backdrop.Source = null;
+    }
     public int ItemCount => _visuals.Count;
 
     // ------------------------------------------------------------------ appearance
@@ -357,7 +364,7 @@ public sealed class RadialWheel : Window
         _center = new Win32.POINT(cx, cy);
         int max = (int)Math.Round(Extent * _scale * MaxDensity);
         _capture = new Win32.RECT(cx - max / 2, cy - max / 2, cx - max / 2 + max, cy - max / 2 + max);
-        _backdrop.Source = SystemParameters.HighContrast ? null : ScreenInfo.Capture(_capture);
+        _backdrop.Source = ThemeManager.Current.GlassEnabled ? ScreenInfo.Capture(_capture) : null;
         Place();
         ApplyTheme();
         ApplyRect();

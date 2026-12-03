@@ -419,22 +419,6 @@
                 <!-- Appearance -->
                 <StackPanel x:Name="Appearance" Style="{StaticResource Page}">
                     <TextBlock Text="Appearance" Style="{StaticResource Orbit.Text.Subtitle}" Margin="2,0,0,16" />
-                    <Border Style="{StaticResource SettingsCard}">
-                        <DockPanel>
-                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE774;" />
-                            <Border DockPanel.Dock="Right" Style="{StaticResource Orbit.SegmentHost}" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" Opacity="0.65">
-                                    <RadioButton Style="{StaticResource Orbit.Segment}" Content="Windows" GroupName="PreviewLanguage" IsChecked="True" IsEnabled="False" />
-                                    <RadioButton Style="{StaticResource Orbit.Segment}" Content="English" GroupName="PreviewLanguage" IsEnabled="False" />
-                                    <RadioButton Style="{StaticResource Orbit.Segment}" Content="العربية" GroupName="PreviewLanguage" IsEnabled="False" AutomationProperties.Name="Arabic" />
-                                </StackPanel>
-                            </Border>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Language" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Language selection is planned." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
                     <Border Style="{StaticResource SettingsCard}" Padding="16,14,16,16">
                         <StackPanel>
                             <TextBlock Text="Theme" Style="{StaticResource RowTitle}" />
@@ -471,11 +455,11 @@
                     <Border Style="{StaticResource SettingsCard}">
                         <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE7F4;" />
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsEnabled="False" AutomationProperties.Name="Glass look"
-                                      ToolTipService.ShowOnDisabled="True" ToolTip="Planned setting" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}"
+                                      IsChecked="{Binding GlassLook}" AutomationProperties.Name="Glass look" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Glass look" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="A manual control for the translucent background is planned." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                                <TextBlock Text="Softly blur what is behind DocuFlow windows where glass is supported. Turn it off for a solid background. Follows Windows' Transparency effects setting." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                             </StackPanel>
                         </DockPanel>
                     </Border>

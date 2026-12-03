@@ -80,3 +80,13 @@ This log starts with the Settings redesign during MVP development. Add future en
 ## 008 — 3 December 2026 — Clearer Steady clicks description
 
 - Updated the description in General to explain where Steady clicks helps prevent accidental drags and how to restore the previous Windows settings.
+
+## 009 — 3 December 2026 — Removed the language picker
+
+- Removed the Language row from Appearance and its search keyword. DocuFlow opens in English.
+
+## 010 — 3 December 2026 — Glass look
+
+- Added a working **Glass look** switch in Appearance. On shows a softly blurred backdrop in Settings and supported DocuFlow windows. Off switches to a solid background and clears the file wheel's blur.
+- The preference is saved and defaults to On. Windows Transparency effects and high contrast can keep the background solid.
+- The Release build passed. Verified On and Off with Windows Desktop Acrylic in light and dark mode, and checked that the switch saves its value and turns off the wheel's blur.

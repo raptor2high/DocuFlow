@@ -25,6 +25,7 @@ public sealed class AppSettings
 
     // Appearance
     public AppTheme Theme { get; set; } = AppTheme.System;
+    public bool GlassLook { get; set; } = true;
     public bool UseWindowsAccent { get; set; }
     public WheelSize WheelSize { get; set; } = WheelSize.Standard;
     public bool ReduceMotion { get; set; }

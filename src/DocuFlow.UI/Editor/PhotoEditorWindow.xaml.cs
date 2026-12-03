@@ -40,6 +40,7 @@ public partial class PhotoEditorWindow : Window
     public PhotoEditorWindow(BitmapSource source, string fileName)
     {
         InitializeComponent();
+        WindowBackdrop.Attach(this);
         _source = source;
         _w = source.PixelWidth;
         _h = source.PixelHeight;

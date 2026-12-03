@@ -2,23 +2,43 @@ using System.Runtime.InteropServices;
 using System.Windows.Media;
 using Microsoft.Win32;
 using UIColorType = global::Windows.UI.ViewManagement.UIColorType;
+using UISettings = global::Windows.UI.ViewManagement.UISettings;
 
 namespace DocuFlow.Windows.Shell;
 
-/// <summary>Reads the Windows app theme and accent colour, and reports changes (WM_SETTINGCHANGE "ImmersiveColorSet").</summary>
+/// <summary>Reads Windows appearance preferences and reports changes.</summary>
 public sealed class SystemTheme : IDisposable
 {
     private const int WM_SETTINGCHANGE = 0x001A, WM_DWMCOLORIZATIONCOLORCHANGED = 0x0320, WM_SYSCOLORCHANGE = 0x0015;
     private readonly MessageWindow _window;
+    private readonly UISettings? _uiSettings;
 
     public SystemTheme(MessageWindow window)
     {
         _window = window;
         _window.Message += OnMessage;
+        try
+        {
+            var settings = new UISettings();
+            settings.AdvancedEffectsEnabledChanged += OnTransparencyChanged;
+            _uiSettings = settings;
+        }
+        catch { /* The solid fallback is available even if UISettings cannot be monitored. */ }
     }
 
-    /// <summary>Raised on the UI thread when the light/dark preference, accent or contrast settings change.</summary>
+    /// <summary>May be raised on a background thread for Windows transparency changes.</summary>
     public event Action? Changed;
+
+    public static bool TransparencyEffectsEnabled
+    {
+        get
+        {
+            try { return new UISettings().AdvancedEffectsEnabled; }
+            catch { return false; }
+        }
+    }
+
+    private void OnTransparencyChanged(UISettings sender, object args) => Changed?.Invoke();
 
     public static bool IsDark
     {
@@ -51,7 +71,7 @@ public sealed class SystemTheme : IDisposable
     {
         try
         {
-            var c = new global::Windows.UI.ViewManagement.UISettings().GetColorValue(kind);
+            var c = new UISettings().GetColorValue(kind);
             return Color.FromRgb(c.R, c.G, c.B);
         }
         catch { return null; }
@@ -67,5 +87,10 @@ public sealed class SystemTheme : IDisposable
         return false;
     }
 
-    public void Dispose() => _window.Message -= OnMessage;
+    public void Dispose()
+    {
+        _window.Message -= OnMessage;
+        if (_uiSettings is not null)
+            _uiSettings.AdvancedEffectsEnabledChanged -= OnTransparencyChanged;
+    }
 }

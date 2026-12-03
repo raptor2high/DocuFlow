@@ -19,6 +19,7 @@ public partial class TrimWindow : Window
     public TrimWindow(string path, TimeSpan length, bool isVideo)
     {
         InitializeComponent();
+        WindowBackdrop.Attach(this);
         _length = length > TimeSpan.Zero ? length : TimeSpan.FromSeconds(1);
         Title = $"{Path.GetFileName(path)} · Trim";
         FileNameText.Text = Path.GetFileName(path);

@@ -151,7 +151,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         AppDomain.CurrentDomain.UnhandledException += (_, ex) => Log.Error("Unhandled exception", ex.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, ex) => { Log.Error("Unobserved task exception", ex.Exception); ex.SetObserved(); };
 
-        ThemeManager.Current.Apply(_settings.Theme, _settings.UseWindowsAccent, _settings.ReduceMotion);
+        ApplyAppearance();
 
         ClipboardCaptures.Folder = Path.Combine(_paths.LocalDirectory, "Clipboard");
         _registry = BuildRegistry(new FileActionsProvider(() => _settings.RecentFolders, RememberFolder), () => _settings.CustomActions,
@@ -229,7 +229,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
 
     private void ApplyAppearance()
     {
-        ThemeManager.Current.Apply(_settings.Theme, _settings.UseWindowsAccent, _settings.ReduceMotion);
+        ThemeManager.Current.Apply(_settings.Theme, _settings.UseWindowsAccent, _settings.ReduceMotion, _settings.GlassLook);
     }
 
     private void ApplyInteractionSettings()
@@ -323,7 +323,8 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         change(_settings);
         _settings.Normalize();
 
-        if (before.Theme != _settings.Theme || before.UseWindowsAccent != _settings.UseWindowsAccent || before.ReduceMotion != _settings.ReduceMotion)
+        if (before.Theme != _settings.Theme || before.GlassLook != _settings.GlassLook ||
+            before.UseWindowsAccent != _settings.UseWindowsAccent || before.ReduceMotion != _settings.ReduceMotion)
             ApplyAppearance();
         if (before.KeyboardShortcut != _settings.KeyboardShortcut || before.WheelShortcut != _settings.WheelShortcut) ApplyHotkey();
         if (before.ContextMenu != _settings.ContextMenu) ApplyContextMenu();

@@ -89,6 +89,7 @@ public sealed class SettingsViewModel : ObservableObject
     public bool ThemeDark { get => S.Theme == AppTheme.Dark; set { if (value) SetTheme(AppTheme.Dark); } }
     private void SetTheme(AppTheme t) => Set(s => s.Theme = t, nameof(ThemeSystem), nameof(ThemeLight), nameof(ThemeDark), nameof(AccentFallbackVisible));
 
+    public bool GlassLook { get => S.GlassLook; set => Set(s => s.GlassLook = value, nameof(GlassLook)); }
     public bool UseWindowsAccent { get => S.UseWindowsAccent; set => Set(s => s.UseWindowsAccent = value, nameof(UseWindowsAccent), nameof(AccentFallbackVisible)); }
     public bool AccentFallbackVisible => S.UseWindowsAccent && _host.AccentFallbackActive;
 

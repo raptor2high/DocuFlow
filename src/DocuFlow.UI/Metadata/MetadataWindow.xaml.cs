@@ -19,6 +19,7 @@ public partial class MetadataWindow : Window
     public MetadataWindow(MetadataSnapshot snapshot)
     {
         InitializeComponent();
+        WindowBackdrop.Attach(this);
         _snapshot = snapshot;
         Title = $"{Path.GetFileName(snapshot.Path)} · Info";
         FileNameText.Text = Path.GetFileName(snapshot.Path);
