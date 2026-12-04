@@ -26,7 +26,7 @@ public sealed class InteractionController : IDropSink, IDisposable
         public IReadOnlyList<OperationDescriptor> Flat = [];
         public IReadOnlyList<OperationDescriptor> Items = [];
         public OperationDescriptor? OpenGroup;
-        /// <summary>Opened from the keyboard on selected files: the pointer hovers and clicks instead of dragging.</summary>
+        /// <summary>The wheel uses clicks after a centre release or when opened for a selection.</summary>
         public bool ClickMode;
         public int LastHit = WheelGeometry.HitOutside;
         public bool EnterSeen, OverWheel, Dropped;
@@ -97,7 +97,7 @@ public sealed class InteractionController : IDropSink, IDisposable
     public Action<string, string>? RememberChoice { get; set; }
 
     /// <summary>A wheel is open (dragging, keyboard flow or preview).</summary>
-    public bool IsActive => _session is not null;
+    public bool IsActive => _session is not null || _previewTimer?.IsEnabled == true;
 
     /// <summary>Every finished job: (input files, files written). Used by the guide's practice step.</summary>
     public event Action<IReadOnlyList<string>, IReadOnlyList<string>>? JobFinished;
@@ -111,6 +111,7 @@ public sealed class InteractionController : IDropSink, IDisposable
 
     private void OnTrigger()
     {
+        if (_previewTimer?.IsEnabled == true && !_detector.IsArmed) return;
         if (_session is not null) { CycleMode(); return; }
         Open();
     }
@@ -221,8 +222,9 @@ public sealed class InteractionController : IDropSink, IDisposable
     private void OnDragButtonReleased()
     {
         if (_session is not { } s) return;
-        if (s.ClickMode) { OnClick(s); return; }
-        if (CanKeepOpen(s) && _wheel.HitTest(ScreenInfo.CursorPosition) == WheelGeometry.HitHub) { KeepOpen(s); return; }
+        var point = ScreenInfo.CursorPosition;
+        if (s.ClickMode) { OnClick(s, point); return; }
+        if (TryKeepOpen(s, _wheel.HitTest(point))) return;
         // If the pointer is over the wheel, OLE's Drop may still be on its way: wait briefly for it.
         if (s.OverWheel && !s.Dropped)
         {
@@ -241,21 +243,26 @@ public sealed class InteractionController : IDropSink, IDisposable
     /// The drag was let go in the centre: nothing is dropped, and the wheel stays open in click mode (as from the
     /// keyboard shortcut). Hover and click a choice; the centre or the wheel key switches mode; clicking outside or Esc closes.
     /// </summary>
-    private void KeepOpen(Session s)
+    private bool TryKeepOpen(Session s, int hit)
     {
+        if (hit != WheelGeometry.HitHub || !CanKeepOpen(s)) return false;
+
         _deferredDismiss?.Stop();
         _dwell.Stop();
         s.ClickMode = true;
         s.OverWheel = true;
         s.LastHit = WheelGeometry.HitOutside;
+        _detector.AcknowledgeDragRelease();
         _detector.EnsurePolling();
         _hover.Start();
         OnDragOver(ScreenInfo.CursorPosition);
         Log.Info("Wheel kept open (let go in the centre)");
+        return true;
     }
 
     private void Dismiss(bool confirmed, string reason)
     {
+        _previewTimer?.Stop();
         _deferredDismiss?.Stop();
         _dwell.Stop();
         _hover.Stop();
@@ -311,24 +318,25 @@ public sealed class InteractionController : IDropSink, IDisposable
             {
                 var first = OperationMenu.DefaultFor(s.Flat, item);
                 _wheel.SetHub(item.Label, s.ClickMode ? "Click for options" : $"Hold for options · drop: {first.Label}");
-                return new(true, first.DropText, first.DropInsert);
+                return new(!s.ClickMode, first.DropText, first.DropInsert);
             }
             // Formats read "Convert to PNG"; tools and actions already say what they do, so show the file instead.
             string line = EstimateLine(s, item.Id) ?? (item.DropText == "%1" ? Summary(s).Detail : item.DropText.Replace("%1", item.DropInsert));
             _wheel.SetHub(item.Label, line);
-            return new(true, item.DropText, item.DropInsert);
+            return new(!s.ClickMode, item.DropText, item.DropInsert);
         }
         var (value, detail) = Summary(s);
         if (hit == WheelGeometry.HitHub && s.Items.Count > 0)
         {
+            bool keepOpen = !s.ClickMode && CanKeepOpen(s);
             _wheel.SetHub(value, (s.OpenGroup is null, s.ClickMode) switch
             {
                 (true, true) => HasOtherMode(s) ? $"Click for {NextModeLabel(s)}" : "Esc to close",
-                (true, false) => CanKeepOpen(s) ? "Let go to keep it open" : "Release to cancel",
+                (true, false) => keepOpen ? "Let go to keep it open" : "Release to cancel",
                 (false, true) => "Click to go back",
                 _ => "Going back…",
             });
-            return new(false, "Cancel", null);
+            return new(false, keepOpen ? "Let go to keep it open" : "Cancel", null);
         }
         _wheel.SetHub(value, detail);
         return new(false, null, null);
@@ -356,8 +364,8 @@ public sealed class InteractionController : IDropSink, IDisposable
 
     public void OnDragLeave()
     {
+        if (_session is not { ClickMode: false } s) return;
         _dwell.Stop();
-        if (_session is not { } s) return;
         s.OverWheel = false;
         _wheel.SetHighlight(WheelGeometry.HitOutside);
         var (value, detail) = Summary(s);
@@ -366,8 +374,9 @@ public sealed class InteractionController : IDropSink, IDisposable
 
     public void OnDrop(string[] files, Win32.POINT pt)
     {
-        if (_session is not { } s) return;
+        if (_session is not { ClickMode: false } s) return;
         int hit = _wheel.IsVisible ? _wheel.HitTest(pt) : _wheel.Highlight;
+        if (TryKeepOpen(s, hit)) return;
         s.Dropped = true;
         var item = hit >= 0 && hit < s.Items.Count ? s.Items[hit] : null;
         if (item is { IsGroupHeader: true }) item = OperationMenu.DefaultFor(s.Flat, item);
@@ -453,9 +462,8 @@ public sealed class InteractionController : IDropSink, IDisposable
         Log.Info($"Wheel opened from the keyboard for {files.Count} item(s)");
     }
 
-    private void OnClick(Session s)
+    private void OnClick(Session s, Win32.POINT at)
     {
-        var at = ScreenInfo.CursorPosition;
         int hit = _wheel.HitTest(at);
         if (hit >= 0 && hit < s.Items.Count)
         {
@@ -487,17 +495,14 @@ public sealed class InteractionController : IDropSink, IDisposable
     {
         Dismiss(false, "preview");
         var sample = new FileSet([Path.Combine(Path.GetTempPath(), "sample.jpg")]);
-        var flat = Options(sample, OperationMode.Convert);
-        var items = OperationMenu.TopLevel(flat);
-        _session = new Session { Files = sample, Flat = flat, Items = items, EnterSeen = true, Anchor = ScreenInfo.CursorPosition };
+        var items = OperationMenu.TopLevel(Options(sample, OperationMode.Convert));
         _detector.SessionOpen = true;
         _detector.EnsurePolling();
-        _wheel.Open(_session.Anchor, WheelGeometry.SizeFactor(_settings().WheelSize), animate: true);
+        _wheel.Open(ScreenInfo.CursorPosition, WheelGeometry.SizeFactor(_settings().WheelSize), animate: true);
         _wheel.SetContent(OperationMode.Convert, items, "Preview", "Sample options", animate: false);
         if (items.Count > 0) { _wheel.SetHighlight(0); _wheel.SetHub(items[0].Label, items[0].DropText.Replace("%1", items[0].DropInsert)); }
-        _previewTimer?.Stop();
         _previewTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
-        _previewTimer.Tick += (_, _) => { _previewTimer?.Stop(); Dismiss(false, "preview ended"); };
+        _previewTimer.Tick += (_, _) => Dismiss(false, "preview ended");
         _previewTimer.Start();
     }
 

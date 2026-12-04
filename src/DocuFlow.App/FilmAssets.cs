@@ -33,7 +33,7 @@ internal static class FilmAssets
 
         foreach (var theme in new[] { AppTheme.Light, AppTheme.Dark })
         {
-            ThemeManager.Current.Apply(theme, useWindowsAccent: false, reduceMotion: true);
+            ThemeManager.Current.Apply(theme, useWindowsAccent: false, suppressAnimations: true);
             string t = theme == AppTheme.Dark ? "-dark" : "";
             var frost = FilmBackdrop(theme == AppTheme.Dark);
 

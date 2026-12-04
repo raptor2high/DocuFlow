@@ -141,7 +141,10 @@ public sealed class RadialWheel : Window
 
     private void OnThemeChanged()
     {
-        if (IsVisible && !ThemeManager.Current.GlassEnabled) _backdrop.Source = null;
+        if (!IsVisible) return;
+
+        ApplyTheme();
+        if (!ThemeManager.Current.GlassEnabled) _backdrop.Source = null;
     }
     public int ItemCount => _visuals.Count;
 
@@ -274,7 +277,7 @@ public sealed class RadialWheel : Window
             Paint(visual, null);
         }
 
-        if (animate && !ThemeManager.Current.ReduceMotion)
+        if (animate && !ThemeManager.Current.AnimationsSuppressed)
         {
             var d = TimeSpan.FromMilliseconds(140);
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -315,8 +318,8 @@ public sealed class RadialWheel : Window
         Color fill = on ? _accent : _segmentColor;
         double opacity = on ? 1 : _segmentOpacity;
         // A lone option is the whole ring: lifting it would just shift the ring.
-        double rad = v.Angle * Math.PI / 180, lift = on && !ThemeManager.Current.ReduceMotion && _visuals.Count > 1 ? HoverLift : 0;
-        if (animate && !ThemeManager.Current.ReduceMotion)
+        double rad = v.Angle * Math.PI / 180, lift = on && !ThemeManager.Current.AnimationsSuppressed && _visuals.Count > 1 ? HoverLift : 0;
+        if (animate && !ThemeManager.Current.AnimationsSuppressed)
         {
             var dur = TimeSpan.FromMilliseconds(90);
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -371,7 +374,7 @@ public sealed class RadialWheel : Window
         if (!IsVisible) Show();
         ApplyRect();
 
-        if (animate && !ThemeManager.Current.ReduceMotion)
+        if (animate && !ThemeManager.Current.AnimationsSuppressed)
         {
             var ease = new BackEase { Amplitude = 0.3, EasingMode = EasingMode.EaseOut };
             var bloom = TimeSpan.FromMilliseconds(170);
@@ -398,7 +401,7 @@ public sealed class RadialWheel : Window
     public void Dismiss(bool confirmed)
     {
         if (!IsVisible) return;
-        if (!confirmed || ThemeManager.Current.ReduceMotion) { HideNow(); return; }
+        if (!confirmed || ThemeManager.Current.AnimationsSuppressed) { HideNow(); return; }
         var d = TimeSpan.FromMilliseconds(90);
         var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
         _bloom.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.04, d) { EasingFunction = ease });

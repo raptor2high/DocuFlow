@@ -3,7 +3,7 @@ using DocuFlow.Core;
 namespace DocuFlow.Infrastructure;
 
 public enum AppTheme { System, Light, Dark }
-public enum WheelSize { Compact, Standard, Large }
+public enum WheelSize { Compact, Standard, Large, Small }
 public enum TriggerKey { Shift, Ctrl }
 
 /// <summary>
@@ -28,7 +28,6 @@ public sealed class AppSettings
     public bool GlassLook { get; set; } = true;
     public bool UseWindowsAccent { get; set; }
     public WheelSize WheelSize { get; set; } = WheelSize.Standard;
-    public bool ReduceMotion { get; set; }
 
     // Shortcuts
     public TriggerKey TriggerKey { get; set; } = TriggerKey.Shift;
@@ -39,7 +38,11 @@ public sealed class AppSettings
     /// <summary>Letting go of a drag in the wheel's centre keeps the wheel open, to choose with clicks instead of holding.</summary>
     public bool KeepOpenOnCentre { get; set; }
     /// <summary>Ctrl+Alt+Space with nothing selected opens the wheel for what's on the clipboard: copied files or an image.</summary>
+    public bool UseFileUnderPointer { get; set; }
     public bool UseClipboard { get; set; } = true;
+    public bool PasteAsFile { get; set; }
+    public bool ResortAfterRename { get; set; }
+    public ShortcutMacro[] ShortcutMacros { get; set; } = [];
     /// <summary>"DocuFlow" in File Explorer's right-click menu.</summary>
     public bool ContextMenu { get; set; } = true;
 
@@ -99,6 +102,7 @@ public sealed class AppSettings
         var copy = (AppSettings)MemberwiseClone();
         copy.LastUsed = new Dictionary<string, string>(LastUsed, StringComparer.Ordinal);
         copy.CustomActions = CustomActions.Select(a => a.Clone()).ToArray();
+        copy.ShortcutMacros = ShortcutMacros.Select(macro => macro with { StepIds = [.. macro.StepIds] }).ToArray();
         return copy;
     }
 
@@ -119,6 +123,8 @@ public sealed class AppSettings
         if (!Enum.IsDefined(WheelSize)) WheelSize = WheelSize.Standard;
         if (!Enum.IsDefined(TriggerKey)) TriggerKey = TriggerKey.Shift;
         WheelShortcut = KeyCombo.Normalize(WheelShortcut) ?? KeyCombo.DefaultWheel;
+        ShortcutMacros = (ShortcutMacros ?? []).Select(macro => macro?.Normalize()).OfType<ShortcutMacro>()
+            .DistinctBy(macro => macro.Id).ToArray();
         if (OutputLocation == OutputLocation.Folder && string.IsNullOrWhiteSpace(OutputFolder))
             OutputLocation = OutputLocation.BesideOriginal;
         HiddenOptions = (HiddenOptions ?? []).SelectMany(k => RetiredGroups.TryGetValue(k ?? "", out var members) ? members : [k])

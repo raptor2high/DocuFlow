@@ -34,7 +34,7 @@ internal static class UiReview
             new() { Name = "Resize with my script", Program = "python", Arguments = "\"C:\\Tools\\resize.py\" {file} --width 1080", Kind = "Photos", ShowWindow = true },
             new() { Name = "Copy to my NAS", Program = "", Arguments = "robocopy {folder} \\\\nas\\photos {name}.{ext}" },
         ];
-        ThemeManager.Current.Apply(AppTheme.Dark, useWindowsAccent: false, reduceMotion: true);
+        ThemeManager.Current.Apply(AppTheme.Dark, useWindowsAccent: false, suppressAnimations: true);
         var withActions = new OperationRegistry([.. registry.Providers.Where(p => p is not CustomActionsProvider), new CustomActionsProvider(() => samples)],
             licensed: () => false, showLocked: () => true);
         var files = new FileSet([Path.Combine(Path.GetTempPath(), "holiday photo.jpg")]);
@@ -52,7 +52,7 @@ internal static class UiReview
         }
         foreach (var theme in new[] { AppTheme.Light, AppTheme.Dark })
         {
-            ThemeManager.Current.Apply(theme, useWindowsAccent: false, reduceMotion: true);
+            ThemeManager.Current.Apply(theme, useWindowsAccent: false, suppressAnimations: true);
             var bg = (Brush)Application.Current.FindResource("Orbit.SurfaceBase");
             string t = theme.ToString().ToLowerInvariant();
             for (int state = 0; state < 4; state++)
@@ -96,7 +96,7 @@ internal static class UiReview
         int count = 0;
         foreach (var theme in new[] { AppTheme.Light, AppTheme.Dark })
         {
-            ThemeManager.Current.Apply(theme, useWindowsAccent: false, reduceMotion: true);
+            ThemeManager.Current.Apply(theme, useWindowsAccent: false, suppressAnimations: true);
             string t = theme.ToString().ToLowerInvariant();
             var bg = (Brush)Application.Current.FindResource("Orbit.SurfaceBase");
 

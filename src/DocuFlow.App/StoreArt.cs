@@ -36,7 +36,7 @@ internal static class StoreArt
         Directory.CreateDirectory(dir);
         foreach (var theme in new[] { AppTheme.Light, AppTheme.Dark })
         {
-            ThemeManager.Current.Apply(theme, useWindowsAccent: false, reduceMotion: true);
+            ThemeManager.Current.Apply(theme, useWindowsAccent: false, suppressAnimations: true);
             string suffix = theme == AppTheme.Dark ? "-dark" : "";
             var assets = new GuideAssets(registry, scale: 5);
             var stage = new GuideStage(assets, "Shift") { Captions = false };
@@ -64,7 +64,7 @@ internal static class StoreArt
             assets.Dispose();
         }
 
-        ThemeManager.Current.Apply(AppTheme.Light, useWindowsAccent: false, reduceMotion: true);
+        ThemeManager.Current.Apply(AppTheme.Light, useWindowsAccent: false, suppressAnimations: true);
         Logos(dir, registry);
         return 0;
     }

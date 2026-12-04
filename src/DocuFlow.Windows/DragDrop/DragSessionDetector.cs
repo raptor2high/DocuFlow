@@ -175,6 +175,13 @@ public sealed class DragSessionDetector : IDisposable
     /// <summary>Called by the owner when it opens a wheel without a drag (e.g. preview) so Esc still works.</summary>
     public void EnsurePolling() => StartPolling();
 
+    /// <summary>Consumes a drag release so a centre drop delivered by OLE cannot be counted again as a click.</summary>
+    public void AcknowledgeDragRelease()
+    {
+        _imageArmed = _oleArmed = _hookArmed = false;
+        _prevButton = false;
+    }
+
     private void Poll()
     {
         bool button = DragButtonDown, trigger = Win32.IsDown(_triggerVk), escape = Win32.IsDown(Win32.VK_ESCAPE);
@@ -184,7 +191,7 @@ public sealed class DragSessionDetector : IDisposable
         if (escape && !_prevEscape && SessionOpen) EscapePressed?.Invoke();
         if (!button && _prevButton)
         {
-            _imageArmed = _oleArmed = _hookArmed = false;
+            AcknowledgeDragRelease();
             DragButtonReleased?.Invoke();
         }
 

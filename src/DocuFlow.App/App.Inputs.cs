@@ -127,57 +127,140 @@ public partial class App
     /// <summary>The wheel's keyboard shortcut for people: "Ctrl + Alt + Space", or the user's own.</summary>
     private string ShortcutName => KeyCombo.Display(_settings.WheelShortcut);
 
-    /// <summary>Claims (or releases) the wheel's keyboard shortcut (Ctrl+Alt+Space unless the user picked another).</summary>
-    private void ApplyHotkey()
+    /// <summary>Claims a replacement before releasing the active wheel shortcut.</summary>
+    private bool TryApplyHotkey(bool enabled, string combo)
     {
+        if (!enabled)
+        {
+            _hotkey?.Dispose();
+            _hotkey = null;
+            Log.Info("Keyboard shortcut off");
+            return true;
+        }
+        if (_messages is null || !KeyCombo.TryParse(combo, out uint modifiers, out uint key)) return false;
+        if (_hotkey is { Registered: true } current && current.Modifiers == modifiers && current.Key == key) return true;
+
+        var replacement = Shortcuts.Claim(_messages, modifiers, key, OnHotkey);
+        if (!replacement.Registered)
+        {
+            replacement.Dispose();
+            Log.Info($"Keyboard shortcut {combo} could not be registered");
+            return false;
+        }
+
         _hotkey?.Dispose();
-        _hotkey = null;
-        if (!_settings.KeyboardShortcut || _messages is null) { Log.Info("Keyboard shortcut off"); return; }
-        if (!KeyCombo.TryParse(_settings.WheelShortcut, out uint modifiers, out uint key)) KeyCombo.TryParse(KeyCombo.DefaultWheel, out modifiers, out key);
-        // KeyCombo's modifier bits are RegisterHotKey's own (MOD_ALT 1, MOD_CONTROL 2, MOD_SHIFT 4, MOD_WIN 8).
-        _hotkey = Shortcuts.Claim(_messages, modifiers, key, OnHotkey);
-        Log.Info(_hotkey.Registered ? $"Keyboard shortcut {_settings.WheelShortcut} ready" : $"{_settings.WheelShortcut} is taken by another app");
+        _hotkey = replacement;
+        Log.Info($"Keyboard shortcut {combo} ready");
+        return true;
     }
 
-    public bool KeyboardShortcutAvailable => _hotkey?.Registered ?? true;
+    public bool KeyboardShortcutAvailable => _hotkey?.Registered == true;
+
+    public bool TrySetWheelShortcut(string combo)
+    {
+        if (KeyCombo.Normalize(combo) is not { } normalized) return false;
+        if (ShortcutMacro.IsAvailable && _settings.ShortcutMacros.Any(macro => macro.Shortcut == normalized)) return false;
+        if (_settings.KeyboardShortcut && !TryApplyHotkey(true, normalized)) return false;
+        _settings.WheelShortcut = normalized;
+        ApplyPasteAsFileShortcut();
+        ScheduleSave();
+        return true;
+    }
 
     private bool _readingSelection;
 
     private async void OnHotkey()
     {
-        if (Paused || _readingSelection) return;
+        if (_settingsWindow?.CaptureMacroKey(_settings.WheelShortcut) == true) return;
+        if (_settingsWindow?.ConfirmCurrentWheelShortcut() == true) return;
+        if (!_settings.KeyboardShortcut || Paused || _readingSelection) return;
         if (_interaction?.CycleIfOpenFromKeyboard() == true) return; // pressed again: next mode
+        var pointer = ScreenInfo.CursorPosition;
+        var sourceWindow = VsCodeSelection.ForegroundWindow;
+        var shortcut = _hotkey;
+        bool IsCurrent() => !Paused && _settings.KeyboardShortcut && ReferenceEquals(_hotkey, shortcut) &&
+            VsCodeSelection.ForegroundWindow == sourceWindow;
+
         IReadOnlyList<string> files = ExplorerSelection.FromForegroundWindow();
+        if (!IsCurrent()) return;
+        string? explorerFolder = ExplorerSelection.LastFolder;
         Log.Info($"Keyboard shortcut: {ExplorerSelection.LastResult}");
         if (files.Count == 0 && ExplorerSelection.LastWasExplorerView && _messages is not null)
         {
             // Gallery, Home and other views that aren't a folder keep their selection to themselves: copy it.
             _readingSelection = true;
-            try { files = await VsCodeSelection.ReadExplorerCopyAsync(_messages.Handle); }
+            try
+            {
+                var copied = await VsCodeSelection.ReadExplorerCopyAsync(_messages.Handle, sourceWindow, IsCurrent);
+                if (copied is null || !IsCurrent()) return;
+                files = copied;
+            }
             catch (Exception ex) { Log.Warn($"Reading the File Explorer selection with Ctrl+C failed: {ex.Message}"); }
             finally { _readingSelection = false; }
             Log.Info($"Keyboard shortcut: File Explorer view without a folder (Gallery, Home…), copied {files.Count} item(s)");
         }
-        bool vsCode = files.Count == 0 && _messages is not null && VsCodeSelection.IsForeground(out _);
+        if (!IsCurrent()) return;
+        bool vsCode = files.Count == 0 && _messages is not null && VsCodeSelection.IsEditorWindow(sourceWindow);
         if (vsCode)
         {
             _readingSelection = true;
-            try { files = await VsCodeSelection.ReadAsync(_messages!.Handle); }
+            try
+            {
+                var copied = await VsCodeSelection.ReadAsync(_messages!.Handle, sourceWindow, IsCurrent);
+                if (copied is null || !IsCurrent()) return;
+                files = copied;
+            }
             catch (Exception ex) { Log.Warn($"Reading the VS Code selection failed: {ex.Message}"); }
             finally { _readingSelection = false; }
             Log.Info($"Keyboard shortcut in VS Code: {files.Count} item(s)");
         }
-        if (files.Count == 0 && !vsCode && _settings.UseClipboard && FromClipboard(ExplorerSelection.LastFolder) is { } clip)
+        if (!IsCurrent()) return;
+        if (files.Count == 0 && _settings.UseFileUnderPointer)
         {
-            Log.Info($"Keyboard shortcut: nothing selected, using the clipboard ({clip.Files.Count} item(s))");
-            _interaction?.OpenForSelection(clip.Files, clip.OutputFolder, clip.Label);
-            return;
+            _readingSelection = true;
+            try
+            {
+                string? pointedFile = await ExplorerSelection.FromPointerAsync(pointer);
+                if (_settings.UseFileUnderPointer && pointedFile is not null)
+                {
+                    files = [pointedFile];
+                    Log.Info("Keyboard shortcut: using the Explorer file under the pointer");
+                }
+            }
+            finally { _readingSelection = false; }
+            if (!IsCurrent()) return;
+        }
+        if (files.Count == 0 && !vsCode && _settings.UseClipboard)
+        {
+            (FileSet Files, string? OutputFolder, string? Label)? clipboard;
+            _readingSelection = true;
+            try
+            {
+                clipboard = await FromClipboardAsync(explorerFolder);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"Reading the clipboard failed: {ex.Message}");
+                if (IsCurrent())
+                    _toasts.ShowMessage(ToastKind.Info, "Clipboard unavailable",
+                        "Try copying the files or image again.", ScreenInfo.CursorPosition);
+                return;
+            }
+            finally { _readingSelection = false; }
+            if (!IsCurrent() || !_settings.UseClipboard) return;
+            if (clipboard is { } clip)
+            {
+                Log.Info($"Keyboard shortcut: nothing selected, using the clipboard ({clip.Files.Count} item(s))");
+                _interaction?.OpenForSelection(clip.Files, clip.OutputFolder, clip.Label);
+                return;
+            }
         }
         if (files.Count == 0)
         {
-            _toasts.ShowMessage(DocuFlow.UI.Toasts.ToastKind.Info, "Select files first",
+            _toasts.ShowMessage(DocuFlow.UI.Toasts.ToastKind.Info, "No file found",
                 vsCode ? $"Select files in VS Code's Explorer (or open a file), then press {ShortcutName}."
-                : _settings.UseClipboard ? $"Select files in File Explorer, on the desktop or in VS Code, or copy an image, then press {ShortcutName}."
+                : _settings.UseFileUnderPointer ? $"Select a file or point at one in File Explorer or on the desktop, then press {ShortcutName}."
+                : _settings.UseClipboard ? $"Select files or copy files or an image, then press {ShortcutName}."
                 : $"Select files in File Explorer, on the desktop or in VS Code, then press {ShortcutName}.",
                 ScreenInfo.CursorPosition);
             return;
@@ -185,21 +268,56 @@ public partial class App
         _interaction?.OpenForSelection(new FileSet(files));
     }
 
-    /// <summary>"DocuFlow" in File Explorer's right-click menu (Settings → Shortcuts): registered or removed to match.</summary>
-    private void ApplyContextMenu()
+    public string? ContextMenuProblem { get; private set; }
+    private ExplorerSelection.RenameResort? _renameResort;
+    public string? ResortAfterRenameProblem { get; private set; }
+
+    private void ApplyRenameResort()
     {
-        string version = $"{UpdateManager.Current.Major}.{UpdateManager.Current.Minor}.{UpdateManager.Current.Patch}";
-        bool ok = ContextMenu.Apply(_settings.ContextMenu, AppPackage.IsPackaged, AppContext.BaseDirectory, version);
-        Log.Info($"Right-click menu {(_settings.ContextMenu ? "on" : "off")}{(ok ? "" : " (couldn't update the registration)")}");
+        ResortAfterRenameProblem = null;
+        if (!_settings.ResortAfterRename)
+        {
+            _renameResort?.Dispose();
+            _renameResort = null;
+            return;
+        }
+        if (_renameResort is not null || _messages is null) return;
+
+        var watcher = new ExplorerSelection.RenameResort(_messages, () => !Paused);
+        if (watcher.Start()) _renameResort = watcher;
+        else
+        {
+            watcher.Dispose();
+            ResortAfterRenameProblem = "Windows couldn’t start watching for renames. Turn this off and back on to retry.";
+        }
     }
 
-    /// <summary>The right-click menu sent files (WM_COPYDATA, checked by <see cref="ContextMenu.TryReadFiles"/>): open the wheel for them.</summary>
-    private bool OnShellMessage(int msg, IntPtr wParam, IntPtr lParam)
+    /// <summary>Applies the File Explorer preference for the desktop build.</summary>
+    private void ApplyContextMenu()
     {
-        if (ContextMenu.TryReadFiles(msg, lParam) is not { } files) return false;
+        if (AppPackage.IsPackaged)
+        {
+            ContextMenuProblem = "This package doesn’t include a File Explorer extension.";
+            return;
+        }
+        _contextMenu ??= new ContextMenu(files => Dispatcher.BeginInvoke(() => OpenExplorerSelection(files)));
+        ContextMenuProblem = _contextMenu.Apply(_settings.ContextMenu, Path.Combine(AppContext.BaseDirectory, "DocuFlow.exe"));
+        Log.Info(ContextMenuProblem ?? $"Right-click menu {(_settings.ContextMenu ? "on" : "off")}");
+    }
+
+    private void OpenExplorerSelection(IReadOnlyList<string> paths)
+    {
+        if (!_settings.ContextMenu) return;
+        if (Paused)
+        {
+            _toasts.ShowMessage(ToastKind.Info, "DocuFlow is paused",
+                "Resume DocuFlow from the notification area to open the wheel.", ScreenInfo.CursorPosition);
+            return;
+        }
+        var files = new FileSet(paths.Where(path => File.Exists(path) || Directory.Exists(path)));
+        if (files.IsEmpty) return;
         Log.Info($"Right-click menu: {files.Count} item(s)");
-        if (files.Count > 0 && !Paused) Dispatcher.BeginInvoke(() => _interaction?.OpenForSelection(new FileSet(files)));
-        return true;
+        _interaction?.OpenForSelection(files);
     }
 
     /// <summary>Puts a Copy to / Move to destination at the top of the recent folders.</summary>

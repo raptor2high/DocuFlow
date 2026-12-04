@@ -28,6 +28,18 @@ public interface ISettingsHost
     string UpdateButtonText => "Check now";
     bool UpdateBusy => false;
     bool KeyboardShortcutAvailable => true;
+    string? ContextMenuProblem => null;
+    string? PasteAsFileProblem => null;
+    string? ResortAfterRenameProblem => null;
+    IReadOnlyList<MacroStepOption> MacroOptions => [];
+    string? MacroStatus(ShortcutMacro macro) => null;
+    string? SaveMacro(ShortcutMacro macro) => "Custom shortcuts are unavailable in this build.";
+    void DeleteMacro(Guid id) { }
+    bool TrySetWheelShortcut(string combo)
+    {
+        Update(settings => settings.WheelShortcut = combo);
+        return true;
+    }
     /// <summary>The Store version: the Microsoft Store handles updates, so the update switches are hidden.</summary>
     bool StoreManagedUpdates => false;
     bool CanUpdate => false;
@@ -71,6 +83,14 @@ public sealed class SettingsViewModel : ObservableObject
 
     private AppSettings S => _host.Settings;
 
+    public bool MacrosAvailable => ShortcutMacro.IsAvailable;
+    public bool MacrosPlanned => !MacrosAvailable;
+    internal IReadOnlyList<ShortcutMacro> ShortcutMacros => S.ShortcutMacros;
+    internal IReadOnlyList<MacroStepOption> MacroOptions => _host.MacroOptions;
+    internal string? MacroStatus(ShortcutMacro macro) => _host.MacroStatus(macro);
+    internal string? SaveMacro(ShortcutMacro macro) => _host.SaveMacro(macro);
+    internal void DeleteMacro(Guid id) => _host.DeleteMacro(id);
+
     private void Set(Action<AppSettings> change, params string[] related)
     {
         _host.Update(change);
@@ -93,33 +113,77 @@ public sealed class SettingsViewModel : ObservableObject
     public bool UseWindowsAccent { get => S.UseWindowsAccent; set => Set(s => s.UseWindowsAccent = value, nameof(UseWindowsAccent), nameof(AccentFallbackVisible)); }
     public bool AccentFallbackVisible => S.UseWindowsAccent && _host.AccentFallbackActive;
 
+    public bool SizeSmall { get => S.WheelSize == WheelSize.Small; set { if (value) SetSize(WheelSize.Small); } }
     public bool SizeCompact { get => S.WheelSize == WheelSize.Compact; set { if (value) SetSize(WheelSize.Compact); } }
     public bool SizeStandard { get => S.WheelSize == WheelSize.Standard; set { if (value) SetSize(WheelSize.Standard); } }
     public bool SizeLarge { get => S.WheelSize == WheelSize.Large; set { if (value) SetSize(WheelSize.Large); } }
-    private void SetSize(WheelSize size) => Set(s => s.WheelSize = size, nameof(SizeCompact), nameof(SizeStandard), nameof(SizeLarge));
-
-    public bool ReduceMotion { get => S.ReduceMotion; set => Set(s => s.ReduceMotion = value, nameof(ReduceMotion)); }
+    private void SetSize(WheelSize size) => Set(s => s.WheelSize = size, nameof(SizeSmall), nameof(SizeCompact), nameof(SizeStandard), nameof(SizeLarge));
 
     // ---- Shortcuts
     public bool TriggerShift { get => S.TriggerKey == TriggerKey.Shift; set { if (value) SetTrigger(TriggerKey.Shift); } }
     public bool TriggerCtrl { get => S.TriggerKey == TriggerKey.Ctrl; set { if (value) SetTrigger(TriggerKey.Ctrl); } }
     public string TriggerName => S.TriggerKey == TriggerKey.Ctrl ? "Ctrl" : "Shift";
-    public bool KeyboardShortcut { get => S.KeyboardShortcut; set => Set(s => s.KeyboardShortcut = value, nameof(KeyboardShortcut), nameof(KeyboardShortcutHint), nameof(UseClipboardHint)); }
-    public string KeyboardShortcutHint => _host.KeyboardShortcutAvailable
-        ? "Select files in File Explorer, on the desktop or in VS Code, press it, then click an option. Click the shortcut to pick your own keys."
-        : "Another app is using this shortcut, so DocuFlow couldn't claim it. Click it to pick another.";
+    public bool KeyboardShortcut
+    {
+        get => S.KeyboardShortcut;
+        set => Set(s => s.KeyboardShortcut = value, nameof(KeyboardShortcut), nameof(KeyboardShortcutReady),
+            nameof(KeyboardShortcutHint), nameof(KeyboardShortcutGuide), nameof(UseFileUnderPointerHint), nameof(UseClipboardHint),
+            nameof(PasteAsFileProblem), nameof(HasPasteAsFileProblem));
+    }
+    public bool KeyboardShortcutReady => S.KeyboardShortcut && _host.KeyboardShortcutAvailable;
+    public string KeyboardShortcutHint => !KeyboardShortcut
+        ? "Turn this on to open the wheel with a shortcut. You can change the combination while it’s off."
+        : KeyboardShortcutReady
+            ? "Select files in File Explorer, on the desktop or in VS Code, then press the shortcut to open the wheel. Select the shortcut button to change it."
+            : "Windows couldn't register this shortcut. Choose a different combination, or turn it off and back on to retry.";
+    public string KeyboardShortcutGuide => !KeyboardShortcut
+        ? "The keyboard shortcut is off."
+        : KeyboardShortcutReady
+            ? "Open the wheel for selected files. Click the centre to switch modes."
+            : "This shortcut is unavailable. Choose a different combination above.";
     /// <summary>"Ctrl + Alt + Space", or the combination the user picked.</summary>
     public string WheelShortcutText => KeyCombo.Display(S.WheelShortcut);
     public bool WheelShortcutIsDefault => S.WheelShortcut == KeyCombo.DefaultWheel;
-    public void SetWheelShortcut(string combo) => Set(s => s.WheelShortcut = combo, nameof(WheelShortcutText), nameof(WheelShortcutIsDefault), nameof(KeyboardShortcutHint), nameof(UseClipboardHint));
+    public bool TrySetWheelShortcut(string combo)
+    {
+        if (!_host.TrySetWheelShortcut(combo)) return false;
+        Raise(nameof(WheelShortcutText));
+        Raise(nameof(WheelShortcutIsDefault));
+        Raise(nameof(KeyboardShortcutReady));
+        Raise(nameof(KeyboardShortcutHint));
+        Raise(nameof(KeyboardShortcutGuide));
+        Raise(nameof(UseFileUnderPointerHint));
+        Raise(nameof(UseClipboardHint));
+        Raise(nameof(PasteAsFileProblem));
+        Raise(nameof(HasPasteAsFileProblem));
+        return true;
+    }
+    public bool UseFileUnderPointer { get => S.UseFileUnderPointer; set => Set(s => s.UseFileUnderPointer = value, nameof(UseFileUnderPointer)); }
+    public string UseFileUnderPointerHint => KeyboardShortcutReady
+        ? $"With nothing selected, point at a file in File Explorer or on the desktop and press {WheelShortcutText}."
+        : "Requires an available wheel shortcut.";
     public bool UseClipboard { get => S.UseClipboard; set => Set(s => s.UseClipboard = value, nameof(UseClipboard)); }
-    public string UseClipboardHint => S.KeyboardShortcut
-        ? $"With nothing selected, {WheelShortcutText} opens the wheel for what you copied: files, or an image such as a screenshot. Copied images are saved to the folder you're in, or Pictures."
-        : $"Needs {WheelShortcutText} (above), which is off.";
-    public bool ContextMenu { get => S.ContextMenu; set => Set(s => s.ContextMenu = value, nameof(ContextMenu)); }
+    public bool PasteAsFile { get => S.PasteAsFile; set => Set(s => s.PasteAsFile = value, nameof(PasteAsFile), nameof(PasteAsFileProblem), nameof(HasPasteAsFileProblem)); }
+    public string? PasteAsFileProblem => _host.PasteAsFileProblem;
+    public bool HasPasteAsFileProblem => !string.IsNullOrEmpty(PasteAsFileProblem);
+    public bool ResortAfterRename
+    {
+        get => S.ResortAfterRename;
+        set => Set(s => s.ResortAfterRename = value, nameof(ResortAfterRename), nameof(ResortAfterRenameProblem), nameof(HasResortAfterRenameProblem));
+    }
+    public string? ResortAfterRenameProblem => _host.ResortAfterRenameProblem;
+    public bool HasResortAfterRenameProblem => !string.IsNullOrEmpty(ResortAfterRenameProblem);
+    public string UseClipboardHint => !KeyboardShortcut
+        ? $"Needs {WheelShortcutText} (above), which is off."
+        : KeyboardShortcutReady
+            ? $"With no files selected in File Explorer or on the desktop, {WheelShortcutText} can open the wheel for copied files or an image. Image results go to the current folder or Pictures."
+            : "Choose an available keyboard shortcut above to use copied files or images.";
+    public bool ContextMenu { get => S.ContextMenu; set => Set(s => s.ContextMenu = value, nameof(ContextMenu), nameof(ContextMenuProblem), nameof(HasContextMenuProblem)); }
+    public string? ContextMenuProblem => _host.ContextMenuProblem;
+    public bool HasContextMenuProblem => !string.IsNullOrEmpty(ContextMenuProblem);
     public string ContextMenuHint => DocuFlow.Windows.Shell.AppPackage.IsPackaged
-        ? "Right-click files or folders in File Explorer and choose DocuFlow to open the wheel for them."
-        : "Right-click files or folders in File Explorer and choose DocuFlow (on Windows 11, under “Show more options”).";
+        ? "Open the wheel for your File Explorer selection from its right-click menu."
+        : "Right-click selected files or folders in File Explorer and choose Open in DocuFlow. On Windows 11, look under Show more options.";
     public bool LastUsedFirst { get => S.LastUsedFirst; set => Set(s => s.LastUsedFirst = value, nameof(LastUsedFirst)); }
     public bool ShowSizeEstimates { get => S.ShowSizeEstimates; set => Set(s => s.ShowSizeEstimates = value, nameof(ShowSizeEstimates)); }
     public bool OfferUndo { get => S.OfferUndo; set => Set(s => s.OfferUndo = value, nameof(OfferUndo)); }

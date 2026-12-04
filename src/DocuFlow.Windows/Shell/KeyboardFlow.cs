@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Windows.Threading;
 
 namespace DocuFlow.Windows.Shell;
 
@@ -72,8 +73,23 @@ public sealed class GlobalHotkey : IShortcut
 /// The files selected in the foreground File Explorer window or on the desktop, via the Shell automation objects
 /// (Shell.Application). Must run on an STA thread. Returns an empty list when nothing usable is selected.
 /// </summary>
-public static class ExplorerSelection
+public static partial class ExplorerSelection
 {
+    private static readonly Lazy<Dispatcher> ShellLookupDispatcher = new(() =>
+    {
+        var ready = new TaskCompletionSource<Dispatcher>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var worker = new Thread(() =>
+        {
+            ready.SetResult(Dispatcher.CurrentDispatcher);
+            Dispatcher.Run();
+        }) { IsBackground = true, Name = "DocuFlow Explorer lookup" };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        return ready.Task.GetAwaiter().GetResult();
+    });
+
+    private static Task<T> ReadOnShellThread<T>(Func<T> read) => ShellLookupDispatcher.Value.InvokeAsync(read).Task;
+
     /// <summary>What happened, for the log: which window, which tab, how many items.</summary>
     public static string LastResult { get; private set; } = "";
 
@@ -111,35 +127,8 @@ public static class ExplorerSelection
     private static IReadOnlyList<string> Read(IntPtr foreground, string cls)
     {
         LastResult = "";
-        var type = Type.GetTypeFromProgID("Shell.Application");
-        if (type is null) { LastResult = "Shell.Application unavailable"; return []; }
-        dynamic shell = Activator.CreateInstance(type)!;
-        dynamic? view = null;
-
-        if (cls is "Progman" or "WorkerW")
-        {
-            // The desktop is a shell view too: SWC_DESKTOP (8) with SWFO_NEEDDISPATCH (1).
-            object location = 0, root = Type.Missing;
-            view = shell.Windows().FindWindowSW(ref location, ref root, 8, out int _, 1);
-        }
-        else
-        {
-            // Windows 11 tabs share one top-level window. The active tab is the topmost ShellTabWindowClass child;
-            // each tab's browser reports its own tab window, so match on that (the title is only a fallback).
-            IntPtr activeTab = FindWindowEx(foreground, IntPtr.Zero, "ShellTabWindowClass", null);
-            var matches = new List<dynamic>();
-            foreach (dynamic w in shell.Windows())
-            {
-                try { if (new IntPtr((long)w.HWND) == foreground) matches.Add(w); } catch { /* not an Explorer view */ }
-            }
-            view = matches.FirstOrDefault(m => activeTab != IntPtr.Zero && TabWindowOf((object)m) == activeTab);
-            if (view is null && matches.Count > 0)
-            {
-                string title = TitleOf(foreground);
-                view = matches.FirstOrDefault(m => title.StartsWith((string)m.LocationName, StringComparison.OrdinalIgnoreCase)) ?? matches[0];
-            }
-            LastResult = $"{matches.Count} tab(s)";
-        }
+        dynamic? view = FindShellView(foreground, cls, IntPtr.Zero, requireExactTab: false, out string result);
+        LastResult = result;
         if (view is null) { LastResult = "no Explorer view found"; return []; }
 
         try { string? folder = view.Document.Folder.Self.Path; if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder)) LastFolder = folder; } catch { /* a virtual folder (This PC, a ZIP …) */ }
@@ -154,14 +143,42 @@ public static class ExplorerSelection
         return paths;
     }
 
+    private static object? FindShellView(IntPtr window, string cls, IntPtr tab, bool requireExactTab, out string result)
+    {
+        result = "";
+        var type = Type.GetTypeFromProgID("Shell.Application");
+        if (type is null) { result = "Shell.Application unavailable"; return null; }
+        dynamic shell = Activator.CreateInstance(type)!;
+        if (cls is "Progman" or "WorkerW")
+        {
+            // The desktop is a shell view too: SWC_DESKTOP (8) with SWFO_NEEDDISPATCH (1).
+            object location = 0, root = Type.Missing;
+            return shell.Windows().FindWindowSW(ref location, ref root, 8, out int _, 1);
+        }
+
+        // Explorer tabs share one top-level window. Prefer the exact tab HWND when it is known.
+        IntPtr activeTab = tab != IntPtr.Zero ? tab : FindWindowEx(window, IntPtr.Zero, "ShellTabWindowClass", null);
+        var matches = new List<dynamic>();
+        foreach (dynamic candidate in shell.Windows())
+        {
+            try { if (new IntPtr((long)candidate.HWND) == window) matches.Add(candidate); } catch { /* not an Explorer view */ }
+        }
+        result = $"{matches.Count} tab(s)";
+        var view = matches.FirstOrDefault(m => activeTab != IntPtr.Zero && TabWindowOf((object)m) == activeTab);
+        if (view is not null) return view;
+        if (requireExactTab) return activeTab == IntPtr.Zero && matches.Count == 1 ? matches[0] : null;
+        if (matches.Count <= 1) return matches.FirstOrDefault();
+        string title = TitleOf(window);
+        return matches.FirstOrDefault(m => title.StartsWith((string)m.LocationName, StringComparison.OrdinalIgnoreCase)) ?? matches[0];
+    }
+
     /// <summary>The tab window behind one Explorer browser: IServiceProvider → IShellBrowser → IOleWindow::GetWindow.</summary>
     private static IntPtr TabWindowOf(object browser)
     {
         try
         {
-            if (browser is not IServiceProvider sp) return IntPtr.Zero;
-            Guid service = SID_STopLevelBrowser, iid = IID_IShellBrowser;
-            if (sp.QueryService(ref service, ref iid, out IntPtr shellBrowser) != 0 || shellBrowser == IntPtr.Zero) return IntPtr.Zero;
+            IntPtr shellBrowser = QueryShellBrowser(browser);
+            if (shellBrowser == IntPtr.Zero) return IntPtr.Zero;
             try
             {
                 IntPtr getWindow = Marshal.ReadIntPtr(Marshal.ReadIntPtr(shellBrowser), 3 * IntPtr.Size); // IOleWindow::GetWindow
@@ -171,6 +188,13 @@ public static class ExplorerSelection
             finally { Marshal.Release(shellBrowser); }
         }
         catch { return IntPtr.Zero; }
+    }
+
+    private static IntPtr QueryShellBrowser(object browser)
+    {
+        if (browser is not IServiceProvider sp) return IntPtr.Zero;
+        Guid service = SID_STopLevelBrowser, iid = IID_IShellBrowser;
+        return sp.QueryService(ref service, ref iid, out IntPtr shellBrowser) == 0 ? shellBrowser : IntPtr.Zero;
     }
 
     private static readonly Guid SID_STopLevelBrowser = new("4C96BE40-915C-11CF-99D3-00AA004AE837");

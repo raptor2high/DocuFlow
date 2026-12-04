@@ -8,7 +8,10 @@ namespace DocuFlow.UI.Settings;
 
 public partial class SettingsWindow
 {
-    private sealed record NavigationEntry(string Page, string Title, string Glyph, string SearchTerms = "");
+    private sealed record NavigationEntry(string Page, string Title, string Glyph, string SearchTerms = "")
+    {
+        public ImageSource? Icon { get; init; }
+    }
     private sealed record NavigationGroup(string Title, NavigationEntry[] Entries);
     private sealed record PlannedFeature(string Description, string Setting, string Action);
 
@@ -17,8 +20,8 @@ public partial class SettingsWindow
         new("General",
         [
             new("General", "General", "\uE713", "explorer steady clicks startup sign-in completion notifications output undo guide tour rate extra tools"),
-            new("Appearance", "Appearance", "\uE790", "theme light dark accent motion glass wheel size"),
-            new("Shortcuts", "Shortcuts", "\uE765", "hotkey gesture mouse"),
+            new("Appearance", "Appearance", "\uE790", "theme light dark accent glass wheel size"),
+            new("Shortcuts", "Shortcuts", "\uE765", "hotkey gesture mouse wheel key file under pointer clipboard paste file right-click context menu rename re-sort macros"),
             new("Keys", "Keys", "\uE765", "keyboard key bindings"),
         ]),
         new("Files",
@@ -70,6 +73,12 @@ public partial class SettingsWindow
         Pages.RenderTransform = _pageOffset;
         var style = (Style)FindResource("SettingsNavItem");
         var template = (DataTemplate)FindResource("SettingsNavEntry");
+        var icons = new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/DocuFlow.UI;component/Settings/SidebarIcons.xaml"),
+        };
+        TutorialsIcon.Source = (ImageSource)icons["SidebarIcon.Tutorials"];
+
         foreach (var group in Groups)
         {
             var heading = new TextBlock
@@ -85,7 +94,12 @@ public partial class SettingsWindow
 
             foreach (var entry in group.Entries)
             {
-                var row = new ListBoxItem { Content = entry, Style = style, ContentTemplate = template };
+                var row = new ListBoxItem
+                {
+                    Content = entry with { Icon = (ImageSource)icons[$"SidebarIcon.{entry.Page}"] },
+                    Style = style,
+                    ContentTemplate = template,
+                };
                 System.Windows.Automation.AutomationProperties.SetName(row, entry.Title);
                 _navigationRows.Add(entry.Page, row);
                 Nav.Items.Add(row);
@@ -118,7 +132,7 @@ public partial class SettingsWindow
     private void DisplayPage(NavigationEntry entry)
     {
         if (_displayedPage == entry.Page) return;
-        GeneralHelpPopup.IsOpen = false;
+        SettingHelpPopup.IsOpen = false;
         bool animate = IsLoaded && _displayedPage is not null;
         _displayedPage = entry.Page;
         string visible = entry.Page == "Editor" ? nameof(EditorPage) : entry.Page;
@@ -147,24 +161,20 @@ public partial class SettingsWindow
     {
         Pages.BeginAnimation(OpacityProperty, null);
         _pageOffset.BeginAnimation(TranslateTransform.YProperty, null);
-        if (!animate || ThemeManager.Current.HighContrast || !SystemParameters.ClientAreaAnimation) return;
+        if (!animate || ThemeManager.Current.HighContrast || ThemeManager.Current.AnimationsSuppressed) return;
 
-        bool reduceMotion = ThemeManager.Current.ReduceMotion;
-        var fadeDuration = TimeSpan.FromMilliseconds(reduceMotion ? 100 : 190);
+        var duration = TimeSpan.FromMilliseconds(300);
         var easeOut = new QuadraticEase { EasingMode = EasingMode.EaseOut };
-        Pages.BeginAnimation(OpacityProperty, new DoubleAnimation(reduceMotion ? 0.65 : 0.60, 1, fadeDuration)
+        Pages.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration)
         {
             EasingFunction = easeOut,
             FillBehavior = FillBehavior.Stop,
         });
-        if (!reduceMotion)
+        _pageOffset.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(26, 0, duration)
         {
-            _pageOffset.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(26, 0, TimeSpan.FromMilliseconds(300))
-            {
-                EasingFunction = easeOut,
-                FillBehavior = FillBehavior.Stop,
-            });
-        }
+            EasingFunction = easeOut,
+            FillBehavior = FillBehavior.Stop,
+        });
     }
 
     private void OnSearchChanged(object sender, TextChangedEventArgs e)
@@ -200,9 +210,9 @@ public partial class SettingsWindow
         base.OnPreviewKeyDown(e);
         if (e.Handled || _pickingShortcut) return;
 
-        if (e.Key == Key.Escape && GeneralHelpPopup.IsOpen)
+        if (e.Key == Key.Escape && SettingHelpPopup.IsOpen)
         {
-            GeneralHelpPopup.IsOpen = false;
+            SettingHelpPopup.IsOpen = false;
             e.Handled = true;
         }
         else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)

@@ -20,34 +20,40 @@ public partial class SettingsWindow : Window
         InitializeWorkflowPreviews();
         InitializeNavigation();
         BuildActions();
+        RefreshMacroList();
         RefreshWheelShortcut();
+        _vm.PropertyChanged += OnShortcutSettingsChanged;
         ThemeManager.Current.Changed += OnThemeChanged;
-        Closed += (_, _) => ThemeManager.Current.Changed -= OnThemeChanged;
-        Deactivated += (_, _) => GeneralHelpPopup.IsOpen = false;
-        LocationChanged += (_, _) => GeneralHelpPopup.IsOpen = false;
+        Closed += (_, _) =>
+        {
+            _vm.PropertyChanged -= OnShortcutSettingsChanged;
+            ThemeManager.Current.Changed -= OnThemeChanged;
+        };
+        Deactivated += (_, _) => SettingHelpPopup.IsOpen = false;
+        LocationChanged += (_, _) => SettingHelpPopup.IsOpen = false;
     }
 
     private void OnSwitchToStore(object sender, RoutedEventArgs e) => _vm.SwitchToStore();
 
-    private void OnGeneralHelpClick(object sender, RoutedEventArgs e)
+    private void OnSettingHelpClick(object sender, RoutedEventArgs e)
     {
         var anchor = (Button)sender;
-        if (GeneralHelpPopup.IsOpen && GeneralHelpPopup.PlacementTarget == anchor)
+        if (SettingHelpPopup.IsOpen && SettingHelpPopup.PlacementTarget == anchor)
         {
-            GeneralHelpPopup.IsOpen = false;
+            SettingHelpPopup.IsOpen = false;
             return;
         }
 
-        GeneralHelpPopup.PlacementTarget = anchor;
-        GeneralHelpPoints.ItemsSource = AutomationProperties.GetHelpText(anchor)
+        SettingHelpPopup.PlacementTarget = anchor;
+        SettingHelpPoints.ItemsSource = AutomationProperties.GetHelpText(anchor)
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        GeneralHelpPopup.IsOpen = true;
+        SettingHelpPopup.IsOpen = true;
     }
 
     private void OnSettingsPageScrolled(object sender, ScrollChangedEventArgs e)
     {
         if (e.VerticalChange != 0 || e.ViewportHeightChange != 0 || e.ViewportWidthChange != 0)
-            GeneralHelpPopup.IsOpen = false;
+            SettingHelpPopup.IsOpen = false;
     }
 
     /// <summary>The content root, for offscreen design-review renders.</summary>
@@ -57,7 +63,7 @@ public partial class SettingsWindow : Window
     {
         _vm.Refresh();
         ApplyBackdrop();
-        if (ThemeManager.Current.ReduceMotion || ThemeManager.Current.HighContrast) AnimatePageEntrance(false);
+        if (ThemeManager.Current.AnimationsSuppressed || ThemeManager.Current.HighContrast) AnimatePageEntrance(false);
     }
 
     // ------------------------------------------------------------------ Wheel page
@@ -161,6 +167,10 @@ public partial class SettingsWindow : Window
     {
         var answer = MessageBox.Show(this, "Restore all DocuFlow settings to their defaults?", "Reset settings",
             MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
-        if (answer == MessageBoxResult.OK) _vm.ResetCommand.Execute(null);
+        if (answer == MessageBoxResult.OK)
+        {
+            _vm.ResetCommand.Execute(null);
+            RefreshMacroList();
+        }
     }
 }

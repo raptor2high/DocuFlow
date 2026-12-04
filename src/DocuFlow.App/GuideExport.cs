@@ -23,7 +23,7 @@ internal static class GuideExport
         Directory.CreateDirectory(dir);
         foreach (var theme in new[] { AppTheme.Light, AppTheme.Dark })
         {
-            ThemeManager.Current.Apply(theme, useWindowsAccent: false, reduceMotion: true);
+            ThemeManager.Current.Apply(theme, useWindowsAccent: false, suppressAnimations: true);
             var assets = new GuideAssets(registry);
             var stage = new GuideStage(assets, "Shift", flatBackground: true);
             foreach (var scene in Enum.GetValues<GuideScene>())
@@ -63,7 +63,7 @@ internal static class GuideExport
     {
         foreach (var theme in new[] { AppTheme.Light, AppTheme.Dark })
         {
-            ThemeManager.Current.Apply(theme, useWindowsAccent: false, reduceMotion: true);
+            ThemeManager.Current.Apply(theme, useWindowsAccent: false, suppressAnimations: true);
             var assets = new GuideAssets(registry, scale: scale * 2);
             var stage = new GuideStage(assets, "Shift");
             foreach (var scene in Enum.GetValues<GuideScene>())

@@ -15,60 +15,82 @@ namespace DocuFlow.App;
 public partial class App
 {
     /// <summary>Files for the wheel from the clipboard, with where results should go (null: next to the files).</summary>
-    private (FileSet Files, string? OutputFolder, string? Label)? FromClipboard(string? folderInFront)
+    private static async Task<(FileSet Files, string? OutputFolder, string? Label)?> FromClipboardAsync(string? folderInFront)
     {
-        for (int attempt = 1; attempt <= 4; attempt++)
+        for (int attempt = 1; ; attempt++)
         {
             try
             {
-                if (Clipboard.ContainsFileDropList())
-                {
-                    var files = Clipboard.GetFileDropList().Cast<string>().Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
-                    if (files.Count > 0) return (new FileSet(files), null, null);
-                }
-                if (SaveClipboardImage() is { } capture)
-                {
-                    string target = folderInFront ?? Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
-                    var size = Dimensions(capture);
-                    return (new FileSet([capture]), target, size is { } s ? $"Copied image · {s.W} × {s.H}" : "Copied image");
-                }
-                return null;
+                return ReadClipboardData(Clipboard.GetDataObject(), folderInFront, DateTime.Now);
             }
-            catch (COMException) when (attempt < 4) { Thread.Sleep(40 * attempt); } // another app has the clipboard open
-            catch (Exception ex) { Log.Warn($"Reading the clipboard failed: {ex.Message}"); return null; }
+            catch (COMException) when (attempt < 4)
+            {
+                await Task.Delay(40 * attempt); // Another app can briefly have the clipboard open.
+            }
         }
-        return null;
     }
 
-    /// <summary>Saves the clipboard image as PNG among the captures (keeping transparency when the app that copied it did).</summary>
-    private string? SaveClipboardImage()
+    private static (FileSet Files, string? OutputFolder, string? Label)? ReadClipboardData(
+        IDataObject? data, string? folderInFront, DateTime capturedAt)
+    {
+        if (data is null) return null;
+        if (data.GetData(DataFormats.FileDrop, autoConvert: true) is string[] paths)
+        {
+            var files = new FileSet(paths.Where(p => Path.IsPathFullyQualified(p) && (File.Exists(p) || Directory.Exists(p))));
+            if (!files.IsEmpty) return (files, null, null);
+        }
+
+        if (SaveClipboardImage(data, capturedAt) is not { } capture) return null;
+        string target = folderInFront ?? Environment.GetFolderPath(Environment.SpecialFolder.MyPictures, Environment.SpecialFolderOption.DoNotVerify);
+        return (new FileSet([capture.Path]), target, $"Copied image · {capture.Width} × {capture.Height}");
+    }
+
+    private static (string Path, int Width, int Height)? SaveClipboardImage(IDataObject data, DateTime capturedAt)
+    {
+        if (ReadClipboardImage(data) is not { } image) return null;
+        return (WriteClipboardCapture(capturedAt, image.Write), image.Width, image.Height);
+    }
+
+    private static (Action<Stream> Write, int Width, int Height)? ReadClipboardImage(IDataObject data)
+    {
+        // Browsers and Snipping Tool can supply a PNG directly, including its original transparency.
+        if (data.GetData("PNG", autoConvert: false) is MemoryStream png)
+        {
+            byte[] bytes = png.ToArray();
+            BitmapFrame? frame = null;
+            try
+            {
+                using var source = new MemoryStream(bytes, writable: false);
+                var decoder = new PngBitmapDecoder(source, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                frame = decoder.Frames.FirstOrDefault();
+            }
+            catch (Exception ex) when (ex is FileFormatException or NotSupportedException or ArgumentException or COMException)
+            {
+                Log.Info($"Clipboard PNG unreadable ({ex.Message}); using the bitmap");
+            }
+            if (frame is not null) return (output => output.Write(bytes), frame.PixelWidth, frame.PixelHeight);
+        }
+        if (data.GetData(DataFormats.Bitmap, autoConvert: true) is not BitmapSource image) return null;
+
+        // A plain bitmap (Print Screen, older apps) often says "fully transparent" for every pixel by mistake.
+        BitmapSource bitmap = HasAlpha(image) && !AllTransparent(image) ? image : new FormatConvertedBitmap(image, PixelFormats.Bgr24, null, 0);
+        if (!bitmap.IsFrozen) bitmap = (BitmapSource)bitmap.GetCurrentValueAsFrozen();
+        return (output =>
+        {
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            encoder.Save(output);
+        }, image.PixelWidth, image.PixelHeight);
+    }
+
+    private static string WriteClipboardCapture(DateTime capturedAt, Action<Stream> write)
     {
         string folder = ClipboardCaptures.Folder!;
         Directory.CreateDirectory(folder);
         CleanOldCaptures(folder);
-        string path = Path.Combine(folder, $"Copied image {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png");
-
-        // Browsers, Snipping Tool and most modern apps also put a real PNG on the clipboard: keep those exact bytes.
-        if (Clipboard.GetData("PNG") is MemoryStream png)
-        {
-            try
-            {
-                BitmapFrame.Create(png, BitmapCreateOptions.None, BitmapCacheOption.OnLoad); // it really is a PNG
-                File.WriteAllBytes(path, png.ToArray());
-                Log.Info("Clipboard PNG saved for the wheel");
-                return path;
-            }
-            catch (Exception ex) { Log.Info($"Clipboard PNG unreadable ({ex.Message}); using the bitmap"); }
-        }
-        if (!Clipboard.ContainsImage() || Clipboard.GetImage() is not { } image) return null;
-
-        // A plain bitmap (Print Screen, older apps) often says "fully transparent" for every pixel by mistake.
-        BitmapSource frame = HasAlpha(image) && !AllTransparent(image) ? image : new FormatConvertedBitmap(image, PixelFormats.Bgr24, null, 0);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(frame));
-        using (var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None)) encoder.Save(fs);
-        Log.Info($"Clipboard bitmap saved for the wheel ({image.PixelWidth} × {image.PixelHeight})");
-        return path;
+        string name = $"Copied image {capturedAt:yyyy-MM-dd HH.mm.ss}.png";
+        return SafeOutput.Write(Path.Combine(folder, name), new OutputOptions(OutputLocation.Folder, folder),
+            newExtension: null, suffix: null, write, validate: _ => null);
     }
 
     private static bool HasAlpha(BitmapSource image) => image.Format == PixelFormats.Bgra32 || image.Format == PixelFormats.Pbgra32;
@@ -83,18 +105,13 @@ public partial class App
         return true;
     }
 
-    private static (int W, int H)? Dimensions(string png)
-    {
-        try { var f = BitmapFrame.Create(new Uri(png), BitmapCreateOptions.DelayCreation, BitmapCacheOption.None); return (f.PixelWidth, f.PixelHeight); }
-        catch { return null; }
-    }
-
     /// <summary>Captures are only stepping stones: anything older than a day goes.</summary>
     private static void CleanOldCaptures(string folder)
     {
-        foreach (var f in Directory.EnumerateFiles(folder))
+        DateTime cutoff = DateTime.UtcNow.AddDays(-1);
+        foreach (var f in Directory.EnumerateFiles(folder, "Copied image *.png"))
         {
-            try { if (File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-1)) File.Delete(f); } catch { /* in use: next time */ }
+            try { if (File.GetLastWriteTimeUtc(f) < cutoff) File.Delete(f); } catch { /* in use: next time */ }
         }
     }
 }

@@ -123,8 +123,9 @@ public sealed class NativeDropTarget : Ole.IDropTarget
         try
         {
             string[] files = DataObjectReader.ReadFileDrop(pDataObj);
+            bool acceptsFileDrop = files.Length > 0 && _sink.OnDragOver(p).Accept;
             ClearDescription();
-            pdwEffect = files.Length > 0 ? Ole.DROPEFFECT_COPY : Ole.DROPEFFECT_NONE; // never MOVE
+            pdwEffect = acceptsFileDrop ? Ole.DROPEFFECT_COPY : Ole.DROPEFFECT_NONE; // never MOVE
             _helper?.Show(true);
             _helper?.Drop(pDataObj, ref p, pdwEffect);
             _sink.OnDrop(files, p);
