@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -23,32 +22,14 @@ public partial class SettingsWindow
 
     private void InitializeWorkflowPreviews()
     {
-        BuildKeysPreview();
+        BuildKeysPage();
+        BuildDockPage();
         BuildWheelsPreview();
         BuildEditorPreview();
-        BuildScenesPreview();
+        BuildScenesPage();
     }
 
     private void OnExploreProTools(object sender, RoutedEventArgs e) => ShowPage("Upgrade");
-
-    private void BuildKeysPreview()
-    {
-        AddWorkflowHeader(Keys, "Keys", "Find the current file wheel shortcut and preview the keys for planned tools.");
-        AddWorkflowRow(Keys, "\uE777", "Reset all keys", "Restore the default assignments for all shortcuts.", WorkflowButton("Reset all keys", planned: true));
-        var fileWheel = WorkflowButton("");
-        fileWheel.SetBinding(ContentControl.ContentProperty, new Binding(nameof(SettingsViewModel.WheelShortcutText)));
-        fileWheel.ToolTip = "Edit the file wheel shortcut in Shortcuts";
-        fileWheel.Click += (_, _) => ShowPage("Shortcuts");
-        var fileWheelHint = AddWorkflowRow(Keys, "\uE765", "File wheel", "", ShortcutControls("File wheel", fileWheel, planned: false));
-        fileWheelHint.SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.KeyboardShortcutHint)));
-
-        AddWorkflowSection(Keys, "Planned shortcuts");
-        AddWorkflowRow(Keys, "\uECA5", "Dock", "Open your pinned apps, websites, and folders.", ShortcutControls("Dock", WorkflowButton("Ctrl+Alt+D", planned: true)));
-        AddWorkflowRow(Keys, "\uE7FC", "Scenes", "Choose a saved workspace.", ShortcutControls("Scenes", WorkflowButton("Ctrl+Alt+S", planned: true)));
-        foreach (var wheel in WheelPreviews)
-            AddWorkflowRow(Keys, wheel.Glyph, wheel.Name, wheel.Description, ShortcutControls(wheel.Name,
-                WorkflowButton(wheel.Shortcut.Length == 0 ? "Unassigned" : wheel.Shortcut, planned: true)));
-    }
 
     private void BuildWheelsPreview()
     {
@@ -56,7 +37,8 @@ public partial class SettingsWindow
         foreach (var wheel in WheelPreviews)
         {
             AddWorkflowRow(Wheels, wheel.Glyph, wheel.Name, wheel.Description,
-                ShortcutControls(wheel.Name, WorkflowButton(wheel.Shortcut.Length == 0 ? "Unassigned" : wheel.Shortcut, planned: true)));
+                KeyControls(WorkflowButton(wheel.Shortcut.Length == 0 ? "Unassigned" : wheel.Shortcut, planned: true),
+                    KeyToggle($"{wheel.Name} shortcut")));
             if (wheel == WheelPreviews[0]) AddPlaylistPreview();
         }
     }
@@ -123,30 +105,6 @@ public partial class SettingsWindow
         AddWorkflowRow(EditorPage, "\uE8C6", "Cut sections from a video", "Remove a section from within a clip.");
     }
 
-    private void BuildScenesPreview()
-    {
-        AddWorkflowHeader(Scenes, "Scenes", "Save a workspace and bring it back later. Scene switching is planned.");
-        AddWorkflowRow(Scenes, "\uE765", "Open the scene picker", "Choose a saved workspace from the Scenes wheel.", WorkflowButton("Ctrl+Alt+S", planned: true));
-
-        AddWorkflowSection(Scenes, "Example scenes");
-        var examples = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0, 0, -8, 10) };
-        foreach (var (title, glyph) in new[] { ("Gaming", "\uE7FC"), ("Work", "\uE821"), ("Study", "\uE7BE"), ("Chill", "\uE8D6") })
-        {
-            var preview = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var icon = WorkflowText(glyph, "RowGlyph");
-            icon.SetResourceReference(TextBlock.ForegroundProperty, "Orbit.Accent");
-            preview.Children.Add(icon);
-            preview.Children.Add(WorkflowText(title, "Orbit.Text.BodyStrong"));
-            var tile = WorkflowCard(preview);
-            tile.Margin = new Thickness(0, 0, 8, 8);
-            tile.MinHeight = 68;
-            examples.Children.Add(tile);
-        }
-        Scenes.Children.Add(examples);
-        AddWorkflowRow(Scenes, "\uE710", "Save your first scene", "Give a workspace a name so you can return to it later.",
-            WorkflowButton("Create scene", planned: true));
-    }
-
     private void AddWorkflowHeader(Panel page, string title, string description)
     {
         var heading = WorkflowText(title, "Orbit.Text.Subtitle");
@@ -187,32 +145,6 @@ public partial class SettingsWindow
         Style = (Style)FindResource(style),
         TextWrapping = TextWrapping.Wrap,
     };
-
-    private StackPanel ShortcutControls(string name, Button shortcut, bool planned = true)
-    {
-        var toggle = new CheckBox
-        {
-            Style = (Style)FindResource("Orbit.ToggleSwitch"),
-            IsEnabled = !planned,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(9, 0, 0, 0),
-        };
-        AutomationProperties.SetName(toggle, $"{name} shortcut");
-        if (planned)
-        {
-            toggle.ToolTip = "Planned shortcut";
-            ToolTipService.SetShowOnDisabled(toggle, true);
-        }
-        else
-        {
-            toggle.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
-                new Binding(nameof(SettingsViewModel.KeyboardShortcut)));
-        }
-        var controls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        controls.Children.Add(shortcut);
-        controls.Children.Add(toggle);
-        return controls;
-    }
 
     private Button WorkflowButton(string text, bool planned = false)
     {

@@ -238,3 +238,45 @@ This log starts with the Settings redesign during MVP development. Add future en
 - The wheel shortcut picker keeps Ctrl + C for Copy, Ctrl + V for Paste, and Shift + Alt + C for Copy Path in VS Code. It explains each reserved combination and keeps the picker open so you can try another.
 - If an older setup saved one of those combinations, DocuFlow restores Ctrl + Alt + Space and keeps your shortcut switch and Paste as a file preference. Added a test for those upgrades and for valid custom shortcuts.
 - The packaged Explorer command now gives DocuFlow the full paths of the selected items. Verified in a signed Windows 11 test package that the menu opens the wheel when DocuFlow is closed or running, including for a file and a folder selected together. Verified that the Settings toggle hides and restores the command.
+
+## 038 — 4 December 2026 — Keys settings page
+
+- Rebuilt Keys around the file wheel and added the Your Wheels, In File Explorer, Mouse and Keyboard, and Sleep in These Apps groups.
+- The file wheel shortcut can be changed, switched off, retried, or reset from Keys. It uses the same setting as Shortcuts. Reset all keys restores the default assignment for the available shortcut.
+- Added planned rows for Dock, Scenes, Media wheel, Quick toggles, Clipboard wheel, Recent files, Just deleted, Just closed, Text wheel, Peek, Input lock, Focus follows the mouse, and Add an app. Their disabled controls leave the shown keys free.
+
+## 039 — Keys layout and descriptions
+
+- Refined the Keys cards with aligned controls, outlined symbols, and clearer group headings. The file wheel card has a blue outline, and a shortcut conflict appears in the theme’s error colour.
+- Shortened the descriptions and explained what Dock and Scenes will need. Suggested keys remain visible, with planned switches off so the page accurately shows which shortcuts are active.
+
+## 040 — Keys visual preview
+
+- Updated the Keys page with round line-icon badges, aligned shortcut fields, and short descriptions. Grouped the wheel, Explorer, mouse and keyboard, and app controls.
+- Made Keys a read-only preview for this phase. Reset all keys and Add an app are placeholders. The file wheel row shows the saved shortcut and its current status. Changes to the working shortcut still happen in Shortcuts.
+
+## 041 — Reset all keys
+
+- Enabled **Reset all keys** in Settings → Keys. It restores the default wheel shortcut, Ctrl + Alt + Space, and keeps the current On, Off, or Paused state.
+- If the default is already in use while the shortcut is active, DocuFlow keeps the saved shortcut and explains what happened. Try Reset again when the keys are free.
+- Verified the new button against real Windows shortcut registrations. Checked conflicts, retry, repeated clicks, both settings pages, and that the assignment stays saved after reloading settings.
+
+## 042 — The wheel in Keys
+
+- Made **The wheel** editable directly in Settings → Keys. Record a keyboard or mouse shortcut, switch it on or off, or retry after Windows reports a conflict. Keys and Shortcuts show the same saved shortcut.
+- Long shortcut names now wrap onto additional lines. Esc cancels recording, Tab leaves the control, and Backspace restores the default.
+- Verified both settings pages, reserved keys, Windows registration conflicts and retry, mouse recording, Pause and Resume, and long names at the minimum window width.
+
+## 043 — Dock
+
+- Added a Dock page for pinning, editing, reordering, and removing apps, websites, and folders. Dock uses Windows to open each item and shows an error if the target is unavailable.
+- Added a compact launcher beside the pointer. Open it from the Dock page or press Ctrl + Alt + D. Use the mouse or keyboard to choose a pin, and press Esc to close.
+- Made Dock’s shortcut editable in Keys. It releases the shortcut when Dock is empty, switched off, or paused. Keys also offers Retry after a conflict. Reset all keys restores the Dock and file-wheel shortcuts and keeps the pins.
+- Verified the pin editor, saved order, shortcut lifecycle, and launch of a test app through the Dock popup on Windows.
+
+## 044 — Scenes
+
+- Added saved workspaces to **Settings → Scenes**. Create, rename, reorder, or remove a scene, and choose which apps, websites, and folders it opens together.
+- Added a scene picker you can open from Settings or with **Ctrl + Alt + S**. Change the shortcut or switch it off in **Keys**. DocuFlow leaves the shortcut free when there are no saved scenes, when the shortcut is off, or when the app is paused.
+- If an item fails to open, the other items still open. **Retry failed items** tries only the items that failed. **Reset all keys** restores the default Scenes shortcut and keeps your workspaces.
+- Verified saving and editing scenes, resolving a shortcut conflict, launching a test app from the picker, and recovering from a missing app on Windows.

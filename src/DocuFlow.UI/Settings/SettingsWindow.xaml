@@ -69,6 +69,9 @@
             </StackPanel>
         </DataTemplate>
         <Style x:Key="RowTitle" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Text.Body}" />
+        <DataTemplate x:Key="WheelShortcutLabel">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" />
+        </DataTemplate>
         <Style x:Key="RowHint" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Text.Caption}">
             <Setter Property="Margin" Value="0,2,24,0" />
         </Style>
@@ -419,6 +422,7 @@
                 </StackPanel>
 
                 <StackPanel x:Name="Keys" Style="{StaticResource Page}" />
+                <StackPanel x:Name="DockPage" Style="{StaticResource Page}" />
                 <StackPanel x:Name="EditorPage" Style="{StaticResource Page}" />
                 <StackPanel x:Name="Wheels" Style="{StaticResource Page}" />
                 <StackPanel x:Name="Scenes" Style="{StaticResource Page}" />
@@ -545,7 +549,8 @@
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
                                 <Button x:Name="WheelShortcutReset" Content="Reset" Style="{StaticResource Orbit.Button.Link}" VerticalAlignment="Center" Margin="0,0,10,0" Click="OnWheelShortcutReset"
                                         ToolTip="Back to Ctrl + Alt + Space" />
-                                <Button x:Name="WheelShortcutButton" Style="{StaticResource Orbit.Button.Standard}" MinWidth="170" Click="OnWheelShortcutClick" PreviewKeyDown="OnWheelShortcutKey"
+                                <Button x:Name="WheelShortcutButton" Style="{StaticResource Orbit.Button.Standard}" MinWidth="170" MaxWidth="190"
+                                        ContentTemplate="{StaticResource WheelShortcutLabel}" Click="OnWheelShortcutClick" PreviewKeyDown="OnWheelShortcutKey"
                                         LostKeyboardFocus="OnWheelShortcutLostFocus" ToolTip="Click, then press the keys you want, or a side button on your mouse (Esc cancels)" AutomationProperties.Name="Change the keyboard shortcut" />
                             </StackPanel>
                             <StackPanel VerticalAlignment="Center">
