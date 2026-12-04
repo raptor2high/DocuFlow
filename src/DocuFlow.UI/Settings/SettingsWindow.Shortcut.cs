@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using DocuFlow.Infrastructure;
@@ -12,6 +13,14 @@ public partial class SettingsWindow
 {
     private bool _pickingShortcut;
 
+    /// <summary>Handles the active shortcut when Windows delivers it to the app during recording.</summary>
+    public bool ConfirmCurrentWheelShortcut()
+    {
+        if (!_pickingShortcut || !WheelShortcutButton.IsKeyboardFocusWithin) return false;
+        FinishPickingShortcut();
+        return true;
+    }
+
     private void RefreshWheelShortcut()
     {
         WheelShortcutButton.Content = _pickingShortcut ? "Press keys or a mouse button…" : _vm.WheelShortcutText;
@@ -22,6 +31,15 @@ public partial class SettingsWindow
     {
         WheelShortcutProblem.Text = text ?? "";
         WheelShortcutProblem.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnShortcutSettingsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(SettingsViewModel.WheelShortcutText))
+        {
+            ShowShortcutProblem(null);
+            RefreshWheelShortcut();
+        }
     }
 
     private bool _mouseHooked;
@@ -83,8 +101,19 @@ public partial class SettingsWindow
 
     private void UseWheelShortcut(string combo)
     {
+        if (!_vm.TrySetWheelShortcut(combo))
+        {
+            ShowShortcutProblem(_vm.KeyboardShortcutReady
+                ? $"{KeyCombo.Display(combo)} is unavailable. {_vm.WheelShortcutText} is still active."
+                : $"{KeyCombo.Display(combo)} is unavailable. Choose a different shortcut.");
+            return;
+        }
+        FinishPickingShortcut();
+    }
+
+    private void FinishPickingShortcut()
+    {
         _pickingShortcut = false;
-        _vm.SetWheelShortcut(combo);
         ShowShortcutProblem(null);
         RefreshWheelShortcut();
     }

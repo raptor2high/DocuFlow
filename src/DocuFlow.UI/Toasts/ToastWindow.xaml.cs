@@ -95,7 +95,7 @@ public partial class ToastWindow : Window
 
     public void PlayEnter()
     {
-        if (ThemeManager.Current.ReduceMotion) return;
+        if (ThemeManager.Current.AnimationsSuppressed) return;
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         Slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
         Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
@@ -106,7 +106,7 @@ public partial class ToastWindow : Window
         if (_closing) return;
         _closing = true;
         _autoClose.Stop();
-        if (ThemeManager.Current.ReduceMotion || !IsVisible) { Close(); return; }
+        if (ThemeManager.Current.AnimationsSuppressed || !IsVisible) { Close(); return; }
         var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(140)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
         fade.Completed += (_, _) => Close();
         Root.BeginAnimation(OpacityProperty, fade);
@@ -127,7 +127,7 @@ public partial class ToastWindow : Window
         if (on)
         {
             SetArc(0.25);
-            if (!ThemeManager.Current.ReduceMotion && RingSpin.HasAnimatedProperties == false)
+            if (!ThemeManager.Current.AnimationsSuppressed && RingSpin.HasAnimatedProperties == false)
                 RingSpin.BeginAnimation(RotateTransform.AngleProperty,
                     new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(900)) { RepeatBehavior = RepeatBehavior.Forever });
         }
@@ -153,7 +153,7 @@ public partial class ToastWindow : Window
     private void AnimateProgress(double fraction)
     {
         double width = Math.Max(0, (ActualWidth > 0 ? ActualWidth : Width) - 32) * Math.Clamp(fraction, 0, 1);
-        if (ThemeManager.Current.ReduceMotion)
+        if (ThemeManager.Current.AnimationsSuppressed)
         {
             ProgressFill.BeginAnimation(WidthProperty, null);
             ProgressFill.Width = width;

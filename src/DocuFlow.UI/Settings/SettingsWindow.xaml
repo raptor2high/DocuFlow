@@ -37,9 +37,34 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="SidebarIconSlot" TargetType="Grid">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+        <Style x:Key="SidebarColorIcon" TargetType="Image">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SidebarContrastIcon" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Glyph}">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <DataTemplate x:Key="SettingsNavEntry">
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding Glyph}" Width="20" Margin="0,0,10,0" Style="{StaticResource Orbit.Glyph}" />
+                <Grid Style="{StaticResource SidebarIconSlot}">
+                    <Image Source="{Binding Icon}" Style="{StaticResource SidebarColorIcon}" />
+                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource SidebarContrastIcon}" />
+                </Grid>
                 <TextBlock Text="{Binding Title}" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" />
             </StackPanel>
         </DataTemplate>
@@ -74,7 +99,7 @@
             <Setter Property="Margin" Value="0,3,14,0" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style x:Key="GeneralHelpButton" TargetType="Button">
+        <Style x:Key="SettingHelpButton" TargetType="Button">
             <Setter Property="Content" Value="?" />
             <Setter Property="Width" Value="22" />
             <Setter Property="Height" Value="22" />
@@ -86,7 +111,7 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource Orbit.FocusVisual}" />
             <Setter Property="AutomationProperties.Name" Value="{Binding Tag, RelativeSource={RelativeSource Self}, StringFormat='Help for {0}'}" />
-            <EventSetter Event="Click" Handler="OnGeneralHelpClick" />
+            <EventSetter Event="Click" Handler="OnSettingHelpClick" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -182,7 +207,10 @@
             <Button x:Name="TutorialsButton" DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="10,9"
                     HorizontalContentAlignment="Stretch" Style="{StaticResource Orbit.Button.Standard}" Click="OnTutorials">
                 <DockPanel>
-                    <TextBlock Text="&#xE768;" Style="{StaticResource Orbit.Glyph}" Margin="0,0,10,0" />
+                    <Grid Style="{StaticResource SidebarIconSlot}" DockPanel.Dock="Left">
+                        <Image x:Name="TutorialsIcon" Style="{StaticResource SidebarColorIcon}" />
+                        <TextBlock Text="&#xE768;" Style="{StaticResource SidebarContrastIcon}" />
+                    </Grid>
                     <TextBlock Text="&#xE76C;" Style="{StaticResource Orbit.Glyph}" DockPanel.Dock="Right" FontSize="12" />
                     <TextBlock Text="Tutorials" Style="{StaticResource Orbit.Text.BodyStrong}" />
                 </DockPanel>
@@ -228,7 +256,7 @@
                                     <StackPanel VerticalAlignment="Center">
                                         <WrapPanel>
                                             <TextBlock Text="Work only in File Explorer" Style="{StaticResource GeneralTitle}" VerticalAlignment="Center" />
-                                            <Button Style="{StaticResource GeneralHelpButton}" Tag="Work only in File Explorer"
+                                            <Button Style="{StaticResource SettingHelpButton}" Tag="Work only in File Explorer"
                                                     AutomationProperties.HelpText="Turn this on if Shift-dragging layers in Photoshop, Illustrator or Figma opens the wheel by mistake.&#10;Dragging files from File Explorer or the desktop still works as usual." />
                                         </WrapPanel>
                                         <TextBlock Text="Limit the drag wheel to files from File Explorer and the desktop. Use this if the wheel opens while you drag in other apps." Style="{StaticResource GeneralHint}" />
@@ -259,7 +287,7 @@
                                     <StackPanel VerticalAlignment="Center">
                                         <WrapPanel>
                                             <TextBlock Text="Launch at Windows sign-in" Style="{StaticResource GeneralTitle}" VerticalAlignment="Center" />
-                                            <Button Style="{StaticResource GeneralHelpButton}" Tag="Launch at Windows sign-in"
+                                            <Button Style="{StaticResource SettingHelpButton}" Tag="Launch at Windows sign-in"
                                                     AutomationProperties.HelpText="Leave this on to have the wheel ready for your first file drag after you sign in.&#10;DocuFlow waits quietly in the Windows notification area until you need it." />
                                         </WrapPanel>
                                         <TextBlock Text="Start DocuFlow in the notification area when you sign in." Style="{StaticResource GeneralHint}" />
@@ -280,7 +308,7 @@
                                     <StackPanel VerticalAlignment="Center">
                                         <WrapPanel>
                                             <TextBlock Text="Show completion notifications" Style="{StaticResource GeneralTitle}" VerticalAlignment="Center" />
-                                            <Button Style="{StaticResource GeneralHelpButton}" Tag="Show completion notifications"
+                                            <Button Style="{StaticResource SettingHelpButton}" Tag="Show completion notifications"
                                                     AutomationProperties.HelpText="If you convert files often and don't need every success card, turn this off to make the cards disappear sooner.&#10;Errors are still shown." />
                                         </WrapPanel>
                                         <TextBlock Text="Show a brief notification for successful tasks. Errors still appear when this is off." Style="{StaticResource GeneralHint}" />
@@ -295,7 +323,7 @@
                                     <StackPanel VerticalAlignment="Center">
                                         <WrapPanel>
                                             <TextBlock Text="Show new files in File Explorer" Style="{StaticResource GeneralTitle}" VerticalAlignment="Center" />
-                                            <Button Style="{StaticResource GeneralHelpButton}" Tag="Show new files in File Explorer"
+                                            <Button Style="{StaticResource SettingHelpButton}" Tag="Show new files in File Explorer"
                                                     AutomationProperties.HelpText="After a batch of photos finishes, File Explorer opens with the new files selected.&#10;You can drag them straight into an email." />
                                         </WrapPanel>
                                         <TextBlock Text="Open the destination folder and select the new files." Style="{StaticResource GeneralHint}" />
@@ -310,7 +338,7 @@
                                     <StackPanel VerticalAlignment="Center">
                                         <WrapPanel>
                                             <TextBlock Text="Undo button" Style="{StaticResource GeneralTitle}" VerticalAlignment="Center" />
-                                            <Button Style="{StaticResource GeneralHelpButton}" Tag="Undo button"
+                                            <Button Style="{StaticResource SettingHelpButton}" Tag="Undo button"
                                                     AutomationProperties.HelpText="Changed your mind? Undo sends the files DocuFlow just created to the Recycle Bin.&#10;Your original files stay in place." />
                                         </WrapPanel>
                                         <TextBlock Text="Offer a short chance to send newly created output files to the Recycle Bin." Style="{StaticResource GeneralHint}" />
@@ -388,27 +416,6 @@
                             </Border>
                         </StackPanel>
                     </Border>
-                    <Popup x:Name="GeneralHelpPopup" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True"
-                           DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
-                        <Border Width="340" Padding="16,13" CornerRadius="12" BorderThickness="1"
-                                Background="{DynamicResource Orbit.Surface}" BorderBrush="{DynamicResource Orbit.StrokeStrong}">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Tag}" Style="{StaticResource GeneralTitle}" />
-                                <ItemsControl x:Name="GeneralHelpPoints" Margin="0,3,0,0">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <DockPanel Margin="0,5,0,0">
-                                                <TextBlock Text="&#x2022;" Width="14" Style="{StaticResource Orbit.Text.Body}"
-                                                           Foreground="{DynamicResource Orbit.AccentText}" />
-                                                <TextBlock Text="{Binding}" Style="{StaticResource Orbit.Text.Body}"
-                                                           Foreground="{DynamicResource Orbit.TextSecondary}" TextWrapping="Wrap" />
-                                            </DockPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
-                    </Popup>
                 </StackPanel>
 
                 <StackPanel x:Name="Keys" Style="{StaticResource Page}" />
@@ -422,7 +429,7 @@
                     <Border Style="{StaticResource SettingsCard}" Padding="16,14,16,16">
                         <StackPanel>
                             <TextBlock Text="Theme" Style="{StaticResource RowTitle}" />
-                            <TextBlock Text="Changes apply instantly to every DocuFlow surface." Style="{StaticResource RowHint}" Margin="0,2,0,14" />
+                            <TextBlock Text="System follows the Windows app theme. Theme changes apply immediately." Style="{StaticResource RowHint}" Margin="0,2,0,14" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton Style="{StaticResource Orbit.ThemeCard}" Tag="System" GroupName="Theme" IsChecked="{Binding ThemeSystem}" AutomationProperties.Name="System theme">
                                     <Grid Height="72">
@@ -469,9 +476,9 @@
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding UseWindowsAccent}" AutomationProperties.Name="Use Windows accent colour" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Use Windows accent colour" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Use the Windows accent for wheel highlights and controls." Style="{StaticResource RowHint}" />
+                                <TextBlock Text="Use the Windows accent for wheel highlights and controls." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                                 <TextBlock Text="DocuFlow uses its own accent when the Windows colour is amber, orange, or low contrast."
-                                           Style="{StaticResource RowHint}" Foreground="{DynamicResource Orbit.Warning}"
+                                           Style="{StaticResource RowHint}" Foreground="{DynamicResource Orbit.Warning}" TextWrapping="Wrap"
                                            Visibility="{Binding AccentFallbackVisible, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </DockPanel>
@@ -481,8 +488,7 @@
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE740;" />
                             <Border DockPanel.Dock="Right" Style="{StaticResource Orbit.SegmentHost}">
                                 <StackPanel Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource Orbit.Segment}" Content="Small" IsEnabled="False" Opacity="0.55" AutomationProperties.Name="Small wheel size, planned"
-                                                 ToolTipService.ShowOnDisabled="True" ToolTip="Planned wheel size" />
+                                    <RadioButton Style="{StaticResource Orbit.Segment}" GroupName="Size" Content="Small" IsChecked="{Binding SizeSmall}" />
                                     <RadioButton Style="{StaticResource Orbit.Segment}" GroupName="Size" Content="Compact" IsChecked="{Binding SizeCompact}" />
                                     <RadioButton Style="{StaticResource Orbit.Segment}" GroupName="Size" Content="Standard" IsChecked="{Binding SizeStandard}" />
                                     <RadioButton Style="{StaticResource Orbit.Segment}" GroupName="Size" Content="Large" IsChecked="{Binding SizeLarge}" />
@@ -491,16 +497,6 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Wheel size" Style="{StaticResource RowTitle}" />
                                 <Button Content="Preview the wheel" Style="{StaticResource Orbit.Button.Link}" HorizontalAlignment="Left" Margin="-4,2,0,0" Command="{Binding PreviewWheelCommand}" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Style="{StaticResource SettingsCard}">
-                        <DockPanel>
-                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE945;" />
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ReduceMotion}" AutomationProperties.Name="Reduce motion" />
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Reduce motion" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Replace blooms and slides with quick fades. Also follows Windows' 'Animation effects' setting." Style="{StaticResource RowHint}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -519,8 +515,12 @@
                                 </StackPanel>
                             </Border>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Wheel key" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Tap it while dragging files to open the wheel; tap again to switch mode." Style="{StaticResource RowHint}" />
+                                <WrapPanel>
+                                    <TextBlock Text="Wheel key" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Wheel key"
+                                            AutomationProperties.HelpText="Choose Shift or Ctrl for the drag gesture.&#x0A;Tap the same key again to cycle through the modes available for those files." />
+                                </WrapPanel>
+                                <TextBlock Text="Tap it while dragging files to open the wheel; tap again to switch mode." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -529,8 +529,12 @@
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE8B0;" />
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding KeepOpenOnCentre}" AutomationProperties.Name="Click instead of holding" />
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Click instead of holding" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Let go of the files in the centre of the wheel and it stays open: click what you want, or click outside to close." Style="{StaticResource RowHint}" />
+                                <WrapPanel>
+                                    <TextBlock Text="Click instead of holding" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Click instead of holding"
+                                            AutomationProperties.HelpText="Drop the files on the centre to keep them ready in the wheel.&#x0A;Then click an option to run it, or click outside to dismiss the wheel." />
+                                </WrapPanel>
+                                <TextBlock Text="Let go of the files in the centre of the wheel and it stays open: click what you want, or click outside to close." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -545,9 +549,28 @@
                                         LostKeyboardFocus="OnWheelShortcutLostFocus" ToolTip="Click, then press the keys you want, or a side button on your mouse (Esc cancels)" AutomationProperties.Name="Change the keyboard shortcut" />
                             </StackPanel>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Keyboard shortcut" Style="{StaticResource RowTitle}" />
+                                <WrapPanel>
+                                    <TextBlock Text="Keyboard shortcut" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Keyboard shortcut"
+                                            AutomationProperties.HelpText="This shortcut opens the wheel for a selection without starting a drag.&#x0A;Select the shortcut button to record a different combination. If Windows reports a conflict, try another combination." />
+                                </WrapPanel>
                                 <TextBlock Text="{Binding KeyboardShortcutHint}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                                 <TextBlock x:Name="WheelShortcutProblem" Style="{StaticResource RowHint}" Foreground="{DynamicResource Orbit.Danger}" TextWrapping="Wrap" Visibility="Collapsed" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCard}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE962;" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding UseFileUnderPointer}"
+                                      IsEnabled="{Binding KeyboardShortcutReady}" AutomationProperties.Name="Use the file under the pointer" />
+                            <StackPanel VerticalAlignment="Center">
+                                <WrapPanel>
+                                    <TextBlock Text="Use the file under the pointer" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Use the file under the pointer"
+                                            AutomationProperties.HelpText="The wheel uses selected files first.&#x0A;With nothing selected, the shortcut can use the file you point at without changing the selection. If no file is under the pointer, the clipboard fallback can still run." />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding UseFileUnderPointerHint}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -556,8 +579,29 @@
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE77F;" />
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding UseClipboard}" IsEnabled="{Binding KeyboardShortcut}" AutomationProperties.Name="Use the clipboard" />
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Use the clipboard" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="{Binding UseClipboardHint}" Style="{StaticResource RowHint}" />
+                                <WrapPanel>
+                                    <TextBlock Text="Use the clipboard" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Use the clipboard"
+                                            AutomationProperties.HelpText="Select or copy a file in File Explorer, or copy an image from another app.&#x0A;When you use the keyboard shortcut, selected files take priority where clipboard fallback is supported." />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding UseClipboardHint}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCard}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE77F;" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding PasteAsFile}"
+                                      AutomationProperties.Name="Paste as a file" />
+                            <StackPanel VerticalAlignment="Center">
+                                <WrapPanel>
+                                    <TextBlock Text="Paste as a file" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Paste as a file"
+                                            AutomationProperties.HelpText="Focus the file list in an Explorer folder, then press Ctrl + V. Images become PNG files and text becomes UTF-8 text files.&#x0A;Copied files and folders still paste as usual. DocuFlow gives each new file a unique name." />
+                                </WrapPanel>
+                                <TextBlock Text="Press Ctrl + V in a File Explorer folder to save a copied image as a PNG or copied text as a .txt file." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding PasteAsFileProblem}" Style="{StaticResource RowHint}" Foreground="{DynamicResource Orbit.Danger}"
+                                           TextWrapping="Wrap" Visibility="{Binding HasPasteAsFileProblem, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -566,11 +610,60 @@
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE8A7;" />
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ContextMenu}" AutomationProperties.Name="Right-click menu" />
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Right-click menu" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="{Binding ContextMenuHint}" Style="{StaticResource RowHint}" />
+                                <WrapPanel>
+                                    <TextBlock Text="Right-click menu" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Right-click menu"
+                                            AutomationProperties.HelpText="Select one or more files or folders in File Explorer and choose Open in DocuFlow to use them together in one wheel.&#x0A;On Windows 11, open Show more options to find the command." />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding ContextMenuHint}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding ContextMenuProblem}" Style="{StaticResource RowHint}" Foreground="{DynamicResource Orbit.Danger}"
+                                           TextWrapping="Wrap" Visibility="{Binding HasContextMenuProblem, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
+                    <Border Style="{StaticResource SettingsCard}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE8CB;" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ResortAfterRename}"
+                                      AutomationProperties.Name="Re-sort after a rename" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Re-sort after a rename" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="After you rename a selected item in File Explorer, put it in the active tab’s sort order and keep it selected." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding ResortAfterRenameProblem}" Style="{StaticResource RowHint}" Foreground="{DynamicResource Orbit.Danger}"
+                                           TextWrapping="Wrap" Visibility="{Binding HasResortAfterRenameProblem, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock Text="Your shortcuts &amp; macros" Style="{StaticResource Orbit.SectionHeader}" />
+                    <Border x:Name="MacroPlaceholder" Style="{StaticResource SettingsCard}"
+                            Visibility="{Binding MacrosPlanned, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE72E;" />
+                            <TextBlock DockPanel.Dock="Right" Text="Planned" Style="{StaticResource RowHint}"
+                                       Margin="12,0,0,0" VerticalAlignment="Center" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Make your own shortcuts" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Assign a key combination to one action or a sequence of steps." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border x:Name="MacroSetup" Style="{StaticResource SettingsCard}"
+                            Visibility="{Binding MacrosAvailable, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE765;" />
+                            <Button DockPanel.Dock="Right" Content="Add shortcut" Style="{StaticResource Orbit.Button.Standard}"
+                                    MinWidth="96" Margin="12,0,0,0" VerticalAlignment="Center" Click="OnAddMacro" />
+                            <StackPanel VerticalAlignment="Center">
+                                <WrapPanel>
+                                    <TextBlock Text="Make your own shortcuts" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Make your own shortcuts"
+                                            AutomationProperties.HelpText="Select files in File Explorer, then press your shortcut to run its steps in order.&#10;The final results use the output location in Conversions. DocuFlow keeps the originals." />
+                                </WrapPanel>
+                                <TextBlock Text="Assign a key combination to one action or a sequence, such as resizing an image and then converting it to WebP." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <StackPanel x:Name="MacroList" Visibility="{Binding MacrosAvailable, Converter={StaticResource BoolToVis}}" />
                     <TextBlock Text="How it works" Style="{StaticResource Orbit.SectionHeader}" />
                     <Border Style="{StaticResource SettingsCard}" Padding="16,14">
                         <Grid>
@@ -581,13 +674,14 @@
                             <TextBlock Grid.Row="1" Style="{StaticResource Orbit.Text.BodyStrong}" Margin="0,4"><Run Text="Tap " /><Run Text="{Binding TriggerName, Mode=OneWay}" /><Run Text=" again" /></TextBlock>
                             <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Orbit.Text.Body}" Margin="0,4" Text="Switch Convert → Tools → Actions" />
                             <TextBlock Grid.Row="2" Style="{StaticResource Orbit.Text.BodyStrong}" Margin="0,4" Text="Release on an option" />
-                            <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Orbit.Text.Body}" Margin="0,4" Text="Run it; the result appears next to the original" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Orbit.Text.Body}" Margin="0,4" Text="Run the action. New files use the output location in Conversions." TextWrapping="Wrap" />
                             <TextBlock Grid.Row="3" Style="{StaticResource Orbit.Text.BodyStrong}" Margin="0,4" Text="Release on the centre" />
-                            <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource Orbit.Text.Body}" Margin="0,4" Text="{Binding CentreReleaseHint}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource Orbit.Text.Body}" Margin="0,4" Text="{Binding CentreReleaseHint}" TextWrapping="Wrap" />
                             <TextBlock Grid.Row="4" Style="{StaticResource Orbit.Text.BodyStrong}" Margin="0,4" Text="Esc" />
-                            <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource Orbit.Text.Body}" Margin="0,4" Text="Cancel the drag and close the wheel" />
-                            <TextBlock Grid.Row="5" Style="{StaticResource Orbit.Text.BodyStrong}" Margin="0,4" Text="{Binding WheelShortcutText, Mode=OneWay}" />
-                            <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource Orbit.Text.Body}" Margin="0,4" Text="Open the wheel for selected files; click the centre for Tools and Actions" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource Orbit.Text.Body}" Margin="0,4" Text="Close the wheel" />
+                            <TextBlock Grid.Row="5" Style="{StaticResource Orbit.Text.BodyStrong}" Margin="0,4" Text="{Binding WheelShortcutText, Mode=OneWay}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource Orbit.Text.Body}" Margin="0,4"
+                                       Text="{Binding KeyboardShortcutGuide}" TextWrapping="Wrap" />
                         </Grid>
                     </Border>
                 </StackPanel>
@@ -858,5 +952,26 @@
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+        <Popup x:Name="SettingHelpPopup" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True"
+               DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
+            <Border Width="340" Padding="16,13" CornerRadius="12" BorderThickness="1"
+                    Background="{DynamicResource Orbit.Surface}" BorderBrush="{DynamicResource Orbit.StrokeStrong}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Tag}" Style="{StaticResource GeneralTitle}" />
+                    <ItemsControl x:Name="SettingHelpPoints" Margin="0,3,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,5,0,0">
+                                    <TextBlock Text="&#x2022;" Width="14" Style="{StaticResource Orbit.Text.Body}"
+                                               Foreground="{DynamicResource Orbit.AccentText}" />
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Orbit.Text.Body}"
+                                               Foreground="{DynamicResource Orbit.TextSecondary}" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Popup>
     </Grid>
 </Window>

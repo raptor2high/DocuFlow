@@ -74,7 +74,7 @@ public partial class TrayFlyout : Window
         Activate();
         Win32.SetForegroundWindow(new WindowInteropHelper(this).Handle);
         Opacity = 1;
-        if (!ThemeManager.Current.ReduceMotion)
+        if (!ThemeManager.Current.AnimationsSuppressed)
             Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)));
     }
 

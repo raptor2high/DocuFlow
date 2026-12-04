@@ -1,0 +1,104 @@
+<Window x:Class="DocuFlow.UI.Settings.MacroEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:ClassModifier="internal" Title="Add shortcut" Width="740" Height="560" MinWidth="615" MinHeight="495"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True"
+        Icon="pack://application:,,,/DocuFlow.UI;component/Assets/docuflow-logo.ico"
+        Background="{DynamicResource Orbit.SurfaceBase}" Foreground="{DynamicResource Orbit.TextPrimary}"
+        FontFamily="{StaticResource Orbit.Font.Text}">
+    <Window.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource Orbit.Surface}" />
+            <Setter Property="Foreground" Value="{DynamicResource Orbit.TextPrimary}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Orbit.TextPrimary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Orbit.StrokeStrong}" />
+            <Setter Property="Padding" Value="8,5" />
+        </Style>
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="{DynamicResource Orbit.Surface}" />
+            <Setter Property="Foreground" Value="{DynamicResource Orbit.TextPrimary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Orbit.StrokeStrong}" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Fill" Padding="{TemplateBinding Padding}" Background="Transparent" CornerRadius="4" Margin="2">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fill" Property="Background" Value="{DynamicResource Orbit.SubtleFill}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Fill" Property="Background" Value="{DynamicResource Orbit.Accent}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Orbit.OnAccent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="StepLabel">
+            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+        </DataTemplate>
+    </Window.Resources>
+    <DockPanel Margin="22,18,22,18">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Margin="14,0,0,0" Width="190">
+                    <Label Target="{Binding ElementName=RecordKey}" Content="Keyboard shortcut" Foreground="{DynamicResource Orbit.TextPrimary}" Padding="0,0,0,5" />
+                    <Button x:Name="RecordKey" Style="{StaticResource Orbit.Button.Standard}" Click="OnRecord"
+                            TabIndex="1" PreviewKeyDown="OnRecordKey" LostKeyboardFocus="OnRecordLostFocus" />
+                </StackPanel>
+                <StackPanel>
+                    <Label Target="{Binding ElementName=MacroName}" Content="Name" Foreground="{DynamicResource Orbit.TextPrimary}" Padding="0,0,0,5" />
+                    <TextBox x:Name="MacroName" TabIndex="0" MaxLength="80" MinHeight="32" VerticalContentAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+            <CheckBox x:Name="EnabledBox" Content="Shortcut enabled" Foreground="{DynamicResource Orbit.TextPrimary}" Margin="0,9,0,0" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <TextBlock x:Name="Problem" Style="{StaticResource Orbit.Text.Body}" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" Margin="0,0,0,10" Visibility="Collapsed" />
+            <DockPanel LastChildFill="False">
+                <Button x:Name="DeleteButton" DockPanel.Dock="Left" Style="{StaticResource Orbit.Button.Subtle}"
+                        Content="Delete shortcut" Click="OnDelete" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Style="{StaticResource Orbit.Button.Standard}" Content="Cancel" IsCancel="True" MinWidth="82" Margin="0,0,8,0" />
+                    <Button Style="{StaticResource Orbit.Button.Accent}" Content="Save shortcut" IsDefault="True" MinWidth="120" Click="OnSave" />
+                </StackPanel>
+            </DockPanel>
+        </StackPanel>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="18" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <DockPanel Grid.Column="0">
+                <Label DockPanel.Dock="Top" Content="Search available steps" Target="{Binding ElementName=SearchSteps}"
+                       Foreground="{DynamicResource Orbit.TextPrimary}" FontWeight="SemiBold" Padding="0,0,0,6" />
+                <TextBox x:Name="SearchSteps" DockPanel.Dock="Top" Margin="0,0,0,6" AutomationProperties.Name="Search available steps" TextChanged="OnSearchSteps" />
+                <Button x:Name="AddStep" DockPanel.Dock="Bottom" Style="{StaticResource Orbit.Button.Standard}" Content="Add step"
+                        Margin="0,8,0,0" HorizontalAlignment="Left" Click="OnAddStep" />
+                <ListBox x:Name="AvailableSteps" ItemTemplate="{StaticResource StepLabel}" AutomationProperties.Name="Available steps"
+                         SelectionChanged="OnStepSelectionChanged" MouseDoubleClick="OnStepDoubleClick" />
+            </DockPanel>
+            <DockPanel Grid.Column="2">
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Orbit.Text.BodyStrong}" Text="Steps to run" Margin="0,0,0,6" />
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Orbit.Text.Caption}" Text="Runs from top to bottom." Margin="0,3,0,9" />
+                <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <Button x:Name="Earlier" Style="{StaticResource Orbit.Button.Standard}" Content="Move up" Margin="0,0,5,0" Click="OnEarlier" />
+                    <Button x:Name="Later" Style="{StaticResource Orbit.Button.Standard}" Content="Move down" Margin="0,0,5,0" Click="OnLater" />
+                    <Button x:Name="RemoveStep" Style="{StaticResource Orbit.Button.Subtle}" Content="Remove" Click="OnRemoveStep" />
+                </WrapPanel>
+                <ListBox x:Name="SelectedSteps" ItemTemplate="{StaticResource StepLabel}" AutomationProperties.Name="Steps to run"
+                         SelectionChanged="OnStepSelectionChanged" />
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

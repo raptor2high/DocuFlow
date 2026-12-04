@@ -110,12 +110,12 @@ public partial class OnboardingWindow : Window
         _clock.Restart();
         if (_stage is not null && s.Scene is { } scene)
         {
-            if (ThemeManager.Current.ReduceMotion) { _frame.Stop(); _stage.Apply(scene, KeyFrame(scene)); }
+            if (ThemeManager.Current.AnimationsSuppressed) { _frame.Stop(); _stage.Apply(scene, KeyFrame(scene)); }
             else { Tick(); _frame.Start(); }
         }
         else _frame.Stop();
 
-        if (!ThemeManager.Current.ReduceMotion && IsLoaded)
+        if (!ThemeManager.Current.AnimationsSuppressed && IsLoaded)
             Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(160)));
     }
 
@@ -170,7 +170,7 @@ public partial class OnboardingWindow : Window
         SetCheck(1, false); SetCheck(2, false); SetCheck(3, false);
         Check3Hint.Text = "A JPG copy appears next to the photo.";
         ShowResultButton.Visibility = Visibility.Collapsed;
-        if (!ThemeManager.Current.ReduceMotion)
+        if (!ThemeManager.Current.AnimationsSuppressed)
             PracticeBob.BeginAnimation(TranslateTransform.YProperty,
                 new DoubleAnimation(0, -6, TimeSpan.FromMilliseconds(900)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() });
     }

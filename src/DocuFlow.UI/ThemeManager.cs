@@ -23,11 +23,12 @@ public sealed class ThemeManager
     private readonly ResourceDictionary _dark = new() { Source = DarkUri };
     private readonly ResourceDictionary _accentOverride = new();
     private ResourceDictionary? _activeTokens;
+    private bool _suppressAnimations;
 
     public static ThemeManager Current { get; } = new();
 
     public bool IsDark { get; private set; }
-    public bool ReduceMotion { get; private set; }
+    public bool AnimationsSuppressed => _suppressAnimations || !SystemParameters.ClientAreaAnimation;
     public bool GlassEnabled { get; private set; }
     public bool HighContrast => SystemParameters.HighContrast;
 
@@ -46,11 +47,11 @@ public sealed class ThemeManager
         merged.Add(_accentOverride);
     }
 
-    public void Apply(AppTheme theme, bool useWindowsAccent, bool reduceMotion, bool glassLook = true)
+    public void Apply(AppTheme theme, bool useWindowsAccent, bool suppressAnimations = false, bool glassLook = true)
     {
         var app = Application.Current;
         IsDark = theme switch { AppTheme.Dark => true, AppTheme.Light => false, _ => SystemTheme.IsDark };
-        ReduceMotion = reduceMotion || !SystemParameters.ClientAreaAnimation;
+        _suppressAnimations = suppressAnimations;
         GlassEnabled = glassLook && !HighContrast && SystemTheme.TransparencyEffectsEnabled;
 
         app.ThemeMode = IsDark ? ThemeMode.Dark : ThemeMode.Light;
@@ -78,7 +79,12 @@ public sealed class ThemeManager
         // provided it fits the cool palette and stands out against the wheel segments (at least 3:1).
         var tokens = _activeTokens!;
         var segment = (Color)tokens["Orbit.C.WheelSegment"];
-        if (PickAccent(SystemTheme.AccentShades(IsDark), segment) is not { } accent) { AccentFallbackActive = true; return; }
+        if ((SystemTheme.AccentColor is { } baseAccent && IsOrangeOrAmber(baseAccent)) ||
+            PickAccent(SystemTheme.AccentShades(IsDark), segment) is not { } accent)
+        {
+            AccentFallbackActive = true;
+            return;
+        }
 
         Color onAccent = Contrast(accent, Colors.Black) >= Contrast(accent, Colors.White) ? Colors.Black : Colors.White;
         Color hover = Shade(accent, IsDark ? 1.12 : 0.9);

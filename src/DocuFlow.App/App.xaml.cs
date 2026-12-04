@@ -34,6 +34,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
     private OperationRegistry _registry = null!;
     private MessageWindow? _messages;
     private SystemTheme? _systemTheme;
+    private ContextMenu? _contextMenu;
     private TrayIcon? _tray;
     private DragSessionDetector? _detector;
     private InteractionController? _interaction;
@@ -122,10 +123,11 @@ public partial class App : Application, ISettingsHost, ITrayCommands
             return;
         }
 
+        bool explorerCommand = args.Contains(ContextMenu.StartupArgument);
         _instance = new SingleInstance();
         if (!_instance.IsFirst)
         {
-            _instance.SignalFirstInstance(); // the running copy opens Settings
+            if (!explorerCommand) _instance.SignalFirstInstance(); // the running copy opens Settings
             Shutdown(0);
             return;
         }
@@ -154,8 +156,9 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         ApplyAppearance();
 
         ClipboardCaptures.Folder = Path.Combine(_paths.LocalDirectory, "Clipboard");
+        _macroProvider = new MacroProvider(() => _registry);
         _registry = BuildRegistry(new FileActionsProvider(() => _settings.RecentFolders, RememberFolder), () => _settings.CustomActions,
-            () => CanShowPremiumTools && _settings.ShowPremiumTools);
+            () => CanShowPremiumTools && _settings.ShowPremiumTools, ShortcutMacro.IsAvailable ? _macroProvider : null);
         _jobs = new JobQueue(_registry, maxConcurrentJobs: 2);
         var jobs = _jobs;
         _shell = new ShellIntegration(Dispatcher) { FloatHandler = ShowShelf };
@@ -163,7 +166,6 @@ public partial class App : Application, ISettingsHost, ITrayCommands
 
         _messages = new MessageWindow();
         _systemTheme = new SystemTheme(_messages);
-        _messages.Message += OnShellMessage; // files chosen in File Explorer's right-click menu
         _systemTheme.Changed += () => Dispatcher.BeginInvoke(ApplyAppearance);
 
         _detector = new DragSessionDetector();
@@ -193,13 +195,16 @@ public partial class App : Application, ISettingsHost, ITrayCommands
             _updates.Start();
         }
 
-        ApplyHotkey();
+        TryApplyHotkey(_settings.KeyboardShortcut, _settings.WheelShortcut);
+        RegisterSavedMacros();
+        ApplyPasteAsFileShortcut();
+        ApplyRenameResort();
         ApplyContextMenu();
         _instance.ListenForActivation(() => Dispatcher.BeginInvoke(() => OpenSettings()));
 
         // The silent installer relaunches with --updated after an in-app update.
         bool updated = args.Contains("--updated");
-        bool background = args.Contains("--background") || updated || AppPackage.LaunchedAtSignIn;
+        bool background = explorerCommand || args.Contains("--background") || updated || AppPackage.LaunchedAtSignIn;
         if (updated)
             _toasts.ShowMessage(ToastKind.Success, "DocuFlow updated", $"You're now on version {UpdateManager.Current}. Your settings were kept.", ScreenInfo.CursorPosition);
         else if (!_settings.OnboardingCompleted && !background) ShowOnboarding();
@@ -207,15 +212,17 @@ public partial class App : Application, ISettingsHost, ITrayCommands
             _toasts.ShowMessage(ToastKind.Info, "DocuFlow is running",
                 $"Drag files and tap {TriggerKeyName}. Find DocuFlow in the notification area.", ScreenInfo.CursorPosition);
 
-        ShowWhatsNewSoon();
+        if (!explorerCommand) ShowWhatsNewSoon();
         Log.Info("Ready");
     }
 
     /// <param name="showPremium">Show the Store version's Premium tools with a crown (Settings › General › Show Premium tools).</param>
-    private static OperationRegistry BuildRegistry(FileActionsProvider? actions = null, Func<IReadOnlyList<CustomAction>>? customActions = null, Func<bool>? showPremium = null) =>
+    private static OperationRegistry BuildRegistry(FileActionsProvider? actions = null, Func<IReadOnlyList<CustomAction>>? customActions = null,
+        Func<bool>? showPremium = null, MacroProvider? macros = null) =>
         new([new ImageConversionProvider(), new PdfProvider(), new PdfToolsProvider(), new DocumentProvider(), new MediaFoundationProvider(), new MediaEditingProvider(),
              new ImageToolsProvider(), new ImageTextProvider(), new ArchiveProvider(), new MetadataProvider(), actions ?? new FileActionsProvider(),
-             new CustomActionsProvider(customActions ?? (() => [])), new PrintProvider(), new PremiumPreviewProvider(showPremium ?? (() => false))],
+             new CustomActionsProvider(customActions ?? (() => [])), new PrintProvider(), new PremiumPreviewProvider(showPremium ?? (() => false)),
+             .. macros is null ? Array.Empty<IOperationProvider>() : new IOperationProvider[] { macros }],
             licensed: () => false, showLocked: showPremium ?? (() => false));
 
     private OperationContext CreateContext() => new()
@@ -229,7 +236,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
 
     private void ApplyAppearance()
     {
-        ThemeManager.Current.Apply(_settings.Theme, _settings.UseWindowsAccent, _settings.ReduceMotion, _settings.GlassLook);
+        ThemeManager.Current.Apply(_settings.Theme, _settings.UseWindowsAccent, glassLook: _settings.GlassLook);
     }
 
     private void ApplyInteractionSettings()
@@ -303,6 +310,10 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         _updates?.Stop();
         if (_store is not null && _instance?.IsFirst == true) SaveNow();
         _hotkey?.Dispose();
+        ReleaseMacros();
+        _pasteAsFileShortcut?.Dispose();
+        _renameResort?.Dispose();
+        _contextMenu?.Dispose();
         _interaction?.Dispose();
         _detector?.Dispose();
         _tray?.Dispose();
@@ -324,9 +335,15 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         _settings.Normalize();
 
         if (before.Theme != _settings.Theme || before.GlassLook != _settings.GlassLook ||
-            before.UseWindowsAccent != _settings.UseWindowsAccent || before.ReduceMotion != _settings.ReduceMotion)
+            before.UseWindowsAccent != _settings.UseWindowsAccent)
             ApplyAppearance();
-        if (before.KeyboardShortcut != _settings.KeyboardShortcut || before.WheelShortcut != _settings.WheelShortcut) ApplyHotkey();
+        if ((before.KeyboardShortcut != _settings.KeyboardShortcut || before.WheelShortcut != _settings.WheelShortcut) &&
+            !TryApplyHotkey(_settings.KeyboardShortcut, _settings.WheelShortcut))
+            _settings.WheelShortcut = before.WheelShortcut;
+        if (before.PasteAsFile != _settings.PasteAsFile || before.KeyboardShortcut != _settings.KeyboardShortcut ||
+            before.WheelShortcut != _settings.WheelShortcut)
+            ApplyPasteAsFileShortcut();
+        if (before.ResortAfterRename != _settings.ResortAfterRename) ApplyRenameResort();
         if (before.ContextMenu != _settings.ContextMenu) ApplyContextMenu();
         if (before.TriggerKey != _settings.TriggerKey || before.ExtendedDragDetection != _settings.ExtendedDragDetection || before.WorkOnlyInExplorer != _settings.WorkOnlyInExplorer)
         {
@@ -405,13 +422,24 @@ public partial class App : Application, ISettingsHost, ITrayCommands
     public void ResetSettings()
     {
         if (!TrySetSteadyClicks(false)) return;
-        bool onboarded = _settings.OnboardingCompleted;
-        _settings = new AppSettings { OnboardingCompleted = onboarded };
+        var defaults = new AppSettings { OnboardingCompleted = _settings.OnboardingCompleted };
+        if (!ShortcutMacro.IsAvailable) defaults.ShortcutMacros = _settings.ShortcutMacros;
+        ReleaseMacros();
+        bool keptShortcut = !TryApplyHotkey(defaults.KeyboardShortcut, defaults.WheelShortcut) && KeyboardShortcutAvailable;
+        if (keptShortcut)
+            defaults.WheelShortcut = _settings.WheelShortcut;
+        _settings = defaults;
+        ApplyPasteAsFileShortcut();
+        ApplyRenameResort();
+        ApplyContextMenu();
         ApplyAppearance();
         ApplyInteractionSettings();
         Log.Detailed = false;
         SaveNow();
         Log.Info("Settings reset to defaults");
+        if (keptShortcut)
+            _toasts?.ShowMessage(ToastKind.Info, "Kept your keyboard shortcut",
+                $"{KeyCombo.Display(KeyCombo.DefaultWheel)} is unavailable. {ShortcutName} is still active.", ScreenInfo.CursorPosition);
     }
 
     // ------------------------------------------------------------------ Updates (Settings → About and the tray menu)
@@ -479,7 +507,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
     /// </summary>
     private bool IsInUse()
     {
-        if (_interaction?.IsActive == true || (_jobs?.ActiveJobs ?? 0) > 0) return true;
+        if (_interaction?.IsActive == true || (_jobs?.ActiveJobs ?? 0) > 0 || _runningMacros.Count > 0) return true;
         foreach (Window w in Windows)
             if (w.IsVisible && w is not ToastWindow && w is not RadialWheel) return true;
         return false;

@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
 using UIColorType = global::Windows.UI.ViewManagement.UIColorType;
@@ -17,6 +19,7 @@ public sealed class SystemTheme : IDisposable
     {
         _window = window;
         _window.Message += OnMessage;
+        SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
         try
         {
             var settings = new UISettings();
@@ -39,6 +42,12 @@ public sealed class SystemTheme : IDisposable
     }
 
     private void OnTransparencyChanged(UISettings sender, object args) => Changed?.Invoke();
+
+    private void OnSystemParametersChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName is nameof(SystemParameters.ClientAreaAnimation) or nameof(SystemParameters.HighContrast))
+            Changed?.Invoke();
+    }
 
     public static bool IsDark
     {
@@ -90,6 +99,7 @@ public sealed class SystemTheme : IDisposable
     public void Dispose()
     {
         _window.Message -= OnMessage;
+        SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
         if (_uiSettings is not null)
             _uiSettings.AdvancedEffectsEnabledChanged -= OnTransparencyChanged;
     }
