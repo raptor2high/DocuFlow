@@ -7,22 +7,23 @@ namespace DocuFlow.Windows.Shell;
 public static class ExplorerCommand
 {
     [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
-    internal sealed class Factory(Action<IReadOnlyList<string>> openSelection) : IClassFactory
+    internal sealed class Factory(Action<IReadOnlyList<string>> openSelection, bool packaged = false) : IClassFactory
     {
         public int CreateInstance(IntPtr outer, in Guid iid, out IntPtr result)
         {
             result = IntPtr.Zero;
             if (outer != IntPtr.Zero) return unchecked((int)0x80040110); // CLASS_E_NOAGGREGATION
-            return Query(new Command(openSelection), in iid, out result);
+            return Query(new Command(openSelection, packaged), in iid, out result);
         }
 
         public void LockServer([MarshalAs(UnmanagedType.Bool)] bool locked) { }
     }
 
     [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
-    private sealed class Command(Action<IReadOnlyList<string>> openSelection) : IExecuteCommand, IObjectWithSelection
+    private sealed class Command(Action<IReadOnlyList<string>> openSelection, bool packaged) : IExecuteCommand, IObjectWithSelection
     {
         private IShellItemArray? _selection;
+        private string? _paths;
         private bool _noShowUi;
 
         public void SetSelection(IShellItemArray selection) => _selection = selection;
@@ -34,7 +35,7 @@ public static class ExplorerCommand
         }
 
         public void SetKeyState(uint keyState) { }
-        public void SetParameters(string parameters) { }
+        public void SetParameters(string parameters) { if (packaged) _paths = parameters; }
         public void SetPosition(Win32.POINT position) { }
         public void SetShowWindow(int show) { }
         public void SetNoShowUI(bool noShowUi) => _noShowUi = noShowUi;
@@ -42,25 +43,32 @@ public static class ExplorerCommand
 
         public void Execute()
         {
-            if (_noShowUi || _selection is not { } selection) return;
+            if (_noShowUi) return;
+            var files = (packaged ? (_paths ?? "").Split('"') : ReadSelection())
+                .Where(Path.IsPathFullyQualified).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if (files.Length != 0) openSelection(files);
+        }
+
+        private IEnumerable<string> ReadSelection()
+        {
+            if (_selection is not { } selection) yield break;
             selection.GetCount(out uint count);
-            var files = new List<string>();
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             const uint SIGDN_FILESYSPATH = 0x80058000;
             for (uint i = 0; i < count; i++)
             {
+                string path;
                 try
                 {
                     selection.GetItemAt(i, out var item);
-                    item.GetDisplayName(SIGDN_FILESYSPATH, out string path);
-                    if (Path.IsPathFullyQualified(path) && seen.Add(path)) files.Add(path);
+                    item.GetDisplayName(SIGDN_FILESYSPATH, out path);
                 }
                 catch (COMException)
                 {
                     // Virtual shell items such as This PC have no filesystem path.
+                    continue;
                 }
+                yield return path;
             }
-            if (files.Count != 0) openSelection(files);
         }
     }
 

@@ -6,8 +6,7 @@ using DocuFlow.Infrastructure;
 namespace DocuFlow.UI.Settings;
 
 /// <summary>
-/// Settings → Shortcuts → Keyboard shortcut: the wheel's shortcut (Ctrl + Alt + Space) can be any Ctrl or Alt
-/// combination. Click the button, press the keys; Esc cancels, Backspace or Reset goes back to Ctrl + Alt + Space.
+/// Records a custom wheel shortcut. Esc cancels, and Backspace or Reset restores the default.
 /// </summary>
 public partial class SettingsWindow
 {
@@ -73,6 +72,13 @@ public partial class SettingsWindow
 
     private void OnWheelShortcutReset(object sender, RoutedEventArgs e) => UseWheelShortcut(KeyCombo.DefaultWheel);
 
+    private void OnWheelShortcutRetry(object sender, RoutedEventArgs e)
+    {
+        ShowShortcutProblem(null);
+        _vm.RetryWheelShortcut();
+        if (_vm.KeyboardShortcutReady) WheelShortcutButton.Focus();
+    }
+
     private void OnWheelShortcutKey(object sender, KeyEventArgs e)
     {
         if (!_pickingShortcut) return;
@@ -93,7 +99,8 @@ public partial class SettingsWindow
                 : "Hold Ctrl or Alt and press a letter, number, F-key or Space, like Ctrl + Alt + Space. Or press a side button on your mouse.");
             return;
         }
-        string? problem = null;
+        string? problem = KeyCombo.WheelShortcutConflict(modifiers, vk);
+        if (problem is not null) { ShowShortcutProblem(problem); return; }
         CheckWheelShortcut(combo, ref problem);
         if (problem is not null) { ShowShortcutProblem(problem); return; }
         UseWheelShortcut(combo);

@@ -14,11 +14,13 @@ public sealed class SingleInstance : IDisposable
     private RegisteredWaitHandle? _wait;
     private bool _released;
 
-    public SingleInstance()
+    public SingleInstance(string? packageFamily = null)
     {
-        _mutex = new Mutex(initiallyOwned: true, MutexName, out bool created);
+        // The installed package has its own COM activation. A running desktop copy cannot answer it.
+        string suffix = packageFamily is null ? "" : "." + packageFamily;
+        _mutex = new Mutex(initiallyOwned: true, MutexName + suffix, out bool created);
         IsFirst = created;
-        _activate = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
+        _activate = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName + suffix);
     }
 
     public bool IsFirst { get; }

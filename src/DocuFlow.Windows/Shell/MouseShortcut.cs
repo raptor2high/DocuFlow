@@ -6,9 +6,7 @@ namespace DocuFlow.Windows.Shell;
 
 /// <summary>
 /// A mouse button as a shortcut: the side buttons (back, forward) alone or with keys, or the middle button with Ctrl
-/// or Alt. One low-level mouse hook serves them all, and it's only there while at least one is set. The press that is
-/// a shortcut is swallowed (down and up), so the browser doesn't also go back a page. The hook only compares a button
-/// and the modifier keys, then hands the work to the app's thread, so the mouse never lags.
+/// or Alt. One low-level mouse hook serves all configured shortcuts and finishes any consumed press before stopping.
 /// </summary>
 public sealed class MouseShortcut : IShortcut
 {
@@ -23,13 +21,15 @@ public sealed class MouseShortcut : IShortcut
 
     private readonly uint _modifiers, _button;
     private readonly Action _pressed;
+    private readonly Func<bool>? _useButton;
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
 
-    public MouseShortcut(uint modifiers, uint button, Action pressed)
+    public MouseShortcut(uint modifiers, uint button, Action pressed, Func<bool>? useButton = null)
     {
         _modifiers = modifiers & 0xF;
         _button = button;
         _pressed = pressed;
+        _useButton = useButton;
         lock (Active)
         {
             // Two of DocuFlow's own shortcuts can't share a button.
@@ -61,17 +61,30 @@ public sealed class MouseShortcut : IShortcut
             }
             if (button != 0)
             {
-                if (!down) { lock (Active) if (Swallowed.Remove(button)) return 1; }
+                if (!down)
+                {
+                    lock (Active)
+                    {
+                        if (Swallowed.Remove(button))
+                        {
+                            StopWhenIdle();
+                            return 1;
+                        }
+                    }
+                }
                 else
                 {
                     uint mods = (Win32.IsDown(Win32.VK_CONTROL) ? 0x2u : 0) | (Win32.IsDown(VK_MENU) ? 0x1u : 0) | (Win32.IsDown(Win32.VK_SHIFT) ? 0x4u : 0)
                         | (Win32.IsDown(VK_LWIN) || Win32.IsDown(VK_RWIN) ? 0x8u : 0);
                     MouseShortcut? match;
                     lock (Active) match = Active.FirstOrDefault(a => a._button == button && a._modifiers == mods);
-                    if (match is not null)
+                    if (match is not null && match.CanHandlePress())
                     {
                         lock (Active) Swallowed.Add(button);
-                        match._dispatcher.BeginInvoke(match._pressed);
+                        match._dispatcher.BeginInvoke(() =>
+                        {
+                            if (match.CanHandlePress()) match._pressed();
+                        });
                         return 1;
                     }
                 }
@@ -80,6 +93,8 @@ public sealed class MouseShortcut : IShortcut
         return Win32.CallNextHookEx(_hook, code, wParam, lParam);
     }
 
+    private bool CanHandlePress() => Registered && _useButton?.Invoke() != false;
+
     public void Dispose()
     {
         if (!Registered) return;
@@ -87,7 +102,14 @@ public sealed class MouseShortcut : IShortcut
         lock (Active)
         {
             Active.Remove(this);
-            if (Active.Count == 0 && _hook != IntPtr.Zero) { Win32.UnhookWindowsHookEx(_hook); _hook = IntPtr.Zero; Swallowed.Clear(); }
+            StopWhenIdle();
         }
+    }
+
+    private static void StopWhenIdle()
+    {
+        if (Active.Count != 0 || Swallowed.Count != 0 || _hook == IntPtr.Zero) return;
+        Win32.UnhookWindowsHookEx(_hook);
+        _hook = IntPtr.Zero;
     }
 }

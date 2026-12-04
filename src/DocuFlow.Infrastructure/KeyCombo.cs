@@ -25,6 +25,18 @@ public static class KeyCombo
     /// <summary>The shortcut that opens the wheel for the selected files, until the user picks another.</summary>
     public const string DefaultWheel = "Ctrl+Alt+Space";
 
+    /// <summary>Copy and Paste must remain available to Explorer and to the wheel's selection readers.</summary>
+    public static string? WheelShortcutConflict(uint modifiers, uint key) => (modifiers, key) switch
+    {
+        (Control, 'C') => "Ctrl + C is reserved for Copy. Choose a different wheel shortcut.",
+        (Control, 'V') => "Ctrl + V is reserved for Paste. Choose a different wheel shortcut.",
+        (Alt | Shift, 'C') => "Shift + Alt + C is reserved for Copy Path in VS Code. Choose a different wheel shortcut.",
+        _ => null,
+    };
+
+    public static bool TryParseWheelShortcut(string? text, out uint modifiers, out uint key) =>
+        TryParse(text, out modifiers, out key) && WheelShortcutConflict(modifiers, key) is null;
+
     public static bool TryParse(string? text, out uint modifiers, out uint key)
     {
         modifiers = 0; key = 0;

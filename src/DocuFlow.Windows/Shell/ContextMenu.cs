@@ -3,11 +3,14 @@ using Microsoft.Win32;
 
 namespace DocuFlow.Windows.Shell;
 
-/// <summary>Registers the per-user classic Explorer command and hosts its out-of-process COM server.</summary>
+/// <summary>Manages the Explorer preference and hosts the COM server that opens the wheel.</summary>
 public sealed class ContextMenu(Action<IReadOnlyList<string>> openSelection) : IDisposable
 {
     private const string Clsid = "{B4A1C031-0F5E-462A-BD7C-48901D8B8D0E}";
     private static readonly Guid CommandClass = new(Clsid);
+    // Matches the ExeServer class in build/msix/AppxManifest.xml and the call from ExplorerExtension.cpp.
+    private static readonly Guid PackagedCommandClass = new("2E7A1EC0-0B70-47BD-986F-0F8188CDAB90");
+    private const string DisabledMarker = "explorer-menu.disabled";
     public const string Verb = "DocuFlow";
     private const string VerbKey = @"Software\Classes\AllFilesystemObjects\shell\" + Verb;
     private const string ClassKey = @"Software\Classes\CLSID\" + Clsid;
@@ -22,7 +25,7 @@ public sealed class ContextMenu(Action<IReadOnlyList<string>> openSelection) : I
             if (enabled)
             {
                 if (!File.Exists(executable)) return "DocuFlow's executable could not be found. Try repairing the installation.";
-                StartServer();
+                StartServer(CommandClass);
                 Register(executable);
             }
             else
@@ -44,11 +47,37 @@ public sealed class ContextMenu(Action<IReadOnlyList<string>> openSelection) : I
         }
     }
 
-    private void StartServer()
+    public string? ApplyPackaged(bool enabled)
+    {
+        if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "DocuFlow.Explorer.dll")))
+            return "This package doesn’t include the File Explorer extension.";
+
+        try
+        {
+            SetPackagedPreference(global::Windows.Storage.ApplicationData.Current.LocalFolder.Path, enabled);
+            StartServer(PackagedCommandClass);
+            NotifyExplorer();
+            return null;
+        }
+        catch (Exception ex) when (ex is COMException or IOException or UnauthorizedAccessException)
+        {
+            Diagnostics.Write($"Packaged right-click menu: {ex.Message}");
+            return "Windows couldn’t update the File Explorer menu. Try toggling it again.";
+        }
+    }
+
+    private static void SetPackagedPreference(string folder, bool enabled)
+    {
+        string marker = Path.Combine(folder, DisabledMarker);
+        if (enabled) File.Delete(marker);
+        else using (File.Create(marker)) { }
+    }
+
+    private void StartServer(Guid classId)
     {
         if (_cookie != 0) return;
         const uint localServer = 4, multipleUse = 1;
-        int result = CoRegisterClassObject(in CommandClass, new ExplorerCommand.Factory(openSelection),
+        int result = CoRegisterClassObject(in classId, new ExplorerCommand.Factory(openSelection, classId == PackagedCommandClass),
             localServer, multipleUse, out uint cookie);
         Marshal.ThrowExceptionForHR(result);
         _cookie = cookie;

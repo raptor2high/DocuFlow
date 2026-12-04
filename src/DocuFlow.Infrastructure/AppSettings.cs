@@ -122,7 +122,8 @@ public sealed class AppSettings
         if (!Enum.IsDefined(Theme)) Theme = AppTheme.System;
         if (!Enum.IsDefined(WheelSize)) WheelSize = WheelSize.Standard;
         if (!Enum.IsDefined(TriggerKey)) TriggerKey = TriggerKey.Shift;
-        WheelShortcut = KeyCombo.Normalize(WheelShortcut) ?? KeyCombo.DefaultWheel;
+        WheelShortcut = KeyCombo.TryParseWheelShortcut(WheelShortcut, out uint modifiers, out uint key)
+            ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultWheel;
         ShortcutMacros = (ShortcutMacros ?? []).Select(macro => macro?.Normalize()).OfType<ShortcutMacro>()
             .DistinctBy(macro => macro.Id).ToArray();
         if (OutputLocation == OutputLocation.Folder && string.IsNullOrWhiteSpace(OutputFolder))
