@@ -138,6 +138,7 @@ public partial class App
             return true;
         }
         if (_messages is null || !KeyCombo.TryParseWheelShortcut(combo, out uint modifiers, out uint key)) return false;
+        if (UsesShortcut(_dockHotkey, modifiers, key) || UsesShortcut(_scenesHotkey, modifiers, key)) return false;
         if (_hotkey is { Registered: true } current && current.Modifiers == modifiers && current.Key == key) return true;
 
         var replacement = Shortcuts.Claim(_messages, modifiers, key, OnHotkey,
@@ -166,9 +167,13 @@ public partial class App
     {
         if (!KeyCombo.TryParseWheelShortcut(combo, out uint modifiers, out uint key)) return false;
         string normalized = KeyCombo.Format(modifiers, key);
+        if (_settings.KeyboardShortcut && ((DockHasShortcut && normalized == _settings.DockShortcut) ||
+                                           (ScenesHaveShortcut && normalized == _settings.ScenesShortcut))) return false;
         if (ShortcutMacro.IsAvailable && _settings.ShortcutMacros.Any(macro => macro.Shortcut == normalized)) return false;
         if (_settings.KeyboardShortcut && !TryApplyHotkey(true, normalized)) return false;
         _settings.WheelShortcut = normalized;
+        RetryDockShortcut();
+        RetryScenesShortcut();
         ScheduleSave();
         return true;
     }
@@ -178,8 +183,10 @@ public partial class App
     private async void OnHotkey()
     {
         if (_settingsWindow?.CaptureMacroKey(_settings.WheelShortcut) == true) return;
-        if (_settingsWindow?.ConfirmCurrentWheelShortcut() == true) return;
+        if (_settingsWindow?.HandleRegisteredShortcut(_settings.WheelShortcut) == true) return;
         if (!_settings.KeyboardShortcut || Paused || _readingSelection) return;
+        if (_dockWindow is not null) { CloseDock(); return; }
+        if (_scenesPicker is not null) { CloseScenesPicker(); return; }
         if (_interaction?.CycleIfOpenFromKeyboard() == true) return; // pressed again: next mode
         var pointer = ScreenInfo.CursorPosition;
         var sourceWindow = VsCodeSelection.ForegroundWindow;

@@ -30,6 +30,16 @@ public interface ISettingsHost
     bool KeyboardShortcutAvailable => true;
     bool Paused => false;
     void RetryWheelShortcut() { }
+    bool DockShortcutAvailable => false;
+    void RetryDockShortcut() { }
+    bool TrySetDockShortcut(string combo) => false;
+    void OpenDock() { }
+    bool ScenesShortcutAvailable => false;
+    bool SceneIsRunning => false;
+    bool TrySetScenesShortcut(string combo) => false;
+    void RetryScenesShortcut() { }
+    void OpenScenesPicker() { }
+    void RunScene(Guid id) { }
     string? ContextMenuProblem => null;
     string? PasteAsFileProblem => null;
     string? ResortAfterRenameProblem => null;
@@ -132,10 +142,16 @@ public sealed class SettingsViewModel : ObservableObject
         {
             Set(s => s.KeyboardShortcut = value, nameof(KeyboardShortcut));
             RefreshKeyboardShortcut();
+            RefreshDockShortcut();
+            RefreshScenesShortcut();
         }
     }
     public bool KeyboardShortcutReady => S.KeyboardShortcut && !_host.Paused && _host.KeyboardShortcutAvailable;
     public bool CanRetryWheelShortcut => S.KeyboardShortcut && !_host.Paused && !KeyboardShortcutReady;
+    public string KeysWheelStatus => CanRetryWheelShortcut
+        ? "Windows couldn’t register this shortcut. Retry or choose a different one."
+        : _host.Paused && KeyboardShortcut ? "Paused. Resume DocuFlow to use this key."
+        : KeyboardShortcut ? "Select the shortcut to change it." : "Off. You can still change the saved shortcut.";
     public string KeyboardShortcutHint => !KeyboardShortcut
         ? "Turn this on to open the wheel with a shortcut. You can change the combination while it’s off."
         : _host.Paused
@@ -159,6 +175,8 @@ public sealed class SettingsViewModel : ObservableObject
         Raise(nameof(WheelShortcutText));
         Raise(nameof(WheelShortcutIsDefault));
         RefreshKeyboardShortcut();
+        RefreshDockShortcut();
+        RefreshScenesShortcut();
         return true;
     }
     internal void RetryWheelShortcut()
@@ -170,12 +188,122 @@ public sealed class SettingsViewModel : ObservableObject
     {
         Raise(nameof(KeyboardShortcutReady));
         Raise(nameof(CanRetryWheelShortcut));
+        Raise(nameof(KeysWheelStatus));
         Raise(nameof(KeyboardShortcutHint));
         Raise(nameof(KeyboardShortcutGuide));
         Raise(nameof(UseFileUnderPointerHint));
         Raise(nameof(UseClipboardHint));
         Raise(nameof(PasteAsFileProblem));
         Raise(nameof(HasPasteAsFileProblem));
+    }
+
+    public IReadOnlyList<DockPin> DockPins => S.DockPins;
+    public bool CanOpenDock => S.DockPins.Length != 0 && !_host.Paused;
+    internal void OpenDock() => _host.OpenDock();
+    internal void SetDockPins(DockPin[] pins)
+    {
+        Set(s => s.DockPins = pins, nameof(DockPins));
+        RefreshDockShortcut();
+        RefreshScenesShortcut();
+    }
+
+    public bool DockShortcutEnabled
+    {
+        get => S.DockShortcutEnabled;
+        set
+        {
+            Set(s => s.DockShortcutEnabled = value, nameof(DockShortcutEnabled));
+            RefreshDockShortcut();
+            RefreshScenesShortcut();
+        }
+    }
+    public string DockShortcutText => KeyCombo.Display(S.DockShortcut);
+    internal bool DockShortcutIsDefault => S.DockShortcut == KeyCombo.DefaultDock;
+    public bool DockShortcutReady => DockShortcutEnabled && CanOpenDock && _host.DockShortcutAvailable;
+    public bool CanRetryDockShortcut => DockShortcutEnabled && CanOpenDock && !DockShortcutReady;
+    public string DockShortcutStatus => !DockShortcutEnabled ? "Off. You can still open Dock from its settings page."
+        : S.DockPins.Length == 0 ? "Pin an item in Dock to activate the shortcut."
+        : _host.Paused ? "Paused. Resume DocuFlow to use this shortcut."
+        : CanRetryDockShortcut ? "This shortcut is in use or unavailable. Retry or choose another."
+        : $"Press {DockShortcutText} to open your pins.";
+
+    internal bool TrySetDockShortcut(string combo)
+    {
+        if (!_host.TrySetDockShortcut(combo)) return false;
+        Raise(nameof(DockShortcutText));
+        RefreshDockShortcut();
+        RefreshScenesShortcut();
+        return true;
+    }
+
+    internal void RetryDockShortcut()
+    {
+        _host.RetryDockShortcut();
+        RefreshDockShortcut();
+    }
+
+    public void RefreshDockShortcut()
+    {
+        Raise(nameof(CanOpenDock));
+        Raise(nameof(DockShortcutReady));
+        Raise(nameof(CanRetryDockShortcut));
+        Raise(nameof(DockShortcutStatus));
+    }
+
+    public IReadOnlyList<WorkspaceScene> SavedScenes => S.Scenes;
+    public bool CanOpenScenes => S.Scenes.Length > 0 && !_host.Paused && !_host.SceneIsRunning;
+    internal void OpenScenesPicker() => _host.OpenScenesPicker();
+    internal void RunScene(Guid id) => _host.RunScene(id);
+    internal void SetScenes(WorkspaceScene[] scenes)
+    {
+        Set(s => s.Scenes = scenes, nameof(SavedScenes));
+        RefreshScenesShortcut();
+        RefreshDockShortcut();
+    }
+
+    public bool ScenesShortcutEnabled
+    {
+        get => S.ScenesShortcutEnabled;
+        set
+        {
+            Set(s => s.ScenesShortcutEnabled = value, nameof(ScenesShortcutEnabled));
+            RefreshScenesShortcut();
+            RefreshDockShortcut();
+        }
+    }
+
+    public string ScenesShortcutText => KeyCombo.Display(S.ScenesShortcut);
+    internal bool ScenesShortcutIsDefault => S.ScenesShortcut == KeyCombo.DefaultScenes;
+    public bool ScenesShortcutReady => ScenesShortcutEnabled && !_host.Paused && _host.ScenesShortcutAvailable;
+    public bool CanRetryScenesShortcut => ScenesShortcutEnabled && S.Scenes.Length > 0 && !_host.Paused && !ScenesShortcutReady;
+    public string ScenesShortcutStatus => _host.SceneIsRunning ? "Opening a scene…"
+        : S.Scenes.Length == 0 ? "Save a scene to activate its shortcut."
+        : _host.Paused ? "Paused. Resume DocuFlow to open a scene."
+        : !ScenesShortcutEnabled ? "Off. You can still run a scene from Settings."
+        : CanRetryScenesShortcut ? "This shortcut is in use or unavailable. Retry or choose another."
+        : $"Press {ScenesShortcutText} to choose a scene.";
+
+    internal bool TrySetScenesShortcut(string combo)
+    {
+        if (!_host.TrySetScenesShortcut(combo)) return false;
+        Raise(nameof(ScenesShortcutText));
+        RefreshScenesShortcut();
+        RefreshDockShortcut();
+        return true;
+    }
+
+    internal void RetryScenesShortcut()
+    {
+        _host.RetryScenesShortcut();
+        RefreshScenesShortcut();
+    }
+
+    public void RefreshScenesShortcut()
+    {
+        Raise(nameof(CanOpenScenes));
+        Raise(nameof(ScenesShortcutReady));
+        Raise(nameof(CanRetryScenesShortcut));
+        Raise(nameof(ScenesShortcutStatus));
     }
     public bool UseFileUnderPointer { get => S.UseFileUnderPointer; set => Set(s => s.UseFileUnderPointer = value, nameof(UseFileUnderPointer)); }
     public string UseFileUnderPointerHint => KeyboardShortcutReady

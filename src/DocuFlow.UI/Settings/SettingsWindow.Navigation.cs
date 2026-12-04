@@ -22,7 +22,7 @@ public partial class SettingsWindow
             new("General", "General", "\uE713", "explorer steady clicks startup sign-in completion notifications output undo guide tour rate extra tools"),
             new("Appearance", "Appearance", "\uE790", "theme light dark accent glass wheel size"),
             new("Shortcuts", "Shortcuts", "\uE765", "hotkey gesture mouse wheel key file under pointer clipboard paste file right-click context menu rename re-sort macros"),
-            new("Keys", "Keys", "\uE765", "keyboard key bindings"),
+            new("Keys", "Keys", "\uE765", "keyboard key bindings reset all keys input lock focus follows the mouse sleep in these apps Quick toggles Just closed Just deleted Recent files Media wheel Clipboard wheel Text wheel Peek"),
         ]),
         new("Files",
         [
@@ -52,7 +52,6 @@ public partial class SettingsWindow
     private static readonly NavigationEntry Tutorials = new("Tutorials", "Tutorials", "\uE768", "guide lessons practice");
     private static readonly Dictionary<string, PlannedFeature> PlannedFeatures = new(StringComparer.Ordinal)
     {
-        ["Dock"] = new("Keep frequently used files, folders, and apps together.", "Dock shortcuts", "Add shortcut"),
         ["Snippets"] = new("Keep reusable text within easy reach.", "Snippet library", "Add snippet"),
         ["Peek"] = new("Preview files without opening their associated apps.", "Quick preview", "Configure"),
         ["ScreenCorners"] = new("Assign a command to a corner of the screen.", "Corner actions", "Assign action"),
@@ -132,10 +131,16 @@ public partial class SettingsWindow
     private void DisplayPage(NavigationEntry entry)
     {
         if (_displayedPage == entry.Page) return;
+        if (_shortcutPicker is not null) FinishPickingShortcut();
         SettingHelpPopup.IsOpen = false;
         bool animate = IsLoaded && _displayedPage is not null;
         _displayedPage = entry.Page;
-        string visible = entry.Page == "Editor" ? nameof(EditorPage) : entry.Page;
+        string visible = entry.Page switch
+        {
+            "Editor" => nameof(EditorPage),
+            "Dock" => nameof(DockPage),
+            _ => entry.Page,
+        };
         if (PlannedFeatures.TryGetValue(entry.Page, out var feature))
         {
             visible = nameof(FeaturePage);
@@ -208,7 +213,7 @@ public partial class SettingsWindow
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        if (e.Handled || _pickingShortcut) return;
+        if (e.Handled || _shortcutPicker is not null) return;
 
         if (e.Key == Key.Escape && SettingHelpPopup.IsOpen)
         {

@@ -196,6 +196,8 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         }
 
         TryApplyHotkey(_settings.KeyboardShortcut, _settings.WheelShortcut);
+        RetryDockShortcut();
+        RetryScenesShortcut();
         RegisterSavedMacros();
         ApplyPasteAsFileShortcut();
         ApplyRenameResort();
@@ -259,8 +261,18 @@ public partial class App : Application, ISettingsHost, ITrayCommands
             if (_detector is null || Paused == value) return;
             _detector.Enabled = !value;
             if (value) _interaction?.CloseWheelOnPause();
+            if (value) CloseDock();
+            if (value)
+            {
+                CloseScenesPicker();
+                _sceneRun?.Cancel();
+            }
             RetryWheelShortcut();
+            RetryDockShortcut();
+            RetryScenesShortcut();
             _settingsVm?.RefreshKeyboardShortcut();
+            _settingsVm?.RefreshDockShortcut();
+            _settingsVm?.RefreshScenesShortcut();
             _tray?.SetTooltip(TrayTooltip);
             Log.Info(value ? "Paused" : "Resumed");
             if (!value && _settings.KeyboardShortcut && !KeyboardShortcutAvailable)
@@ -317,6 +329,12 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         _updates?.Stop();
         if (_store is not null && _instance?.IsFirst == true) SaveNow();
         _hotkey?.Dispose();
+        ReleaseDockShortcut();
+        CloseDock();
+        _scenesHotkey?.Dispose();
+        _scenesHotkey = null;
+        CloseScenesPicker();
+        _sceneRun?.Cancel();
         ReleaseMacros();
         _pasteAsFileShortcut?.Dispose();
         _renameResort?.Dispose();
@@ -347,6 +365,21 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         bool shortcutChanged = before.KeyboardShortcut != _settings.KeyboardShortcut || before.WheelShortcut != _settings.WheelShortcut;
         if (shortcutChanged && !TryApplyHotkey(_settings.KeyboardShortcut, _settings.WheelShortcut))
             _settings.WheelShortcut = before.WheelShortcut;
+        if (!before.DockPins.SequenceEqual(_settings.DockPins))
+            CloseDock();
+        if (!before.Scenes.SequenceEqual(_settings.Scenes)) CloseScenesPicker();
+        bool dockChanged = before.DockShortcutEnabled != _settings.DockShortcutEnabled || before.DockPins.Length != _settings.DockPins.Length;
+        bool scenesChanged = before.ScenesShortcutEnabled != _settings.ScenesShortcutEnabled || before.Scenes.Length != _settings.Scenes.Length;
+        if (scenesChanged)
+        {
+            RetryScenesShortcut();
+            RetryDockShortcut();
+        }
+        else if (shortcutChanged || dockChanged)
+        {
+            RetryDockShortcut();
+            RetryScenesShortcut();
+        }
         if (before.PasteAsFile != _settings.PasteAsFile)
             ApplyPasteAsFileShortcut();
         if (before.ResortAfterRename != _settings.ResortAfterRename) ApplyRenameResort();
@@ -435,10 +468,18 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         var defaults = new AppSettings { OnboardingCompleted = _settings.OnboardingCompleted };
         if (!ShortcutMacro.IsAvailable) defaults.ShortcutMacros = _settings.ShortcutMacros;
         ReleaseMacros();
+        ReleaseDockShortcut();
+        _scenesHotkey?.Dispose();
+        _scenesHotkey = null;
         bool keptShortcut = !TryApplyHotkey(defaults.KeyboardShortcut, defaults.WheelShortcut) && KeyboardShortcutAvailable;
         if (keptShortcut)
             defaults.WheelShortcut = _settings.WheelShortcut;
         _settings = defaults;
+        CloseDock();
+        RetryDockShortcut();
+        CloseScenesPicker();
+        _sceneRun?.Cancel();
+        RetryScenesShortcut();
         ApplyPasteAsFileShortcut();
         ApplyRenameResort();
         ApplyContextMenu();
@@ -517,7 +558,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
     /// </summary>
     private bool IsInUse()
     {
-        if (_interaction?.IsActive == true || (_jobs?.ActiveJobs ?? 0) > 0 || _runningMacros.Count > 0) return true;
+        if (_interaction?.IsActive == true || (_jobs?.ActiveJobs ?? 0) > 0 || _runningMacros.Count > 0 || SceneIsRunning) return true;
         foreach (Window w in Windows)
             if (w.IsVisible && w is not ToastWindow && w is not RadialWheel) return true;
         return false;

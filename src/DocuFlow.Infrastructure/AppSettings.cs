@@ -35,6 +35,12 @@ public sealed class AppSettings
     public bool KeyboardShortcut { get; set; } = true;
     /// <summary>That shortcut, like "Ctrl+Alt+Space" (see <see cref="KeyCombo"/>).</summary>
     public string WheelShortcut { get; set; } = KeyCombo.DefaultWheel;
+    public bool DockShortcutEnabled { get; set; } = true;
+    public string DockShortcut { get; set; } = KeyCombo.DefaultDock;
+    public DockPin[] DockPins { get; set; } = [];
+    public bool ScenesShortcutEnabled { get; set; } = true;
+    public string ScenesShortcut { get; set; } = KeyCombo.DefaultScenes;
+    public WorkspaceScene[] Scenes { get; set; } = [];
     /// <summary>Letting go of a drag in the wheel's centre keeps the wheel open, to choose with clicks instead of holding.</summary>
     public bool KeepOpenOnCentre { get; set; }
     /// <summary>Ctrl+Alt+Space with nothing selected opens the wheel for what's on the clipboard: copied files or an image.</summary>
@@ -124,6 +130,14 @@ public sealed class AppSettings
         if (!Enum.IsDefined(TriggerKey)) TriggerKey = TriggerKey.Shift;
         WheelShortcut = KeyCombo.TryParseWheelShortcut(WheelShortcut, out uint modifiers, out uint key)
             ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultWheel;
+        DockShortcut = KeyCombo.TryParseWheelShortcut(DockShortcut, out modifiers, out key)
+            ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultDock;
+        DockPins = (DockPins ?? []).Select(pin => pin?.Normalize()).OfType<DockPin>()
+            .DistinctBy(pin => pin.Id).ToArray();
+        ScenesShortcut = KeyCombo.TryParseWheelShortcut(ScenesShortcut, out modifiers, out key)
+            ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultScenes;
+        Scenes = (Scenes ?? []).Select(scene => scene?.Normalize()).OfType<WorkspaceScene>()
+            .DistinctBy(scene => scene.Id).DistinctBy(scene => scene.Name, StringComparer.OrdinalIgnoreCase).ToArray();
         ShortcutMacros = (ShortcutMacros ?? []).Select(macro => macro?.Normalize()).OfType<ShortcutMacro>()
             .DistinctBy(macro => macro.Id).ToArray();
         if (OutputLocation == OutputLocation.Folder && string.IsNullOrWhiteSpace(OutputFolder))

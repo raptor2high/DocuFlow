@@ -18,6 +18,7 @@ public partial class SettingsWindow : Window
         _vm = vm;
         DataContext = vm;
         InitializeWorkflowPreviews();
+        AttachShortcutMousePicker(WheelShortcutButton);
         InitializeNavigation();
         BuildActions();
         RefreshMacroList();
@@ -29,7 +30,11 @@ public partial class SettingsWindow : Window
             _vm.PropertyChanged -= OnShortcutSettingsChanged;
             ThemeManager.Current.Changed -= OnThemeChanged;
         };
-        Deactivated += (_, _) => SettingHelpPopup.IsOpen = false;
+        Deactivated += (_, _) =>
+        {
+            SettingHelpPopup.IsOpen = false;
+            if (_shortcutPicker is not null) FinishPickingShortcut();
+        };
         LocationChanged += (_, _) => SettingHelpPopup.IsOpen = false;
     }
 
