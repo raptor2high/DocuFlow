@@ -124,7 +124,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         }
 
         bool explorerCommand = args.Contains(ContextMenu.StartupArgument);
-        _instance = new SingleInstance();
+        _instance = new SingleInstance(AppPackage.FamilyName);
         if (!_instance.IsFirst)
         {
             if (!explorerCommand) _instance.SignalFirstInstance(); // the running copy opens Settings
@@ -256,10 +256,17 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         get => _detector is { Enabled: false };
         set
         {
-            if (_detector is null) return;
+            if (_detector is null || Paused == value) return;
             _detector.Enabled = !value;
+            if (value) _interaction?.CloseWheelOnPause();
+            RetryWheelShortcut();
+            _settingsVm?.RefreshKeyboardShortcut();
             _tray?.SetTooltip(TrayTooltip);
             Log.Info(value ? "Paused" : "Resumed");
+            if (!value && _settings.KeyboardShortcut && !KeyboardShortcutAvailable)
+                _toasts?.ShowAction(ToastKind.Info, "Wheel shortcut unavailable",
+                    $"Windows couldn't reclaim {ShortcutName}. You can retry or choose different keys in Shortcuts.",
+                    "Open Shortcuts", () => OpenSettings("Shortcuts"), ScreenInfo.CursorPosition);
         }
     }
 
@@ -337,14 +344,17 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         if (before.Theme != _settings.Theme || before.GlassLook != _settings.GlassLook ||
             before.UseWindowsAccent != _settings.UseWindowsAccent)
             ApplyAppearance();
-        if ((before.KeyboardShortcut != _settings.KeyboardShortcut || before.WheelShortcut != _settings.WheelShortcut) &&
-            !TryApplyHotkey(_settings.KeyboardShortcut, _settings.WheelShortcut))
+        bool shortcutChanged = before.KeyboardShortcut != _settings.KeyboardShortcut || before.WheelShortcut != _settings.WheelShortcut;
+        if (shortcutChanged && !TryApplyHotkey(_settings.KeyboardShortcut, _settings.WheelShortcut))
             _settings.WheelShortcut = before.WheelShortcut;
-        if (before.PasteAsFile != _settings.PasteAsFile || before.KeyboardShortcut != _settings.KeyboardShortcut ||
-            before.WheelShortcut != _settings.WheelShortcut)
+        if (before.PasteAsFile != _settings.PasteAsFile)
             ApplyPasteAsFileShortcut();
         if (before.ResortAfterRename != _settings.ResortAfterRename) ApplyRenameResort();
-        if (before.ContextMenu != _settings.ContextMenu) ApplyContextMenu();
+        if (before.ContextMenu != _settings.ContextMenu)
+        {
+            if (AppPackage.IsPackaged) SaveNow();
+            ApplyContextMenu();
+        }
         if (before.TriggerKey != _settings.TriggerKey || before.ExtendedDragDetection != _settings.ExtendedDragDetection || before.WorkOnlyInExplorer != _settings.WorkOnlyInExplorer)
         {
             ApplyInteractionSettings();

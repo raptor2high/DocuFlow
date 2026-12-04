@@ -99,6 +99,8 @@ public sealed class InteractionController : IDropSink, IDisposable
     /// <summary>A wheel is open (dragging, keyboard flow or preview).</summary>
     public bool IsActive => _session is not null || _previewTimer?.IsEnabled == true;
 
+    public void CloseWheelOnPause() => Dismiss(confirmed: false, "paused");
+
     /// <summary>Every finished job: (input files, files written). Used by the guide's practice step.</summary>
     public event Action<IReadOnlyList<string>, IReadOnlyList<string>>? JobFinished;
 

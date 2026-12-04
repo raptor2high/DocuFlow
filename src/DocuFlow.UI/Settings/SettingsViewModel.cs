@@ -28,6 +28,8 @@ public interface ISettingsHost
     string UpdateButtonText => "Check now";
     bool UpdateBusy => false;
     bool KeyboardShortcutAvailable => true;
+    bool Paused => false;
+    void RetryWheelShortcut() { }
     string? ContextMenuProblem => null;
     string? PasteAsFileProblem => null;
     string? ResortAfterRenameProblem => null;
@@ -126,21 +128,28 @@ public sealed class SettingsViewModel : ObservableObject
     public bool KeyboardShortcut
     {
         get => S.KeyboardShortcut;
-        set => Set(s => s.KeyboardShortcut = value, nameof(KeyboardShortcut), nameof(KeyboardShortcutReady),
-            nameof(KeyboardShortcutHint), nameof(KeyboardShortcutGuide), nameof(UseFileUnderPointerHint), nameof(UseClipboardHint),
-            nameof(PasteAsFileProblem), nameof(HasPasteAsFileProblem));
+        set
+        {
+            Set(s => s.KeyboardShortcut = value, nameof(KeyboardShortcut));
+            RefreshKeyboardShortcut();
+        }
     }
-    public bool KeyboardShortcutReady => S.KeyboardShortcut && _host.KeyboardShortcutAvailable;
+    public bool KeyboardShortcutReady => S.KeyboardShortcut && !_host.Paused && _host.KeyboardShortcutAvailable;
+    public bool CanRetryWheelShortcut => S.KeyboardShortcut && !_host.Paused && !KeyboardShortcutReady;
     public string KeyboardShortcutHint => !KeyboardShortcut
         ? "Turn this on to open the wheel with a shortcut. You can change the combination while it’s off."
+        : _host.Paused
+            ? "DocuFlow is paused. Resume from the notification area to use the shortcut. You can change the keys here."
         : KeyboardShortcutReady
             ? "Select files in File Explorer, on the desktop or in VS Code, then press the shortcut to open the wheel. Select the shortcut button to change it."
-            : "Windows couldn't register this shortcut. Choose a different combination, or turn it off and back on to retry.";
+            : "Windows couldn't register this shortcut. Choose a different combination or retry.";
     public string KeyboardShortcutGuide => !KeyboardShortcut
         ? "The keyboard shortcut is off."
+        : _host.Paused
+            ? "The keyboard shortcut is paused."
         : KeyboardShortcutReady
             ? "Open the wheel for selected files. Click the centre to switch modes."
-            : "This shortcut is unavailable. Choose a different combination above.";
+            : "This shortcut is unavailable. Retry or choose a different combination above.";
     /// <summary>"Ctrl + Alt + Space", or the combination the user picked.</summary>
     public string WheelShortcutText => KeyCombo.Display(S.WheelShortcut);
     public bool WheelShortcutIsDefault => S.WheelShortcut == KeyCombo.DefaultWheel;
@@ -149,19 +158,29 @@ public sealed class SettingsViewModel : ObservableObject
         if (!_host.TrySetWheelShortcut(combo)) return false;
         Raise(nameof(WheelShortcutText));
         Raise(nameof(WheelShortcutIsDefault));
+        RefreshKeyboardShortcut();
+        return true;
+    }
+    internal void RetryWheelShortcut()
+    {
+        _host.RetryWheelShortcut();
+        RefreshKeyboardShortcut();
+    }
+    public void RefreshKeyboardShortcut()
+    {
         Raise(nameof(KeyboardShortcutReady));
+        Raise(nameof(CanRetryWheelShortcut));
         Raise(nameof(KeyboardShortcutHint));
         Raise(nameof(KeyboardShortcutGuide));
         Raise(nameof(UseFileUnderPointerHint));
         Raise(nameof(UseClipboardHint));
         Raise(nameof(PasteAsFileProblem));
         Raise(nameof(HasPasteAsFileProblem));
-        return true;
     }
     public bool UseFileUnderPointer { get => S.UseFileUnderPointer; set => Set(s => s.UseFileUnderPointer = value, nameof(UseFileUnderPointer)); }
     public string UseFileUnderPointerHint => KeyboardShortcutReady
         ? $"With nothing selected, point at a file in File Explorer or on the desktop and press {WheelShortcutText}."
-        : "Requires an available wheel shortcut.";
+        : KeyboardShortcut && _host.Paused ? "Resume DocuFlow to use this with the wheel shortcut." : "Requires an available wheel shortcut.";
     public bool UseClipboard { get => S.UseClipboard; set => Set(s => s.UseClipboard = value, nameof(UseClipboard)); }
     public bool PasteAsFile { get => S.PasteAsFile; set => Set(s => s.PasteAsFile = value, nameof(PasteAsFile), nameof(PasteAsFileProblem), nameof(HasPasteAsFileProblem)); }
     public string? PasteAsFileProblem => _host.PasteAsFileProblem;
@@ -175,6 +194,8 @@ public sealed class SettingsViewModel : ObservableObject
     public bool HasResortAfterRenameProblem => !string.IsNullOrEmpty(ResortAfterRenameProblem);
     public string UseClipboardHint => !KeyboardShortcut
         ? $"Needs {WheelShortcutText} (above), which is off."
+        : _host.Paused
+            ? "Resume DocuFlow to use copied files or images with the wheel shortcut."
         : KeyboardShortcutReady
             ? $"With no files selected in File Explorer or on the desktop, {WheelShortcutText} can open the wheel for copied files or an image. Image results go to the current folder or Pictures."
             : "Choose an available keyboard shortcut above to use copied files or images.";
@@ -182,7 +203,7 @@ public sealed class SettingsViewModel : ObservableObject
     public string? ContextMenuProblem => _host.ContextMenuProblem;
     public bool HasContextMenuProblem => !string.IsNullOrEmpty(ContextMenuProblem);
     public string ContextMenuHint => DocuFlow.Windows.Shell.AppPackage.IsPackaged
-        ? "Open the wheel for your File Explorer selection from its right-click menu."
+        ? "Right-click selected files or folders in File Explorer and choose Open in DocuFlow."
         : "Right-click selected files or folders in File Explorer and choose Open in DocuFlow. On Windows 11, look under Show more options.";
     public bool LastUsedFirst { get => S.LastUsedFirst; set => Set(s => s.LastUsedFirst = value, nameof(LastUsedFirst)); }
     public bool ShowSizeEstimates { get => S.ShowSizeEstimates; set => Set(s => s.ShowSizeEstimates = value, nameof(ShowSizeEstimates)); }

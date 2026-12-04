@@ -27,15 +27,10 @@ public partial class App
     private void ApplyPasteAsFileShortcut()
     {
         PasteAsFileProblem = null;
-        bool wheelUsesPaste = KeyboardShortcutAvailable &&
-            KeyCombo.TryParse(_settings.WheelShortcut, out uint modifiers, out uint key) &&
-            modifiers == KeyCombo.Control && key == 'V';
-        if (!_settings.PasteAsFile || wheelUsesPaste)
+        if (!_settings.PasteAsFile)
         {
             _pasteAsFileShortcut?.Dispose();
             _pasteAsFileShortcut = null;
-            if (_settings.PasteAsFile)
-                PasteAsFileProblem = "Ctrl + V is assigned to the wheel. Choose a different wheel shortcut to use Paste as a file.";
             return;
         }
         if (_pasteAsFileShortcut is not null) return;

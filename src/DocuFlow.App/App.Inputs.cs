@@ -130,17 +130,18 @@ public partial class App
     /// <summary>Claims a replacement before releasing the active wheel shortcut.</summary>
     private bool TryApplyHotkey(bool enabled, string combo)
     {
-        if (!enabled)
+        if (!enabled || Paused)
         {
             _hotkey?.Dispose();
             _hotkey = null;
-            Log.Info("Keyboard shortcut off");
+            Log.Info(enabled ? "Keyboard shortcut paused" : "Keyboard shortcut off");
             return true;
         }
-        if (_messages is null || !KeyCombo.TryParse(combo, out uint modifiers, out uint key)) return false;
+        if (_messages is null || !KeyCombo.TryParseWheelShortcut(combo, out uint modifiers, out uint key)) return false;
         if (_hotkey is { Registered: true } current && current.Modifiers == modifiers && current.Key == key) return true;
 
-        var replacement = Shortcuts.Claim(_messages, modifiers, key, OnHotkey);
+        var replacement = Shortcuts.Claim(_messages, modifiers, key, OnHotkey,
+            () => _settings.KeyboardShortcut && !Paused && !_readingSelection);
         if (!replacement.Registered)
         {
             replacement.Dispose();
@@ -154,15 +155,20 @@ public partial class App
         return true;
     }
 
-    public bool KeyboardShortcutAvailable => _hotkey?.Registered == true;
+    public bool KeyboardShortcutAvailable => !Paused && _hotkey?.Registered == true;
+
+    public void RetryWheelShortcut()
+    {
+        TryApplyHotkey(_settings.KeyboardShortcut, _settings.WheelShortcut);
+    }
 
     public bool TrySetWheelShortcut(string combo)
     {
-        if (KeyCombo.Normalize(combo) is not { } normalized) return false;
+        if (!KeyCombo.TryParseWheelShortcut(combo, out uint modifiers, out uint key)) return false;
+        string normalized = KeyCombo.Format(modifiers, key);
         if (ShortcutMacro.IsAvailable && _settings.ShortcutMacros.Any(macro => macro.Shortcut == normalized)) return false;
         if (_settings.KeyboardShortcut && !TryApplyHotkey(true, normalized)) return false;
         _settings.WheelShortcut = normalized;
-        ApplyPasteAsFileShortcut();
         ScheduleSave();
         return true;
     }
@@ -292,16 +298,13 @@ public partial class App
         }
     }
 
-    /// <summary>Applies the File Explorer preference for the desktop build.</summary>
+    /// <summary>Applies the File Explorer preference for the current distribution.</summary>
     private void ApplyContextMenu()
     {
-        if (AppPackage.IsPackaged)
-        {
-            ContextMenuProblem = "This package doesn’t include a File Explorer extension.";
-            return;
-        }
         _contextMenu ??= new ContextMenu(files => Dispatcher.BeginInvoke(() => OpenExplorerSelection(files)));
-        ContextMenuProblem = _contextMenu.Apply(_settings.ContextMenu, Path.Combine(AppContext.BaseDirectory, "DocuFlow.exe"));
+        ContextMenuProblem = AppPackage.IsPackaged
+            ? _contextMenu.ApplyPackaged(_settings.ContextMenu)
+            : _contextMenu.Apply(_settings.ContextMenu, Path.Combine(AppContext.BaseDirectory, "DocuFlow.exe"));
         Log.Info(ContextMenuProblem ?? $"Right-click menu {(_settings.ContextMenu ? "on" : "off")}");
     }
 

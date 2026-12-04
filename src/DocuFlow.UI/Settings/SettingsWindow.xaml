@@ -555,6 +555,9 @@
                                             AutomationProperties.HelpText="This shortcut opens the wheel for a selection without starting a drag.&#x0A;Select the shortcut button to record a different combination. If Windows reports a conflict, try another combination." />
                                 </WrapPanel>
                                 <TextBlock Text="{Binding KeyboardShortcutHint}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                                <Button x:Name="WheelShortcutRetry" Content="Retry shortcut" Style="{StaticResource Orbit.Button.Link}"
+                                        HorizontalAlignment="Left" Click="OnWheelShortcutRetry"
+                                        Visibility="{Binding CanRetryWheelShortcut, Converter={StaticResource BoolToVis}}" />
                                 <TextBlock x:Name="WheelShortcutProblem" Style="{StaticResource RowHint}" Foreground="{DynamicResource Orbit.Danger}" TextWrapping="Wrap" Visibility="Collapsed" />
                             </StackPanel>
                         </DockPanel>
@@ -613,7 +616,7 @@
                                 <WrapPanel>
                                     <TextBlock Text="Right-click menu" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
                                     <Button Style="{StaticResource SettingHelpButton}" Tag="Right-click menu"
-                                            AutomationProperties.HelpText="Select one or more files or folders in File Explorer and choose Open in DocuFlow to use them together in one wheel.&#x0A;On Windows 11, open Show more options to find the command." />
+                                            AutomationProperties.HelpText="Select one or more files or folders in File Explorer and choose Open in DocuFlow to use them together in one wheel.&#x0A;In the unpackaged desktop build on Windows 11, look under Show more options." />
                                 </WrapPanel>
                                 <TextBlock Text="{Binding ContextMenuHint}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding ContextMenuProblem}" Style="{StaticResource RowHint}" Foreground="{DynamicResource Orbit.Danger}"

@@ -16,8 +16,8 @@ public interface IShortcut : IDisposable
 public static class Shortcuts
 {
     /// <summary>A key combination (RegisterHotKey) or a mouse button (<see cref="MouseShortcut"/>), by its virtual key.</summary>
-    public static IShortcut Claim(MessageWindow window, uint modifiers, uint key, Action pressed) =>
-        key is 0x04 or 0x05 or 0x06 ? new MouseShortcut(modifiers, key, pressed) : new GlobalHotkey(window, modifiers, key, pressed);
+    public static IShortcut Claim(MessageWindow window, uint modifiers, uint key, Action pressed, Func<bool>? useMouseButton = null) =>
+        key is 0x04 or 0x05 or 0x06 ? new MouseShortcut(modifiers, key, pressed, useMouseButton) : new GlobalHotkey(window, modifiers, key, pressed);
 }
 
 /// <summary>A system-wide shortcut registered on the message window (RegisterHotKey). Disposing unregisters it.</summary>

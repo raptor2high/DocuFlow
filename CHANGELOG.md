@@ -215,3 +215,26 @@ This log starts with the Settings redesign during MVP development. Add future en
 - Kept the wheel shortcut tied to the window and selection you started with. The automatic copy used for VS Code and some Explorer views stops if the focus changes or you start another action.
 - The shortcut skips automatic copy when it cannot safely back up the clipboard. It only restores the old contents if the clipboard still holds the copy it requested.
 - Verified the copy-and-restore path in VS Code and File Explorer, checked that a newer clipboard item is left alone, and rechecked shortcut conflicts and turning the shortcut off. The Release build passed.
+
+## 034 — 4 December 2026 — Mouse shortcuts respect Pause
+
+- Assigned mouse buttons keep their usual behavior while DocuFlow is paused or still reading the previous selection. Resume restores the wheel shortcut.
+- Verified that pausing or switching the shortcut off mid-press handles both halves of the click consistently. Rechecked keyboard shortcut conflicts. The Release build passed.
+
+## 035 — 4 December 2026 — Keyboard shortcut Pause and Resume
+
+- Pause closes the wheel and releases its keyboard shortcut so other apps can use those keys. Resume tries to reclaim the saved shortcut if it’s enabled.
+- If Windows can’t reclaim the keys, DocuFlow keeps your saved choice and shows **Retry shortcut** in Settings. You can also record or reset the keys while paused.
+- Verified Pause, Resume, Retry after another window claimed the keys, editing and resetting while paused, and leaving an intentionally disabled shortcut off. The Release build passed.
+
+## 036 — 4 December 2026 — Packaged Explorer menu
+
+- Added **Open in DocuFlow** for files and folders to the MSIX package. It uses one wheel for the selection. The **Right-click menu** toggle controls whether the packaged command appears.
+- Built an x64 test MSIX and checked that it contains the extension, that the toggle saves its state, and that the command handler accepts a mixed selection in one request.
+- Windows blocked installing the unsigned test package on this PC. The installed Windows 11 menu and startup from the menu still need a signed package or a development machine that permits registration.
+
+## 037 — 4 December 2026 — Shortcut conflicts and Explorer verification
+
+- The wheel shortcut picker keeps Ctrl + C for Copy, Ctrl + V for Paste, and Shift + Alt + C for Copy Path in VS Code. It explains each reserved combination and keeps the picker open so you can try another.
+- If an older setup saved one of those combinations, DocuFlow restores Ctrl + Alt + Space and keeps your shortcut switch and Paste as a file preference. Added a test for those upgrades and for valid custom shortcuts.
+- The packaged Explorer command now gives DocuFlow the full paths of the selected items. Verified in a signed Windows 11 test package that the menu opens the wheel when DocuFlow is closed or running, including for a file and a folder selected together. Verified that the Settings toggle hides and restores the command.

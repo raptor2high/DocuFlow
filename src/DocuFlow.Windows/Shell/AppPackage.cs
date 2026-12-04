@@ -14,6 +14,7 @@ public static class AppPackage
     public const string StartupTaskId = "DocuFlowStartup";
 
     public static bool IsPackaged { get; } = Detect();
+    public static string? FamilyName => IsPackaged ? Package.Current.Id.FamilyName : null;
 
     private static bool Detect()
     {
