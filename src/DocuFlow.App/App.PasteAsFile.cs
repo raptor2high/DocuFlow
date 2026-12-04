@@ -65,6 +65,7 @@ public partial class App
 
             DateTime now = DateTime.Now;
             string path = await Task.Run(() => WritePasteFile(folder, now, content.Name, content.Write));
+            RememberRecentFiles([path]);
             Log.Info($"Saved clipboard as a file {Log.Path(path)}");
             _toasts.ShowMessage(ToastKind.Success, "Pasted as a file", Path.GetFileName(path), ScreenInfo.CursorPosition);
         }

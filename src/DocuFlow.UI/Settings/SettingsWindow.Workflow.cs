@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -12,11 +13,6 @@ public partial class SettingsWindow
 
     private static readonly WheelPreview[] WheelPreviews =
     [
-        new("Media wheel", "\uE8D6", "Ctrl+Alt+M", "Play, pause, skip tracks, and adjust volume. Show the current track with Spotify Like and Shuffle controls."),
-        new("Quick toggles", "\uE9E9", "Ctrl+Alt+T", "Reach Wi-Fi, Bluetooth, dark mode, and the microphone from a wheel."),
-        new("Clipboard wheel", "\uE77F", "Ctrl+Alt+V", "Paste from your eight most recent copied text, image, or file items."),
-        new("Recent files", "\uE8B7", "Ctrl+Alt+R", "Open or drag out the last eight files you saved or downloaded."),
-        new("Just deleted", "\uE74D", "Ctrl+Alt+Z", "Restore one of your last eight deleted files from the Recycle Bin."),
         new("Text wheel", "\uE8D2", "", "Insert reusable text from your snippets."),
     ];
 
@@ -33,13 +29,45 @@ public partial class SettingsWindow
 
     private void BuildWheelsPreview()
     {
-        AddWorkflowHeader(Wheels, "Wheels", "Planned wheels for tasks beyond the existing file wheel.");
+        AddWorkflowHeader(Wheels, "Wheels", "Open a wheel or preview upcoming tools.");
+        var open = WorkflowButton("Open Media wheel");
+        open.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenMediaWheel)));
+        open.Click += (_, _) => _vm.OpenMediaWheel();
+        AddWorkflowRow(Wheels, "\uE8D6", "Media wheel",
+            "See what’s playing, control playback, and adjust Windows volume. Shuffle is available when the player supports it.", open);
+        var status = WorkflowText("", "RowHint");
+        status.Margin = new Thickness(4, 0, 0, 12);
+        status.SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.MediaWheelShortcutStatus)));
+        Wheels.Children.Add(status);
+        AddPlaylistPreview();
+        var quickToggles = WorkflowButton("Open Quick toggles");
+        quickToggles.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenQuickToggles)));
+        quickToggles.Click += (_, _) => _vm.OpenQuickToggles();
+        AddWorkflowRow(Wheels, "\uE9E9", "Quick toggles", "Control Wi-Fi, Bluetooth, the default microphone, and DocuFlow’s light or dark theme.", quickToggles);
+        var quickStatus = WorkflowText("", "RowHint");
+        quickStatus.Margin = new Thickness(4, 0, 0, 12);
+        quickStatus.SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.QuickTogglesShortcutStatus)));
+        Wheels.Children.Add(quickStatus);
+        var clipboard = WorkflowButton("Open Clipboard wheel");
+        clipboard.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenClipboardWheel)));
+        clipboard.Click += (_, _) => _vm.OpenClipboardWheel();
+        AddWorkflowRow(Wheels, "\uE77F", "Clipboard wheel", "Choose from up to eight recent text, image, and file copies. Select one, then press Ctrl + V to paste.", clipboard);
+        var history = KeyToggle("Keep clipboard history for the Clipboard wheel", planned: false);
+        history.SetBinding(CheckBox.IsCheckedProperty, new Binding(nameof(SettingsViewModel.ClipboardHistoryEnabled)) { Mode = BindingMode.TwoWay });
+        AddWorkflowRow(Wheels, "\uE8A5", "Clipboard history", "Keep copies in memory while DocuFlow runs. Turning history off clears DocuFlow’s saved copies.", history);
+        var recent = WorkflowButton("Open Recent files");
+        recent.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenRecentFiles)));
+        recent.Click += (_, _) => _vm.OpenRecentFiles();
+        AddWorkflowRow(Wheels, "\uE823", "Recent files", "Open or drag out copies of up to eight files from Windows Recent Items, Downloads, and this DocuFlow session.", recent);
+        var deleted = WorkflowButton("Open Just deleted");
+        deleted.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenJustDeleted)));
+        deleted.Click += (_, _) => _vm.OpenJustDeleted();
+        AddWorkflowRow(Wheels, "\uE74D", "Just deleted", "Restore one of the eight most recent files or folders in the Recycle Bin to its original location.", deleted);
         foreach (var wheel in WheelPreviews)
         {
             AddWorkflowRow(Wheels, wheel.Glyph, wheel.Name, wheel.Description,
                 KeyControls(WorkflowButton(wheel.Shortcut.Length == 0 ? "Unassigned" : wheel.Shortcut, planned: true),
                     KeyToggle($"{wheel.Name} shortcut")));
-            if (wheel == WheelPreviews[0]) AddPlaylistPreview();
         }
     }
 

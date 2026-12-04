@@ -29,11 +29,21 @@ public partial class SettingsWindow
         WheelShortcutButton.Content = _keysWheelButton.Content = _vm.WheelShortcutText;
         _dockKeyButton.Content = _vm.DockShortcutText;
         _scenesKeyButton.Content = _vm.ScenesShortcutText;
+        _mediaKeyButton.Content = _vm.MediaWheelShortcutText;
+        _quickTogglesKeyButton.Content = _vm.QuickTogglesShortcutText;
+        _clipboardWheelKeyButton.Content = _vm.ClipboardWheelShortcutText;
+        _recentFilesKeyButton.Content = _vm.RecentFilesShortcutText;
+        _justDeletedKeyButton.Content = _vm.JustDeletedShortcutText;
         if (_shortcutPicker is { } picker) picker.Content = "Press keys or a mouse button…";
         AutomationProperties.SetItemStatus(WheelShortcutButton, (string)WheelShortcutButton.Content);
         AutomationProperties.SetItemStatus(_keysWheelButton, (string)_keysWheelButton.Content);
         AutomationProperties.SetItemStatus(_dockKeyButton, (string)_dockKeyButton.Content);
         AutomationProperties.SetItemStatus(_scenesKeyButton, (string)_scenesKeyButton.Content);
+        AutomationProperties.SetItemStatus(_mediaKeyButton, (string)_mediaKeyButton.Content);
+        AutomationProperties.SetItemStatus(_quickTogglesKeyButton, (string)_quickTogglesKeyButton.Content);
+        AutomationProperties.SetItemStatus(_clipboardWheelKeyButton, (string)_clipboardWheelKeyButton.Content);
+        AutomationProperties.SetItemStatus(_recentFilesKeyButton, (string)_recentFilesKeyButton.Content);
+        AutomationProperties.SetItemStatus(_justDeletedKeyButton, (string)_justDeletedKeyButton.Content);
         WheelShortcutReset.Visibility = _vm.WheelShortcutIsDefault || _shortcutPicker == WheelShortcutButton
             ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -42,11 +52,36 @@ public partial class SettingsWindow
     {
         bool dock = _shortcutPicker == _dockKeyButton;
         bool scenes = _shortcutPicker == _scenesKeyButton;
+        bool media = _shortcutPicker == _mediaKeyButton;
+        bool quickToggles = _shortcutPicker == _quickTogglesKeyButton;
+        bool clipboardWheel = _shortcutPicker == _clipboardWheelKeyButton;
+        bool recentFiles = _shortcutPicker == _recentFilesKeyButton;
+        bool justDeleted = _shortcutPicker == _justDeletedKeyButton;
         _dockKeyProblem.Text = dock ? text ?? "" : "";
         _dockKeyProblem.Visibility = dock && text is not null ? Visibility.Visible : Visibility.Collapsed;
         _scenesKeyProblem.Text = scenes ? text ?? "" : "";
         _scenesKeyProblem.Visibility = scenes && text is not null ? Visibility.Visible : Visibility.Collapsed;
-        if (dock || scenes) text = null;
+        _mediaKeyProblem.Text = media ? text ?? "" : "";
+        _mediaKeyProblem.Visibility = media && text is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (media && text is not null && _mediaKeyProblem.IsVisible)
+            UIElementAutomationPeer.CreatePeerForElement(_mediaKeyProblem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        _quickTogglesKeyProblem.Text = quickToggles ? text ?? "" : "";
+        _quickTogglesKeyProblem.Visibility = quickToggles && text is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (quickToggles && text is not null && _quickTogglesKeyProblem.IsVisible)
+            UIElementAutomationPeer.CreatePeerForElement(_quickTogglesKeyProblem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        _clipboardWheelKeyProblem.Text = clipboardWheel ? text ?? "" : "";
+        _clipboardWheelKeyProblem.Visibility = clipboardWheel && text is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (clipboardWheel && text is not null && _clipboardWheelKeyProblem.IsVisible)
+            UIElementAutomationPeer.CreatePeerForElement(_clipboardWheelKeyProblem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        _recentFilesKeyProblem.Text = recentFiles ? text ?? "" : "";
+        _recentFilesKeyProblem.Visibility = recentFiles && text is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (recentFiles && text is not null && _recentFilesKeyProblem.IsVisible)
+            UIElementAutomationPeer.CreatePeerForElement(_recentFilesKeyProblem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        _justDeletedKeyProblem.Text = justDeleted ? text ?? "" : "";
+        _justDeletedKeyProblem.Visibility = justDeleted && text is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (justDeleted && text is not null && _justDeletedKeyProblem.IsVisible)
+            UIElementAutomationPeer.CreatePeerForElement(_justDeletedKeyProblem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        if (dock || scenes || media || quickToggles || clipboardWheel || recentFiles || justDeleted) text = null;
         WheelShortcutProblem.Text = text ?? "";
         WheelShortcutProblem.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
         _keysWheelProblem.Text = WheelShortcutProblem.Text;
@@ -64,7 +99,12 @@ public partial class SettingsWindow
         if (string.IsNullOrEmpty(e.PropertyName) ||
             e.PropertyName is nameof(SettingsViewModel.WheelShortcutText) or nameof(SettingsViewModel.KeyboardShortcutReady) or
                 nameof(SettingsViewModel.DockShortcutText) or nameof(SettingsViewModel.DockShortcutReady) or
-                nameof(SettingsViewModel.ScenesShortcutText) or nameof(SettingsViewModel.ScenesShortcutReady))
+                nameof(SettingsViewModel.ScenesShortcutText) or nameof(SettingsViewModel.ScenesShortcutReady) or
+                nameof(SettingsViewModel.MediaWheelShortcutText) or nameof(SettingsViewModel.MediaWheelShortcutReady) or
+                nameof(SettingsViewModel.QuickTogglesShortcutText) or nameof(SettingsViewModel.QuickTogglesShortcutReady) or
+                nameof(SettingsViewModel.ClipboardWheelShortcutText) or nameof(SettingsViewModel.ClipboardWheelShortcutReady) or
+                nameof(SettingsViewModel.RecentFilesShortcutText) or nameof(SettingsViewModel.RecentFilesShortcutReady) or
+                nameof(SettingsViewModel.JustDeletedShortcutText) or nameof(SettingsViewModel.JustDeletedShortcutReady))
         {
             ShowShortcutProblem(null);
             ShowKeysResetStatus(null);
@@ -126,6 +166,11 @@ public partial class SettingsWindow
         {
             if (_shortcutPicker == _dockKeyButton) UseDockShortcut(KeyCombo.DefaultDock);
             else if (_shortcutPicker == _scenesKeyButton) UseScenesShortcut(KeyCombo.DefaultScenes);
+            else if (_shortcutPicker == _mediaKeyButton) UseMediaWheelShortcut(KeyCombo.DefaultMediaWheel);
+            else if (_shortcutPicker == _quickTogglesKeyButton) UseQuickTogglesShortcut(KeyCombo.DefaultQuickToggles);
+            else if (_shortcutPicker == _clipboardWheelKeyButton) UseClipboardWheelShortcut(KeyCombo.DefaultClipboardWheel);
+            else if (_shortcutPicker == _recentFilesKeyButton) UseRecentFilesShortcut(KeyCombo.DefaultRecentFiles);
+            else if (_shortcutPicker == _justDeletedKeyButton) UseJustDeletedShortcut(KeyCombo.DefaultJustDeleted);
             else UseWheelShortcut(KeyCombo.DefaultWheel);
             return;
         }
@@ -146,6 +191,11 @@ public partial class SettingsWindow
         if (problem is not null) { ShowShortcutProblem(problem); return; }
         if (_shortcutPicker == _dockKeyButton) { UseDockShortcut(combo); return; }
         if (_shortcutPicker == _scenesKeyButton) { UseScenesShortcut(combo); return; }
+        if (_shortcutPicker == _mediaKeyButton) { UseMediaWheelShortcut(combo); return; }
+        if (_shortcutPicker == _quickTogglesKeyButton) { UseQuickTogglesShortcut(combo); return; }
+        if (_shortcutPicker == _clipboardWheelKeyButton) { UseClipboardWheelShortcut(combo); return; }
+        if (_shortcutPicker == _recentFilesKeyButton) { UseRecentFilesShortcut(combo); return; }
+        if (_shortcutPicker == _justDeletedKeyButton) { UseJustDeletedShortcut(combo); return; }
         CheckWheelShortcut(combo, ref problem);
         if (problem is not null) { ShowShortcutProblem(problem); return; }
         UseWheelShortcut(combo);
@@ -170,6 +220,21 @@ public partial class SettingsWindow
 
     private void UseScenesShortcut(string combo) =>
         UseLauncherShortcut(combo, _vm.TrySetScenesShortcut, _vm.ScenesShortcutReady, _vm.ScenesShortcutText, "Scenes");
+
+    private void UseMediaWheelShortcut(string combo) =>
+        UseLauncherShortcut(combo, _vm.TrySetMediaWheelShortcut, _vm.MediaWheelShortcutReady, _vm.MediaWheelShortcutText, "the Media wheel");
+
+    private void UseQuickTogglesShortcut(string combo) =>
+        UseLauncherShortcut(combo, _vm.TrySetQuickTogglesShortcut, _vm.QuickTogglesShortcutReady, _vm.QuickTogglesShortcutText, "Quick toggles");
+
+    private void UseClipboardWheelShortcut(string combo) =>
+        UseLauncherShortcut(combo, _vm.TrySetClipboardWheelShortcut, _vm.ClipboardWheelShortcutReady, _vm.ClipboardWheelShortcutText, "the Clipboard wheel");
+
+    private void UseRecentFilesShortcut(string combo) =>
+        UseLauncherShortcut(combo, _vm.TrySetRecentFilesShortcut, _vm.RecentFilesShortcutReady, _vm.RecentFilesShortcutText, "Recent files");
+
+    private void UseJustDeletedShortcut(string combo) =>
+        UseLauncherShortcut(combo, _vm.TrySetJustDeletedShortcut, _vm.JustDeletedShortcutReady, _vm.JustDeletedShortcutText, "Just deleted");
 
     private void UseLauncherShortcut(string combo, Func<string, bool> trySet, bool ready, string current, string launcher)
     {

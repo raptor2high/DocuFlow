@@ -1,0 +1,111 @@
+<Window x:Class="DocuFlow.UI.Media.MediaWheel"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DocuFlow Media wheel" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        AllowsTransparency="True" Background="Transparent" Topmost="True" SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True" KeyboardNavigation.TabNavigation="Cycle">
+    <Window.Resources>
+        <Style x:Key="MediaWheelButton" TargetType="Button">
+            <Setter Property="Width" Value="58" />
+            <Setter Property="Height" Value="58" />
+            <Setter Property="Background" Value="{DynamicResource Orbit.SurfaceAlt}" />
+            <Setter Property="Foreground" Value="{DynamicResource Orbit.TextPrimary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Orbit.Stroke}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Circle" CornerRadius="40" BorderThickness="1"
+                                BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Circle" Property="BorderBrush" Value="{DynamicResource Orbit.Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Circle" Property="BorderBrush" Value="{DynamicResource Orbit.Accent}" />
+                                <Setter TargetName="Circle" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Circle" Property="Opacity" Value="0.72" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Circle" Property="Opacity" Value="0.48" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="MediaGlyph" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Glyph}">
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="18" />
+        </Style>
+        <Style x:Key="MediaLabel" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+        </Style>
+    </Window.Resources>
+    <Viewbox StretchDirection="DownOnly">
+        <Border Background="{DynamicResource Orbit.Surface}" BorderBrush="{DynamicResource Orbit.Stroke}"
+                BorderThickness="1" CornerRadius="24" Padding="11,7,11,9">
+            <StackPanel Width="322">
+                <DockPanel Margin="8,0,2,0">
+                    <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Orbit.Button.Subtle}"
+                            Padding="7,4" ToolTip="Close (Esc)" AutomationProperties.Name="Close Media wheel" Click="OnDismiss">
+                        <TextBlock Text="&#xE711;" Style="{StaticResource Orbit.Glyph}" FontSize="12" />
+                    </Button>
+                    <Button x:Name="SpotifyButton" DockPanel.Dock="Right" Content="Open Spotify" Visibility="Collapsed" Margin="0,0,8,0"
+                            Style="{StaticResource Orbit.Button.Link}" Click="OnSpotify" ToolTip="Save the current track in Spotify (Alt + Shift + B)." />
+                    <TextBlock Text="Media wheel" VerticalAlignment="Center" Style="{StaticResource Orbit.Text.BodyStrong}" />
+                </DockPanel>
+                <Canvas Width="322" Height="306">
+                    <Ellipse Canvas.Left="15" Canvas.Top="7" Width="292" Height="292"
+                             Fill="{DynamicResource Orbit.SurfaceAlt}" Stroke="{DynamicResource Orbit.Stroke}" />
+                    <Ellipse Canvas.Left="74" Canvas.Top="66" Width="174" Height="174"
+                             Fill="{DynamicResource Orbit.Surface}" Stroke="{DynamicResource Orbit.Accent}" Opacity="0.86" />
+                    <Button x:Name="PlayButton" Canvas.Left="131" Canvas.Top="139" Width="60" Height="60"
+                            Style="{StaticResource MediaWheelButton}" Background="{DynamicResource Orbit.AccentSubtle}"
+                            BorderBrush="{DynamicResource Orbit.Accent}" IsEnabled="False" AutomationProperties.Name="Play" Click="OnPlay">
+                        <TextBlock x:Name="PlayIcon" Text="&#xE768;" Style="{StaticResource MediaGlyph}" FontSize="23" />
+                    </Button>
+                    <Button x:Name="PreviousButton" Canvas.Left="9" Canvas.Top="124" Style="{StaticResource MediaWheelButton}"
+                            IsEnabled="False" AutomationProperties.Name="Previous track" ToolTip="Previous track" Click="OnPrevious">
+                        <StackPanel><TextBlock Text="&#xE892;" Style="{StaticResource MediaGlyph}" /><TextBlock Text="Previous" Style="{StaticResource MediaLabel}" /></StackPanel>
+                    </Button>
+                    <Button x:Name="NextButton" Canvas.Left="255" Canvas.Top="124" Style="{StaticResource MediaWheelButton}"
+                            IsEnabled="False" AutomationProperties.Name="Next track" ToolTip="Next track" Click="OnNext">
+                        <StackPanel><TextBlock Text="&#xE893;" Style="{StaticResource MediaGlyph}" /><TextBlock Text="Next" Style="{StaticResource MediaLabel}" /></StackPanel>
+                    </Button>
+                    <Button x:Name="ShuffleButton" Canvas.Left="44" Canvas.Top="218" Style="{StaticResource MediaWheelButton}"
+                            IsEnabled="False" AutomationProperties.Name="Shuffle" ToolTip="Shuffle" Click="OnShuffle">
+                        <StackPanel><TextBlock Text="&#xE8B1;" Style="{StaticResource MediaGlyph}" /><TextBlock Text="Shuffle" Style="{StaticResource MediaLabel}" /></StackPanel>
+                    </Button>
+                    <Button x:Name="LouderButton" Canvas.Left="132" Canvas.Top="0" Style="{StaticResource MediaWheelButton}"
+                            IsEnabled="False" AutomationProperties.Name="Volume up" ToolTip="Volume up" Click="OnLouder">
+                        <StackPanel><TextBlock Text="&#xE767;" Style="{StaticResource MediaGlyph}" /><TextBlock Text="Volume +" Style="{StaticResource MediaLabel}" /></StackPanel>
+                    </Button>
+                    <Button x:Name="QuieterButton" Canvas.Left="132" Canvas.Top="248" Style="{StaticResource MediaWheelButton}"
+                            IsEnabled="False" AutomationProperties.Name="Volume down" ToolTip="Volume down" Click="OnQuieter">
+                        <StackPanel><TextBlock Text="&#xE993;" Style="{StaticResource MediaGlyph}" /><TextBlock Text="Volume −" Style="{StaticResource MediaLabel}" /></StackPanel>
+                    </Button>
+                    <Button x:Name="MuteButton" Canvas.Left="220" Canvas.Top="218" Style="{StaticResource MediaWheelButton}"
+                            IsEnabled="False" AutomationProperties.Name="Mute" ToolTip="Mute" Click="OnMute">
+                        <StackPanel><TextBlock x:Name="MuteIcon" Text="&#xE74F;" Style="{StaticResource MediaGlyph}" /><TextBlock x:Name="MuteLabel" Text="Mute" Style="{StaticResource MediaLabel}" /></StackPanel>
+                    </Button>
+                    <StackPanel Canvas.Left="81" Canvas.Top="95" Width="160">
+                        <TextBlock x:Name="TrackTitle" Text="Finding media…" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   Style="{StaticResource Orbit.Text.BodyStrong}" AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock x:Name="TrackArtist" TextAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource Orbit.Text.Caption}" />
+                    </StackPanel>
+                    <TextBlock x:Name="VolumeLabel" Canvas.Left="86" Canvas.Top="209" Width="150"
+                               TextAlignment="Center" Style="{StaticResource Orbit.Text.Caption}" />
+                </Canvas>
+                <TextBlock x:Name="Status" MinHeight="18" Margin="4,2" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Style="{StaticResource Orbit.Text.Caption}" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+        </Border>
+    </Viewbox>
+</Window>

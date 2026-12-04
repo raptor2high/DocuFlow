@@ -1,0 +1,103 @@
+<Window x:Class="DocuFlow.UI.QuickToggles.QuickTogglesWheel"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DocuFlow Quick toggles" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        AllowsTransparency="True" Background="Transparent" Topmost="True" SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True" KeyboardNavigation.TabNavigation="Cycle">
+    <Window.Resources>
+        <Style x:Key="QuickTile" TargetType="Button">
+            <Setter Property="Width" Value="96" />
+            <Setter Property="Height" Value="72" />
+            <Setter Property="Foreground" Value="{DynamicResource Orbit.TextPrimary}" />
+            <Setter Property="Background" Value="{DynamicResource Orbit.Surface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Orbit.Stroke}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Tile" CornerRadius="20" BorderThickness="1"
+                                BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Orbit.Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Orbit.Accent}" />
+                                <Setter TargetName="Tile" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Opacity" Value="0.76" /></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Tile" Property="Opacity" Value="0.65" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="QuickIcon" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Glyph}">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="QuickLabel" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Text.Caption}">
+            <Setter Property="Foreground" Value="{DynamicResource Orbit.TextPrimary}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="QuickState" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Text.Caption}">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+    </Window.Resources>
+    <Viewbox StretchDirection="DownOnly">
+        <Border Background="{DynamicResource Orbit.Surface}" BorderBrush="{DynamicResource Orbit.Stroke}"
+                BorderThickness="1" CornerRadius="24" Padding="12,8,12,10">
+            <StackPanel Width="318">
+                <DockPanel Margin="6,0,0,4">
+                    <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Orbit.Button.Subtle}"
+                            Padding="7,4" ToolTip="Close (Esc)" AutomationProperties.Name="Close Quick toggles" Click="OnClose">
+                        <TextBlock Text="&#xE711;" Style="{StaticResource Orbit.Glyph}" FontSize="12" />
+                    </Button>
+                    <TextBlock Text="Quick toggles" VerticalAlignment="Center" Style="{StaticResource Orbit.Text.BodyStrong}" />
+                </DockPanel>
+                <Canvas Width="318" Height="241">
+                    <Ellipse Width="234" Height="232" Canvas.Left="42" Canvas.Top="4"
+                             Fill="{DynamicResource Orbit.SurfaceAlt}" Stroke="{DynamicResource Orbit.Stroke}" />
+                    <Button x:Name="WifiButton" Canvas.Left="111" Canvas.Top="2" Style="{StaticResource QuickTile}" Click="OnWifi"
+                            AutomationProperties.Name="Wi-Fi" IsEnabled="False">
+                        <StackPanel><TextBlock Text="&#xE701;" Style="{StaticResource QuickIcon}" /><TextBlock Text="Wi-Fi" Style="{StaticResource QuickLabel}" />
+                            <TextBlock x:Name="WifiState" Text="Checking…" Style="{StaticResource QuickState}" /></StackPanel>
+                    </Button>
+                    <Button x:Name="BluetoothButton" Canvas.Left="9" Canvas.Top="84" Style="{StaticResource QuickTile}" Click="OnBluetooth"
+                            AutomationProperties.Name="Bluetooth" IsEnabled="False">
+                        <StackPanel><TextBlock Text="&#xE702;" Style="{StaticResource QuickIcon}" /><TextBlock Text="Bluetooth" Style="{StaticResource QuickLabel}" />
+                            <TextBlock x:Name="BluetoothState" Text="Checking…" Style="{StaticResource QuickState}" /></StackPanel>
+                    </Button>
+                    <Button x:Name="MicrophoneButton" Canvas.Left="213" Canvas.Top="84" Style="{StaticResource QuickTile}" Click="OnMicrophone"
+                            AutomationProperties.Name="Default microphone" IsEnabled="False">
+                        <StackPanel><TextBlock x:Name="MicIcon" Text="&#xE720;" Style="{StaticResource QuickIcon}" /><TextBlock Text="Microphone" Style="{StaticResource QuickLabel}" />
+                            <TextBlock x:Name="MicState" Text="Checking…" Style="{StaticResource QuickState}" /></StackPanel>
+                    </Button>
+                    <Button x:Name="ThemeButton" Canvas.Left="111" Canvas.Top="166" Style="{StaticResource QuickTile}" Click="OnTheme"
+                            AutomationProperties.Name="DocuFlow dark mode">
+                        <StackPanel><TextBlock Text="&#xE708;" Style="{StaticResource QuickIcon}" /><TextBlock Text="Dark mode" Style="{StaticResource QuickLabel}" />
+                            <TextBlock x:Name="ThemeState" Style="{StaticResource QuickState}" /></StackPanel>
+                    </Button>
+                    <StackPanel Canvas.Left="107" Canvas.Top="94" Width="104" HorizontalAlignment="Center">
+                        <Button x:Name="FollowButton" Content="Follow Windows" Click="OnFollowWindows" Padding="4,3"
+                                Style="{StaticResource Orbit.Button.Link}" FontSize="11" />
+                        <Button Content="Windows colors" Click="OnWindowsColors" Padding="4,3" Style="{StaticResource Orbit.Button.Link}" FontSize="11" />
+                    </StackPanel>
+                </Canvas>
+                <TextBlock x:Name="Status" Margin="5,3,5,0" Height="38" TextAlignment="Center" TextWrapping="Wrap"
+                           VerticalAlignment="Center" Style="{StaticResource Orbit.Text.Caption}" AutomationProperties.LiveSetting="Polite" />
+                <Grid Height="34">
+                    <StackPanel x:Name="Confirmation" Orientation="Horizontal" HorizontalAlignment="Center" Visibility="Hidden">
+                        <Button x:Name="ConfirmButton" Content="Turn off" Click="OnConfirm" Style="{StaticResource Orbit.Button.Standard}" Margin="0,0,6,0" />
+                        <Button x:Name="CancelButton" Content="Cancel" Click="OnCancel" Style="{StaticResource Orbit.Button.Subtle}" />
+                    </StackPanel>
+                    <Button x:Name="SettingsButton" Click="OnSettings" Style="{StaticResource Orbit.Button.Link}"
+                            HorizontalAlignment="Center" Content="Open Windows settings" Visibility="Hidden" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Viewbox>
+</Window>

@@ -138,7 +138,10 @@ public partial class App
             return true;
         }
         if (_messages is null || !KeyCombo.TryParseWheelShortcut(combo, out uint modifiers, out uint key)) return false;
-        if (UsesShortcut(_dockHotkey, modifiers, key) || UsesShortcut(_scenesHotkey, modifiers, key)) return false;
+        if (UsesShortcut(_dockHotkey, modifiers, key) || UsesShortcut(_scenesHotkey, modifiers, key) ||
+            UsesShortcut(_mediaHotkey, modifiers, key) || UsesShortcut(_quickTogglesHotkey, modifiers, key) ||
+            UsesShortcut(_clipboardWheelHotkey, modifiers, key) || UsesShortcut(_recentFilesHotkey, modifiers, key) ||
+            UsesShortcut(_justDeletedHotkey, modifiers, key)) return false;
         if (_hotkey is { Registered: true } current && current.Modifiers == modifiers && current.Key == key) return true;
 
         var replacement = Shortcuts.Claim(_messages, modifiers, key, OnHotkey,
@@ -168,17 +171,28 @@ public partial class App
         if (!KeyCombo.TryParseWheelShortcut(combo, out uint modifiers, out uint key)) return false;
         string normalized = KeyCombo.Format(modifiers, key);
         if (_settings.KeyboardShortcut && ((DockHasShortcut && normalized == _settings.DockShortcut) ||
-                                           (ScenesHaveShortcut && normalized == _settings.ScenesShortcut))) return false;
+                                           (ScenesHaveShortcut && normalized == _settings.ScenesShortcut) ||
+                                           (MediaHasShortcut && normalized == _settings.MediaWheelShortcut) ||
+                                           (QuickTogglesHaveShortcut && normalized == _settings.QuickTogglesShortcut) ||
+                                           (ClipboardHasShortcut && normalized == _settings.ClipboardWheelShortcut) ||
+                                           (RecentFilesHaveShortcut && normalized == _settings.RecentFilesShortcut) ||
+                                           (JustDeletedHasShortcut && normalized == _settings.JustDeletedShortcut))) return false;
         if (ShortcutMacro.IsAvailable && _settings.ShortcutMacros.Any(macro => macro.Shortcut == normalized)) return false;
         if (_settings.KeyboardShortcut && !TryApplyHotkey(true, normalized)) return false;
         _settings.WheelShortcut = normalized;
         RetryDockShortcut();
         RetryScenesShortcut();
+        RetryMediaWheelShortcut();
+        RetryQuickTogglesShortcut();
+        RetryClipboardWheelShortcut();
+        RetryRecentFilesShortcut();
+        RetryJustDeletedShortcut();
         ScheduleSave();
         return true;
     }
 
     private bool _readingSelection;
+    private bool _copyingSelection;
 
     private async void OnHotkey()
     {
@@ -187,6 +201,11 @@ public partial class App
         if (!_settings.KeyboardShortcut || Paused || _readingSelection) return;
         if (_dockWindow is not null) { CloseDock(); return; }
         if (_scenesPicker is not null) { CloseScenesPicker(); return; }
+        if (_mediaWheel is not null) { CloseMediaWheel(); return; }
+        if (_quickTogglesWheel is not null) { CloseQuickToggles(); return; }
+        if (_clipboardWheel is not null) { CloseClipboardWheel(); return; }
+        if (_recentFilesWheel is not null) { CloseRecentFiles(); return; }
+        if (_justDeletedWheel is not null) { CloseJustDeleted(); return; }
         if (_interaction?.CycleIfOpenFromKeyboard() == true) return; // pressed again: next mode
         var pointer = ScreenInfo.CursorPosition;
         var sourceWindow = VsCodeSelection.ForegroundWindow;
@@ -201,7 +220,7 @@ public partial class App
         if (files.Count == 0 && ExplorerSelection.LastWasExplorerView && _messages is not null)
         {
             // Gallery, Home and other views that aren't a folder keep their selection to themselves: copy it.
-            _readingSelection = true;
+            _readingSelection = _copyingSelection = true;
             try
             {
                 var copied = await VsCodeSelection.ReadExplorerCopyAsync(_messages.Handle, sourceWindow, IsCurrent);
@@ -209,14 +228,14 @@ public partial class App
                 files = copied;
             }
             catch (Exception ex) { Log.Warn($"Reading the File Explorer selection with Ctrl+C failed: {ex.Message}"); }
-            finally { _readingSelection = false; }
+            finally { _clipboardHistory?.IgnoreCurrentClipboard(); _copyingSelection = _readingSelection = false; }
             Log.Info($"Keyboard shortcut: File Explorer view without a folder (Gallery, Home…), copied {files.Count} item(s)");
         }
         if (!IsCurrent()) return;
         bool vsCode = files.Count == 0 && _messages is not null && VsCodeSelection.IsEditorWindow(sourceWindow);
         if (vsCode)
         {
-            _readingSelection = true;
+            _readingSelection = _copyingSelection = true;
             try
             {
                 var copied = await VsCodeSelection.ReadAsync(_messages!.Handle, sourceWindow, IsCurrent);
@@ -224,7 +243,7 @@ public partial class App
                 files = copied;
             }
             catch (Exception ex) { Log.Warn($"Reading the VS Code selection failed: {ex.Message}"); }
-            finally { _readingSelection = false; }
+            finally { _clipboardHistory?.IgnoreCurrentClipboard(); _copyingSelection = _readingSelection = false; }
             Log.Info($"Keyboard shortcut in VS Code: {files.Count} item(s)");
         }
         if (!IsCurrent()) return;
