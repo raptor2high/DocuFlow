@@ -21,11 +21,21 @@ public partial class App
         if (!KeyCombo.TryParseWheelShortcut(combo, out uint modifiers, out uint key)) return false;
         string normalized = KeyCombo.Format(modifiers, key);
         if (DockHasShortcut && ((_settings.KeyboardShortcut && normalized == _settings.WheelShortcut) ||
-                                (ScenesHaveShortcut && normalized == _settings.ScenesShortcut))) return false;
+                                (ScenesHaveShortcut && normalized == _settings.ScenesShortcut) ||
+                                (MediaHasShortcut && normalized == _settings.MediaWheelShortcut) ||
+                                (QuickTogglesHaveShortcut && normalized == _settings.QuickTogglesShortcut) ||
+                                (ClipboardHasShortcut && normalized == _settings.ClipboardWheelShortcut) ||
+                                (RecentFilesHaveShortcut && normalized == _settings.RecentFilesShortcut) ||
+                                (JustDeletedHasShortcut && normalized == _settings.JustDeletedShortcut))) return false;
         if (ShortcutMacro.IsAvailable && _settings.ShortcutMacros.Any(macro => macro.Enabled && macro.Shortcut == normalized)) return false;
         if (!TryApplyDockShortcut(normalized)) return false;
         _settings.DockShortcut = normalized;
         RetryScenesShortcut();
+        RetryMediaWheelShortcut();
+        RetryQuickTogglesShortcut();
+        RetryClipboardWheelShortcut();
+        RetryRecentFilesShortcut();
+        RetryJustDeletedShortcut();
         ScheduleSave();
         return true;
     }
@@ -45,7 +55,10 @@ public partial class App
         if (_messages is null || !KeyCombo.TryParseWheelShortcut(combo, out uint modifiers, out uint key)) return false;
         if (UsesShortcut(registration, modifiers, key)) return true;
         if (_settings.KeyboardShortcut && _settings.WheelShortcut == combo) return false;
-        if (UsesShortcut(_dockHotkey, modifiers, key) || UsesShortcut(_scenesHotkey, modifiers, key)) return false;
+        if (UsesShortcut(_dockHotkey, modifiers, key) || UsesShortcut(_scenesHotkey, modifiers, key) ||
+            UsesShortcut(_mediaHotkey, modifiers, key) || UsesShortcut(_quickTogglesHotkey, modifiers, key) ||
+            UsesShortcut(_clipboardWheelHotkey, modifiers, key) || UsesShortcut(_recentFilesHotkey, modifiers, key) ||
+            UsesShortcut(_justDeletedHotkey, modifiers, key)) return false;
         var replacement = Shortcuts.Claim(_messages, modifiers, key, callback,
             () => !Paused && !_readingSelection && _interaction?.IsActive != true);
         if (!replacement.Registered)
@@ -79,6 +92,11 @@ public partial class App
         if (_dockWindow is not null) { CloseDock(); return; }
         if (Paused || _settings.DockPins.Length == 0) return;
         CloseScenesPicker();
+        CloseMediaWheel();
+        CloseQuickToggles();
+        CloseClipboardWheel();
+        CloseRecentFiles();
+        CloseJustDeleted();
         _interaction?.CloseWheelOnPause();
         var window = new DockWindow(_settings.DockPins, LaunchDockPin, () => OpenSettings("Dock"));
         _dockWindow = window;

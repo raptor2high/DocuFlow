@@ -26,6 +26,11 @@ public static class KeyCombo
     public const string DefaultWheel = "Ctrl+Alt+Space";
     public const string DefaultDock = "Ctrl+Alt+D";
     public const string DefaultScenes = "Ctrl+Alt+S";
+    public const string DefaultMediaWheel = "Ctrl+Alt+M";
+    public const string DefaultQuickToggles = "Ctrl+Alt+T";
+    public const string DefaultClipboardWheel = "Ctrl+Alt+V";
+    public const string DefaultRecentFiles = "Ctrl+Alt+R";
+    public const string DefaultJustDeleted = "Ctrl+Alt+Z";
 
     /// <summary>Copy and Paste must remain available to Explorer and to the wheel's selection readers.</summary>
     public static string? WheelShortcutConflict(uint modifiers, uint key) => (modifiers, key) switch

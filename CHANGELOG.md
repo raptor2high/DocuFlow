@@ -280,3 +280,42 @@ This log starts with the Settings redesign during MVP development. Add future en
 - Added a scene picker you can open from Settings or with **Ctrl + Alt + S**. Change the shortcut or switch it off in **Keys**. DocuFlow leaves the shortcut free when there are no saved scenes, when the shortcut is off, or when the app is paused.
 - If an item fails to open, the other items still open. **Retry failed items** tries only the items that failed. **Reset all keys** restores the default Scenes shortcut and keeps your workspaces.
 - Verified saving and editing scenes, resolving a shortcut conflict, launching a test app from the picker, and recovering from a missing app on Windows.
+
+## 045 — Media wheel
+
+- Added **Open Media wheel** in **Settings → Wheels**. See the current track and artist, play or pause, skip forward or back, and toggle shuffle when the player supports it through Windows.
+- Added Windows volume up, volume down, and mute. The wheel shows the current output level and keeps the volume controls available when there is no active player.
+- Added an optional **Ctrl + Alt + M** shortcut in **Keys**. It starts off, can be changed or retried, and releases when DocuFlow pauses. **Reset all keys** restores the default shortcut and keeps the switch setting.
+- Added an **Open Spotify** link when the Spotify desktop app is the current player. Save tracks to Liked Songs in Spotify.
+- Verified playback, shuffle, volume, mute, and shortcut handling with a Windows test player. Built an x64 MSIX with Windows media access declared.
+
+## 046 — Quick toggles
+
+- Added **Open Quick toggles** in **Settings → Wheels**. The wheel shows Wi-Fi, Bluetooth, and the default microphone’s current state. Mute or unmute the microphone without opening Windows Settings.
+- Wi-Fi and Bluetooth ask before turning off. The wheel checks the adapter state after a change and offers the matching Windows Settings page if Windows blocks the change or the adapter is unavailable.
+- Switch DocuFlow between light and dark mode, restore **Follow Windows**, or open Windows Colors to change the system theme.
+- Added an optional **Ctrl + Alt + T** shortcut in **Keys**. It starts off, can be changed or retried, and releases when DocuFlow pauses. **Reset all keys** restores the default while keeping the switch setting.
+- Verified the microphone, theme, and shortcut changes on Windows. Checked live radio indicators and the confirmation prompts while keeping the active connections up.
+- Built the x64 MSIX and checked that it includes the Windows radio capability.
+
+## 047 — Clipboard wheel
+
+- Added **Open Clipboard wheel** in **Settings → Wheels**. Turn on clipboard history to keep up to eight recent text, image, and file copies in memory. Choose one from the wheel, then paste normally with **Ctrl + V**.
+- The wheel skips private copies, cut files, and temporary copies made by DocuFlow to read a selection. **Clear history** and turning history off remove DocuFlow’s copies while leaving the Windows clipboard in place.
+- Added the optional **Ctrl + Alt + V** shortcut in **Keys**. History and the shortcut start off. The shortcut can be changed to keep Word’s Paste Special available. Pausing stops capture and releases the key until you resume.
+- Verified that text, formatting, image transparency, and file paths survive reuse. Missing files are removed from history, and a newer clipboard copy takes priority over a pending restore.
+
+## 048 — Recent files
+
+- Added **Open Recent files** in **Settings → Wheels**. It shows up to eight local files from Windows Recent Items, the top level of Downloads, and files DocuFlow saved during this session. It follows Windows’ recent-file privacy setting.
+- Select a document to open it, or drag a file into another app or folder to copy it. Selecting an installer, script, or shortcut shows it in File Explorer. A missing file is removed from the list on refresh.
+- Added the optional **Ctrl + Alt + R** shortcut in **Keys**. It starts off, can be changed or retried, and is released when DocuFlow pauses. **Reset all keys** restores the default combination and keeps the switch setting.
+- Verified ranking, duplicates, incomplete downloads, missing files, and shortcut conflicts. A Windows drag test confirmed that the drop received the original file path with Copy only and left the clipboard untouched.
+
+## 049 — Just deleted
+
+- Added **Open Just deleted** in **Settings → Wheels**. It shows up to eight files or folders from the Windows Recycle Bin, newest first. Each tile shows the name and original folder.
+- Select a tile to restore that exact item. If the original location already contains something with the same name, the wheel leaves both items in place and explains how to retry. **Refresh** and **Open Recycle Bin** are available from the wheel.
+- Added the optional **Ctrl + Alt + Z** shortcut in **Keys**. It starts off, can be changed or retried, and releases when DocuFlow pauses. **Reset all keys** restores the default and keeps the switch setting.
+- Verified on Windows that files and folders return to their original locations, two deleted versions with the same name can be restored separately, and a name conflict leaves both items intact. Also checked refresh, empty state, shortcut conflicts, and pause and resume.
+- Built the desktop version and an unsigned x64 MSIX. The Windows restore checks ran on the desktop version.

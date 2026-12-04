@@ -32,6 +32,45 @@ try
         Check(store.Load().WheelShortcut == KeyCombo.Normalize(shortcut), $"{shortcut} survives a settings reload");
     }
 
+    File.WriteAllText(settingsPath, """{"wheelShortcut":"Ctrl+Alt+C"}""");
+    var migrated = store.Load();
+    Check(!migrated.MediaWheelShortcutEnabled && migrated.MediaWheelShortcut == KeyCombo.DefaultMediaWheel,
+        "Older profiles get the Media wheel shortcut without claiming it by default");
+    store.Save(new AppSettings { MediaWheelShortcutEnabled = true, MediaWheelShortcut = "alt + ctrl + F23" });
+    var media = store.Load();
+    Check(media.MediaWheelShortcutEnabled && media.MediaWheelShortcut == "Ctrl+Alt+F23", "The Media wheel remembers its shortcut and switch");
+    store.Save(new AppSettings { MediaWheelShortcut = "Ctrl+C" });
+    Check(store.Load().MediaWheelShortcut == KeyCombo.DefaultMediaWheel, "A reserved Media wheel shortcut restores its default");
+    Check(!migrated.QuickTogglesShortcutEnabled && migrated.QuickTogglesShortcut == KeyCombo.DefaultQuickToggles,
+        "Older profiles leave Quick toggles off with Ctrl+Alt+T available");
+    store.Save(new AppSettings { QuickTogglesShortcutEnabled = true, QuickTogglesShortcut = "alt + ctrl + F22" });
+    var quick = store.Load();
+    Check(quick.QuickTogglesShortcutEnabled && quick.QuickTogglesShortcut == "Ctrl+Alt+F22", "Quick toggles remembers its shortcut and switch");
+    store.Save(new AppSettings { QuickTogglesShortcut = "Ctrl+V" });
+    Check(store.Load().QuickTogglesShortcut == KeyCombo.DefaultQuickToggles, "A reserved Quick toggles shortcut restores its default");
+    Check(!migrated.ClipboardHistoryEnabled && !migrated.ClipboardWheelShortcutEnabled && migrated.ClipboardWheelShortcut == KeyCombo.DefaultClipboardWheel,
+        "Older profiles leave clipboard history and its shortcut off");
+    store.Save(new AppSettings { ClipboardHistoryEnabled = true, ClipboardWheelShortcut = "alt + ctrl + F21" });
+    var clipboard = store.Load();
+    Check(clipboard.ClipboardHistoryEnabled && !clipboard.ClipboardWheelShortcutEnabled && clipboard.ClipboardWheelShortcut == "Ctrl+Alt+F21",
+        "History can be enabled independently of the Clipboard wheel shortcut");
+    store.Save(new AppSettings { ClipboardWheelShortcut = "Ctrl+C" });
+    Check(store.Load().ClipboardWheelShortcut == KeyCombo.DefaultClipboardWheel, "The Clipboard wheel cannot claim Copy");
+    Check(!migrated.RecentFilesShortcutEnabled && migrated.RecentFilesShortcut == KeyCombo.DefaultRecentFiles,
+        "Older profiles leave the Recent files shortcut off");
+    store.Save(new AppSettings { RecentFilesShortcutEnabled = true, RecentFilesShortcut = "alt + ctrl + F20" });
+    var recent = store.Load();
+    Check(recent.RecentFilesShortcutEnabled && recent.RecentFilesShortcut == "Ctrl+Alt+F20", "Recent files remembers its shortcut and switch");
+    store.Save(new AppSettings { RecentFilesShortcut = "Ctrl+V" });
+    Check(store.Load().RecentFilesShortcut == KeyCombo.DefaultRecentFiles, "Recent files cannot claim Paste");
+    Check(!migrated.JustDeletedShortcutEnabled && migrated.JustDeletedShortcut == KeyCombo.DefaultJustDeleted,
+        "Older profiles leave the Just deleted shortcut off");
+    store.Save(new AppSettings { JustDeletedShortcutEnabled = true, JustDeletedShortcut = "alt + ctrl + F19" });
+    var deleted = store.Load();
+    Check(deleted.JustDeletedShortcutEnabled && deleted.JustDeletedShortcut == "Ctrl+Alt+F19", "Just deleted remembers its shortcut and switch");
+    store.Save(new AppSettings { JustDeletedShortcut = "Ctrl+C" });
+    Check(store.Load().JustDeletedShortcut == KeyCombo.DefaultJustDeleted, "Just deleted cannot claim Copy");
+
     Console.WriteLine("Wheel shortcut reservations and settings migration passed.");
 }
 finally

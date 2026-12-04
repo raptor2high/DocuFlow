@@ -51,20 +51,25 @@ public sealed class ShellIntegration(Dispatcher dispatcher) : IShellIntegration
     {
         foreach (var group in paths.Where(p => File.Exists(p) || Directory.Exists(p))
                                    .GroupBy(p => Path.GetDirectoryName(p) ?? "", StringComparer.OrdinalIgnoreCase))
-        {
-            IntPtr folder = Win32.ILCreateFromPath(group.Key);
-            var items = group.Select(Win32.ILCreateFromPath).Where(p => p != IntPtr.Zero).ToArray();
-            try
-            {
-                if (folder == IntPtr.Zero || items.Length == 0) continue;
-                var children = items.Select(Win32.ILFindLastID).ToArray();
-                Win32.SHOpenFolderAndSelectItems(folder, (uint)children.Length, children, 0);
-            }
-            finally
-            {
-                if (folder != IntPtr.Zero) Win32.ILFree(folder);
-                foreach (var i in items) Win32.ILFree(i);
-            }
-        }
+            SelectInFolder(group.Key, group);
     });
+
+    public static bool RevealFile(string path) => Path.GetDirectoryName(path) is { } folder && SelectInFolder(folder, [path]);
+
+    private static bool SelectInFolder(string directory, IEnumerable<string> paths)
+    {
+        IntPtr folder = Win32.ILCreateFromPath(directory);
+        var items = paths.Select(Win32.ILCreateFromPath).Where(p => p != IntPtr.Zero).ToArray();
+        try
+        {
+            if (folder == IntPtr.Zero || items.Length == 0) return false;
+            var children = items.Select(Win32.ILFindLastID).ToArray();
+            return Win32.SHOpenFolderAndSelectItems(folder, (uint)children.Length, children, 0) >= 0;
+        }
+        finally
+        {
+            if (folder != IntPtr.Zero) Win32.ILFree(folder);
+            foreach (var i in items) Win32.ILFree(i);
+        }
+    }
 }

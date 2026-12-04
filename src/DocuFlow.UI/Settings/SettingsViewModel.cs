@@ -40,6 +40,27 @@ public interface ISettingsHost
     void RetryScenesShortcut() { }
     void OpenScenesPicker() { }
     void RunScene(Guid id) { }
+    bool MediaWheelShortcutAvailable => false;
+    bool TrySetMediaWheelShortcut(string combo) => false;
+    void RetryMediaWheelShortcut() { }
+    void OpenMediaWheel() { }
+    bool QuickTogglesShortcutAvailable => false;
+    bool TrySetQuickTogglesShortcut(string combo) => false;
+    void RetryQuickTogglesShortcut() { }
+    void OpenQuickToggles() { }
+    bool ClipboardHistoryAvailable => false;
+    bool ClipboardWheelShortcutAvailable => false;
+    bool TrySetClipboardWheelShortcut(string combo) => false;
+    void RetryClipboardWheelShortcut() { }
+    void OpenClipboardWheel() { }
+    bool RecentFilesShortcutAvailable => false;
+    bool TrySetRecentFilesShortcut(string combo) => false;
+    void RetryRecentFilesShortcut() { }
+    void OpenRecentFiles() { }
+    bool JustDeletedShortcutAvailable => false;
+    bool TrySetJustDeletedShortcut(string combo) => false;
+    void RetryJustDeletedShortcut() { }
+    void OpenJustDeleted() { }
     string? ContextMenuProblem => null;
     string? PasteAsFileProblem => null;
     string? ResortAfterRenameProblem => null;
@@ -120,6 +141,13 @@ public sealed class SettingsViewModel : ObservableObject
     public bool ThemeLight { get => S.Theme == AppTheme.Light; set { if (value) SetTheme(AppTheme.Light); } }
     public bool ThemeDark { get => S.Theme == AppTheme.Dark; set { if (value) SetTheme(AppTheme.Dark); } }
     private void SetTheme(AppTheme t) => Set(s => s.Theme = t, nameof(ThemeSystem), nameof(ThemeLight), nameof(ThemeDark), nameof(AccentFallbackVisible));
+    public void RefreshTheme()
+    {
+        Raise(nameof(ThemeSystem));
+        Raise(nameof(ThemeLight));
+        Raise(nameof(ThemeDark));
+        Raise(nameof(AccentFallbackVisible));
+    }
 
     public bool GlassLook { get => S.GlassLook; set => Set(s => s.GlassLook = value, nameof(GlassLook)); }
     public bool UseWindowsAccent { get => S.UseWindowsAccent; set => Set(s => s.UseWindowsAccent = value, nameof(UseWindowsAccent), nameof(AccentFallbackVisible)); }
@@ -144,6 +172,7 @@ public sealed class SettingsViewModel : ObservableObject
             RefreshKeyboardShortcut();
             RefreshDockShortcut();
             RefreshScenesShortcut();
+            RefreshMediaWheelShortcut();
         }
     }
     public bool KeyboardShortcutReady => S.KeyboardShortcut && !_host.Paused && _host.KeyboardShortcutAvailable;
@@ -177,6 +206,7 @@ public sealed class SettingsViewModel : ObservableObject
         RefreshKeyboardShortcut();
         RefreshDockShortcut();
         RefreshScenesShortcut();
+        RefreshMediaWheelShortcut();
         return true;
     }
     internal void RetryWheelShortcut()
@@ -205,6 +235,7 @@ public sealed class SettingsViewModel : ObservableObject
         Set(s => s.DockPins = pins, nameof(DockPins));
         RefreshDockShortcut();
         RefreshScenesShortcut();
+        RefreshMediaWheelShortcut();
     }
 
     public bool DockShortcutEnabled
@@ -215,6 +246,7 @@ public sealed class SettingsViewModel : ObservableObject
             Set(s => s.DockShortcutEnabled = value, nameof(DockShortcutEnabled));
             RefreshDockShortcut();
             RefreshScenesShortcut();
+            RefreshMediaWheelShortcut();
         }
     }
     public string DockShortcutText => KeyCombo.Display(S.DockShortcut);
@@ -233,6 +265,7 @@ public sealed class SettingsViewModel : ObservableObject
         Raise(nameof(DockShortcutText));
         RefreshDockShortcut();
         RefreshScenesShortcut();
+        RefreshMediaWheelShortcut();
         return true;
     }
 
@@ -259,6 +292,7 @@ public sealed class SettingsViewModel : ObservableObject
         Set(s => s.Scenes = scenes, nameof(SavedScenes));
         RefreshScenesShortcut();
         RefreshDockShortcut();
+        RefreshMediaWheelShortcut();
     }
 
     public bool ScenesShortcutEnabled
@@ -269,6 +303,7 @@ public sealed class SettingsViewModel : ObservableObject
             Set(s => s.ScenesShortcutEnabled = value, nameof(ScenesShortcutEnabled));
             RefreshScenesShortcut();
             RefreshDockShortcut();
+            RefreshMediaWheelShortcut();
         }
     }
 
@@ -289,6 +324,7 @@ public sealed class SettingsViewModel : ObservableObject
         Raise(nameof(ScenesShortcutText));
         RefreshScenesShortcut();
         RefreshDockShortcut();
+        RefreshMediaWheelShortcut();
         return true;
     }
 
@@ -304,6 +340,265 @@ public sealed class SettingsViewModel : ObservableObject
         Raise(nameof(ScenesShortcutReady));
         Raise(nameof(CanRetryScenesShortcut));
         Raise(nameof(ScenesShortcutStatus));
+    }
+
+    public bool CanOpenMediaWheel => !_host.Paused;
+    internal void OpenMediaWheel() => _host.OpenMediaWheel();
+
+    public bool MediaWheelShortcutEnabled
+    {
+        get => S.MediaWheelShortcutEnabled;
+        set
+        {
+            Set(s => s.MediaWheelShortcutEnabled = value, nameof(MediaWheelShortcutEnabled));
+            RefreshMediaWheelShortcut();
+            RefreshDockShortcut();
+            RefreshScenesShortcut();
+        }
+    }
+
+    public string MediaWheelShortcutText => KeyCombo.Display(S.MediaWheelShortcut);
+    internal bool MediaWheelShortcutIsDefault => S.MediaWheelShortcut == KeyCombo.DefaultMediaWheel;
+    public bool MediaWheelShortcutReady => MediaWheelShortcutEnabled && CanOpenMediaWheel && _host.MediaWheelShortcutAvailable;
+    public bool CanRetryMediaWheelShortcut => MediaWheelShortcutEnabled && CanOpenMediaWheel && !MediaWheelShortcutReady;
+    public string MediaWheelShortcutStatus => !CanOpenMediaWheel ? "Paused. Resume DocuFlow to open the Media wheel."
+        : !MediaWheelShortcutEnabled ? "Shortcut off. You can still open the Media wheel from Wheels."
+        : CanRetryMediaWheelShortcut ? "This shortcut is in use or unavailable. Retry or choose another."
+        : $"Press {MediaWheelShortcutText} to open the Media wheel.";
+
+    internal bool TrySetMediaWheelShortcut(string combo)
+    {
+        if (!_host.TrySetMediaWheelShortcut(combo)) return false;
+        Raise(nameof(MediaWheelShortcutText));
+        RefreshMediaWheelShortcut();
+        RefreshDockShortcut();
+        RefreshScenesShortcut();
+        return true;
+    }
+
+    internal void RetryMediaWheelShortcut()
+    {
+        _host.RetryMediaWheelShortcut();
+        RefreshMediaWheelShortcut();
+    }
+
+    public void RefreshMediaWheelShortcut()
+    {
+        Raise(nameof(CanOpenMediaWheel));
+        Raise(nameof(MediaWheelShortcutReady));
+        Raise(nameof(CanRetryMediaWheelShortcut));
+        Raise(nameof(MediaWheelShortcutStatus));
+        RefreshQuickTogglesShortcut();
+    }
+
+    public bool CanOpenQuickToggles => !_host.Paused;
+    internal void OpenQuickToggles() => _host.OpenQuickToggles();
+
+    public bool QuickTogglesShortcutEnabled
+    {
+        get => S.QuickTogglesShortcutEnabled;
+        set
+        {
+            Set(s => s.QuickTogglesShortcutEnabled = value, nameof(QuickTogglesShortcutEnabled));
+            RefreshDockShortcut();
+            RefreshScenesShortcut();
+            RefreshMediaWheelShortcut();
+        }
+    }
+
+    public string QuickTogglesShortcutText => KeyCombo.Display(S.QuickTogglesShortcut);
+    internal bool QuickTogglesShortcutIsDefault => S.QuickTogglesShortcut == KeyCombo.DefaultQuickToggles;
+    public bool QuickTogglesShortcutReady => QuickTogglesShortcutEnabled && CanOpenQuickToggles && _host.QuickTogglesShortcutAvailable;
+    public bool CanRetryQuickTogglesShortcut => QuickTogglesShortcutEnabled && CanOpenQuickToggles && !QuickTogglesShortcutReady;
+    public string QuickTogglesShortcutStatus => !CanOpenQuickToggles ? "Paused. Resume DocuFlow to open Quick toggles."
+        : !QuickTogglesShortcutEnabled ? "Shortcut off. You can still open Quick toggles from Wheels."
+        : CanRetryQuickTogglesShortcut ? "This shortcut is in use or unavailable. Retry or choose another."
+        : $"Press {QuickTogglesShortcutText} to open Quick toggles.";
+
+    internal bool TrySetQuickTogglesShortcut(string combo)
+    {
+        if (!_host.TrySetQuickTogglesShortcut(combo)) return false;
+        Raise(nameof(QuickTogglesShortcutText));
+        RefreshDockShortcut();
+        RefreshScenesShortcut();
+        RefreshMediaWheelShortcut();
+        return true;
+    }
+
+    internal void RetryQuickTogglesShortcut()
+    {
+        _host.RetryQuickTogglesShortcut();
+        RefreshQuickTogglesShortcut();
+    }
+
+    private void RefreshQuickTogglesShortcut()
+    {
+        Raise(nameof(CanOpenQuickToggles));
+        Raise(nameof(QuickTogglesShortcutReady));
+        Raise(nameof(CanRetryQuickTogglesShortcut));
+        Raise(nameof(QuickTogglesShortcutStatus));
+        RefreshClipboardWheelShortcut();
+    }
+
+    public bool CanOpenClipboardWheel => !_host.Paused;
+    internal void OpenClipboardWheel() => _host.OpenClipboardWheel();
+
+    public bool ClipboardHistoryEnabled
+    {
+        get => S.ClipboardHistoryEnabled;
+        set
+        {
+            Set(s => s.ClipboardHistoryEnabled = value, nameof(ClipboardHistoryEnabled));
+            RefreshDockShortcut();
+            RefreshScenesShortcut();
+            RefreshMediaWheelShortcut();
+        }
+    }
+
+    public bool ClipboardWheelShortcutEnabled
+    {
+        get => S.ClipboardWheelShortcutEnabled;
+        set
+        {
+            Set(s => s.ClipboardWheelShortcutEnabled = value, nameof(ClipboardWheelShortcutEnabled));
+            RefreshDockShortcut();
+            RefreshScenesShortcut();
+            RefreshMediaWheelShortcut();
+        }
+    }
+
+    public string ClipboardWheelShortcutText => KeyCombo.Display(S.ClipboardWheelShortcut);
+    internal bool ClipboardWheelShortcutIsDefault => S.ClipboardWheelShortcut == KeyCombo.DefaultClipboardWheel;
+    public bool ClipboardWheelShortcutReady => ClipboardHistoryEnabled && ClipboardWheelShortcutEnabled && CanOpenClipboardWheel && _host.ClipboardWheelShortcutAvailable;
+    public bool CanRetryClipboardWheelShortcut => ClipboardHistoryEnabled && ClipboardWheelShortcutEnabled && CanOpenClipboardWheel && !ClipboardWheelShortcutReady;
+    public string ClipboardWheelShortcutStatus => !ClipboardHistoryEnabled ? "Turn on clipboard history in Wheels to use this shortcut."
+        : !CanOpenClipboardWheel ? "Paused. Resume DocuFlow to open the Clipboard wheel."
+        : !_host.ClipboardHistoryAvailable ? "Clipboard history is unavailable. Open the wheel to retry."
+        : !ClipboardWheelShortcutEnabled ? "Shortcut off. You can still open the Clipboard wheel from Wheels."
+        : CanRetryClipboardWheelShortcut ? "This shortcut is in use or unavailable. Retry or choose another."
+        : $"Press {ClipboardWheelShortcutText} to open the Clipboard wheel.";
+
+    internal bool TrySetClipboardWheelShortcut(string combo)
+    {
+        if (!_host.TrySetClipboardWheelShortcut(combo)) return false;
+        Raise(nameof(ClipboardWheelShortcutText));
+        RefreshDockShortcut();
+        RefreshScenesShortcut();
+        RefreshMediaWheelShortcut();
+        return true;
+    }
+
+    internal void RetryClipboardWheelShortcut()
+    {
+        _host.RetryClipboardWheelShortcut();
+        RefreshClipboardWheelShortcut();
+    }
+
+    public void RefreshClipboardWheelShortcut()
+    {
+        Raise(nameof(ClipboardHistoryEnabled));
+        Raise(nameof(CanOpenClipboardWheel));
+        Raise(nameof(ClipboardWheelShortcutReady));
+        Raise(nameof(CanRetryClipboardWheelShortcut));
+        Raise(nameof(ClipboardWheelShortcutStatus));
+        RefreshRecentFilesShortcut();
+    }
+
+    public bool CanOpenRecentFiles => !_host.Paused;
+    internal void OpenRecentFiles() => _host.OpenRecentFiles();
+
+    public bool RecentFilesShortcutEnabled
+    {
+        get => S.RecentFilesShortcutEnabled;
+        set
+        {
+            Set(s => s.RecentFilesShortcutEnabled = value, nameof(RecentFilesShortcutEnabled));
+            RefreshDockShortcut();
+            RefreshScenesShortcut();
+            RefreshMediaWheelShortcut();
+        }
+    }
+
+    public string RecentFilesShortcutText => KeyCombo.Display(S.RecentFilesShortcut);
+    internal bool RecentFilesShortcutIsDefault => S.RecentFilesShortcut == KeyCombo.DefaultRecentFiles;
+    public bool RecentFilesShortcutReady => RecentFilesShortcutEnabled && CanOpenRecentFiles && _host.RecentFilesShortcutAvailable;
+    public bool CanRetryRecentFilesShortcut => RecentFilesShortcutEnabled && CanOpenRecentFiles && !RecentFilesShortcutReady;
+    public string RecentFilesShortcutStatus => !CanOpenRecentFiles ? "Paused. Resume DocuFlow to open Recent files."
+        : !RecentFilesShortcutEnabled ? "Shortcut off. You can still open Recent files from Wheels."
+        : CanRetryRecentFilesShortcut ? "This shortcut is in use or unavailable. Retry or choose another."
+        : $"Press {RecentFilesShortcutText} to open Recent files.";
+
+    internal bool TrySetRecentFilesShortcut(string combo)
+    {
+        if (!_host.TrySetRecentFilesShortcut(combo)) return false;
+        Raise(nameof(RecentFilesShortcutText));
+        RefreshDockShortcut();
+        RefreshScenesShortcut();
+        RefreshMediaWheelShortcut();
+        return true;
+    }
+
+    internal void RetryRecentFilesShortcut()
+    {
+        _host.RetryRecentFilesShortcut();
+        RefreshRecentFilesShortcut();
+    }
+
+    private void RefreshRecentFilesShortcut()
+    {
+        Raise(nameof(CanOpenRecentFiles));
+        Raise(nameof(RecentFilesShortcutReady));
+        Raise(nameof(CanRetryRecentFilesShortcut));
+        Raise(nameof(RecentFilesShortcutStatus));
+        RefreshJustDeletedShortcut();
+    }
+
+    public bool CanOpenJustDeleted => !_host.Paused;
+    internal void OpenJustDeleted() => _host.OpenJustDeleted();
+
+    public bool JustDeletedShortcutEnabled
+    {
+        get => S.JustDeletedShortcutEnabled;
+        set
+        {
+            Set(s => s.JustDeletedShortcutEnabled = value, nameof(JustDeletedShortcutEnabled));
+            RefreshDockShortcut();
+            RefreshScenesShortcut();
+            RefreshMediaWheelShortcut();
+        }
+    }
+
+    public string JustDeletedShortcutText => KeyCombo.Display(S.JustDeletedShortcut);
+    internal bool JustDeletedShortcutIsDefault => S.JustDeletedShortcut == KeyCombo.DefaultJustDeleted;
+    public bool JustDeletedShortcutReady => JustDeletedShortcutEnabled && CanOpenJustDeleted && _host.JustDeletedShortcutAvailable;
+    public bool CanRetryJustDeletedShortcut => JustDeletedShortcutEnabled && CanOpenJustDeleted && !JustDeletedShortcutReady;
+    public string JustDeletedShortcutStatus => !CanOpenJustDeleted ? "Paused. Resume DocuFlow to open Just deleted."
+        : !JustDeletedShortcutEnabled ? "Shortcut off. You can still open Just deleted from Wheels."
+        : CanRetryJustDeletedShortcut ? "This shortcut is in use or unavailable. Retry or choose another."
+        : $"Press {JustDeletedShortcutText} to open Just deleted.";
+
+    internal bool TrySetJustDeletedShortcut(string combo)
+    {
+        if (!_host.TrySetJustDeletedShortcut(combo)) return false;
+        Raise(nameof(JustDeletedShortcutText));
+        RefreshDockShortcut();
+        RefreshScenesShortcut();
+        RefreshMediaWheelShortcut();
+        return true;
+    }
+
+    internal void RetryJustDeletedShortcut()
+    {
+        _host.RetryJustDeletedShortcut();
+        RefreshJustDeletedShortcut();
+    }
+
+    private void RefreshJustDeletedShortcut()
+    {
+        Raise(nameof(CanOpenJustDeleted));
+        Raise(nameof(JustDeletedShortcutReady));
+        Raise(nameof(CanRetryJustDeletedShortcut));
+        Raise(nameof(JustDeletedShortcutStatus));
     }
     public bool UseFileUnderPointer { get => S.UseFileUnderPointer; set => Set(s => s.UseFileUnderPointer = value, nameof(UseFileUnderPointer)); }
     public string UseFileUnderPointerHint => KeyboardShortcutReady

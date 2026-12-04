@@ -16,6 +16,16 @@ public partial class SettingsWindow
     private TextBlock _dockKeyProblem = null!;
     private Button _scenesKeyButton = null!;
     private TextBlock _scenesKeyProblem = null!;
+    private Button _mediaKeyButton = null!;
+    private TextBlock _mediaKeyProblem = null!;
+    private Button _quickTogglesKeyButton = null!;
+    private TextBlock _quickTogglesKeyProblem = null!;
+    private Button _clipboardWheelKeyButton = null!;
+    private TextBlock _clipboardWheelKeyProblem = null!;
+    private Button _recentFilesKeyButton = null!;
+    private TextBlock _recentFilesKeyProblem = null!;
+    private Button _justDeletedKeyButton = null!;
+    private TextBlock _justDeletedKeyProblem = null!;
 
     private void BuildKeysPage()
     {
@@ -66,12 +76,21 @@ public partial class SettingsWindow
         (_scenesKeyButton, _scenesKeyProblem) = AddLauncherKeyCard("\uE7FC", "Scenes", "Choose a saved workspace to open its apps, websites, and folders.",
             nameof(SettingsViewModel.ScenesShortcutEnabled), nameof(SettingsViewModel.ScenesShortcutStatus),
             nameof(SettingsViewModel.CanRetryScenesShortcut), _vm.RetryScenesShortcut, () => _vm.ScenesShortcutReady);
-        AddPlannedKey("\uE8D6", "Media wheel", "Play, pause, skip tracks, and adjust the volume.", "Ctrl + Alt + M",
-            "Planned. This shortcut is still free.");
-        AddPlannedKey("\uE9E9", "Quick toggles", "Switch Wi-Fi, dark mode, or your microphone on and off.");
-        AddPlannedKey("\uE77F", "Clipboard wheel", "Find recently copied items. In Word, Ctrl + Alt + V opens Paste Special.");
-        AddPlannedKey("\uE823", "Recent files", "Find recently saved or downloaded files.");
-        AddPlannedKey("\uE74D", "Just deleted", "Restore a recently deleted file in one click.");
+        (_mediaKeyButton, _mediaKeyProblem) = AddLauncherKeyCard("\uE8D6", "Media wheel", "Play, pause, skip tracks, and adjust the volume.",
+            nameof(SettingsViewModel.MediaWheelShortcutEnabled), nameof(SettingsViewModel.MediaWheelShortcutStatus),
+            nameof(SettingsViewModel.CanRetryMediaWheelShortcut), _vm.RetryMediaWheelShortcut, () => _vm.MediaWheelShortcutReady, "Wheels");
+        (_quickTogglesKeyButton, _quickTogglesKeyProblem) = AddLauncherKeyCard("\uE9E9", "Quick toggles", "Control Wi-Fi, Bluetooth, the default microphone, and DocuFlow’s theme.",
+            nameof(SettingsViewModel.QuickTogglesShortcutEnabled), nameof(SettingsViewModel.QuickTogglesShortcutStatus),
+            nameof(SettingsViewModel.CanRetryQuickTogglesShortcut), _vm.RetryQuickTogglesShortcut, () => _vm.QuickTogglesShortcutReady, "Wheels");
+        (_clipboardWheelKeyButton, _clipboardWheelKeyProblem) = AddLauncherKeyCard("\uE77F", "Clipboard wheel", "Reuse recent copies. Choose a different shortcut to keep Ctrl + Alt + V for Word’s Paste Special.",
+            nameof(SettingsViewModel.ClipboardWheelShortcutEnabled), nameof(SettingsViewModel.ClipboardWheelShortcutStatus),
+            nameof(SettingsViewModel.CanRetryClipboardWheelShortcut), _vm.RetryClipboardWheelShortcut, () => _vm.ClipboardWheelShortcutReady, "Wheels");
+        (_recentFilesKeyButton, _recentFilesKeyProblem) = AddLauncherKeyCard("\uE823", "Recent files", "Open or drag out copies of your recent files.",
+            nameof(SettingsViewModel.RecentFilesShortcutEnabled), nameof(SettingsViewModel.RecentFilesShortcutStatus),
+            nameof(SettingsViewModel.CanRetryRecentFilesShortcut), _vm.RetryRecentFilesShortcut, () => _vm.RecentFilesShortcutReady, "Wheels");
+        (_justDeletedKeyButton, _justDeletedKeyProblem) = AddLauncherKeyCard("\uE74D", "Just deleted", "Restore recently deleted items from the Recycle Bin.",
+            nameof(SettingsViewModel.JustDeletedShortcutEnabled), nameof(SettingsViewModel.JustDeletedShortcutStatus),
+            nameof(SettingsViewModel.CanRetryJustDeletedShortcut), _vm.RetryJustDeletedShortcut, () => _vm.JustDeletedShortcutReady, "Wheels");
         AddPlannedKey("\uE7A7", "Just closed", "Reopen a folder, document, or app you closed.");
         AddPlannedKey("\uE8D2", "Text wheel", "Select text to copy it as plain text, change its case, or search for it.");
 
@@ -106,9 +125,19 @@ public partial class SettingsWindow
             pending.Add(("Dock", KeyCombo.DefaultDock, () => _vm.TrySetDockShortcut(KeyCombo.DefaultDock), () => _vm.DockShortcutReady, () => _vm.DockShortcutText));
         if (!_vm.ScenesShortcutIsDefault || _vm.CanRetryScenesShortcut)
             pending.Add(("Scenes", KeyCombo.DefaultScenes, () => _vm.TrySetScenesShortcut(KeyCombo.DefaultScenes), () => _vm.ScenesShortcutReady, () => _vm.ScenesShortcutText));
+        if (!_vm.MediaWheelShortcutIsDefault || _vm.CanRetryMediaWheelShortcut)
+            pending.Add(("the Media wheel", KeyCombo.DefaultMediaWheel, () => _vm.TrySetMediaWheelShortcut(KeyCombo.DefaultMediaWheel), () => _vm.MediaWheelShortcutReady, () => _vm.MediaWheelShortcutText));
+        if (!_vm.QuickTogglesShortcutIsDefault || _vm.CanRetryQuickTogglesShortcut)
+            pending.Add(("Quick toggles", KeyCombo.DefaultQuickToggles, () => _vm.TrySetQuickTogglesShortcut(KeyCombo.DefaultQuickToggles), () => _vm.QuickTogglesShortcutReady, () => _vm.QuickTogglesShortcutText));
+        if (!_vm.ClipboardWheelShortcutIsDefault || _vm.CanRetryClipboardWheelShortcut)
+            pending.Add(("the Clipboard wheel", KeyCombo.DefaultClipboardWheel, () => _vm.TrySetClipboardWheelShortcut(KeyCombo.DefaultClipboardWheel), () => _vm.ClipboardWheelShortcutReady, () => _vm.ClipboardWheelShortcutText));
+        if (!_vm.RecentFilesShortcutIsDefault || _vm.CanRetryRecentFilesShortcut)
+            pending.Add(("Recent files", KeyCombo.DefaultRecentFiles, () => _vm.TrySetRecentFilesShortcut(KeyCombo.DefaultRecentFiles), () => _vm.RecentFilesShortcutReady, () => _vm.RecentFilesShortcutText));
+        if (!_vm.JustDeletedShortcutIsDefault || _vm.CanRetryJustDeletedShortcut)
+            pending.Add(("Just deleted", KeyCombo.DefaultJustDeleted, () => _vm.TrySetJustDeletedShortcut(KeyCombo.DefaultJustDeleted), () => _vm.JustDeletedShortcutReady, () => _vm.JustDeletedShortcutText));
         if (pending.Count == 0)
         {
-            ShowKeysResetStatus($"The wheel already uses {KeyCombo.Display(KeyCombo.DefaultWheel)}. Dock and Scenes also use their defaults.");
+            ShowKeysResetStatus($"The wheel already uses {KeyCombo.Display(KeyCombo.DefaultWheel)}. The other shortcuts also use their defaults.");
             return;
         }
 
@@ -122,7 +151,7 @@ public partial class SettingsWindow
 
         if (pending.Count == 0)
         {
-            ShowKeysResetStatus($"Default restored. The wheel uses {KeyCombo.Display(KeyCombo.DefaultWheel)}, Dock uses {KeyCombo.Display(KeyCombo.DefaultDock)}, and Scenes uses {KeyCombo.Display(KeyCombo.DefaultScenes)}.");
+            ShowKeysResetStatus($"Default restored. The wheel uses {KeyCombo.Display(KeyCombo.DefaultWheel)}. The other shortcuts use their defaults.");
             return;
         }
 
@@ -139,7 +168,7 @@ public partial class SettingsWindow
     }
 
     private (Button Button, TextBlock Problem) AddLauncherKeyCard(string glyph, string name, string description, string enabledProperty,
-        string statusProperty, string retryProperty, Action retryShortcut, Func<bool> shortcutReady)
+        string statusProperty, string retryProperty, Action retryShortcut, Func<bool> shortcutReady, string? managePage = null)
     {
         var key = EditableKeyButton($"Change the {name} shortcut");
         var toggle = KeyToggle($"{name} shortcut", planned: false);
@@ -151,11 +180,12 @@ public partial class SettingsWindow
         var problem = KeyStatus("");
         problem.SetResourceReference(TextBlock.ForegroundProperty, "Orbit.Danger");
         problem.Visibility = Visibility.Collapsed;
+        AutomationProperties.SetLiveSetting(problem, AutomationLiveSetting.Polite);
         labels.Children.Add(problem);
         var actions = new WrapPanel();
         var manage = WorkflowButton($"Manage {name}");
         manage.Style = (Style)FindResource("Orbit.Button.Link");
-        manage.Click += (_, _) => ShowPage(name);
+        manage.Click += (_, _) => ShowPage(managePage ?? name);
         actions.Children.Add(manage);
         var retry = WorkflowButton($"Retry {name} shortcut");
         retry.Style = manage.Style;

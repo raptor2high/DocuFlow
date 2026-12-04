@@ -41,6 +41,17 @@ public sealed class AppSettings
     public bool ScenesShortcutEnabled { get; set; } = true;
     public string ScenesShortcut { get; set; } = KeyCombo.DefaultScenes;
     public WorkspaceScene[] Scenes { get; set; } = [];
+    public bool MediaWheelShortcutEnabled { get; set; }
+    public string MediaWheelShortcut { get; set; } = KeyCombo.DefaultMediaWheel;
+    public bool QuickTogglesShortcutEnabled { get; set; }
+    public string QuickTogglesShortcut { get; set; } = KeyCombo.DefaultQuickToggles;
+    public bool ClipboardHistoryEnabled { get; set; }
+    public bool ClipboardWheelShortcutEnabled { get; set; }
+    public string ClipboardWheelShortcut { get; set; } = KeyCombo.DefaultClipboardWheel;
+    public bool RecentFilesShortcutEnabled { get; set; }
+    public string RecentFilesShortcut { get; set; } = KeyCombo.DefaultRecentFiles;
+    public bool JustDeletedShortcutEnabled { get; set; }
+    public string JustDeletedShortcut { get; set; } = KeyCombo.DefaultJustDeleted;
     /// <summary>Letting go of a drag in the wheel's centre keeps the wheel open, to choose with clicks instead of holding.</summary>
     public bool KeepOpenOnCentre { get; set; }
     /// <summary>Ctrl+Alt+Space with nothing selected opens the wheel for what's on the clipboard: copied files or an image.</summary>
@@ -138,6 +149,16 @@ public sealed class AppSettings
             ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultScenes;
         Scenes = (Scenes ?? []).Select(scene => scene?.Normalize()).OfType<WorkspaceScene>()
             .DistinctBy(scene => scene.Id).DistinctBy(scene => scene.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        MediaWheelShortcut = KeyCombo.TryParseWheelShortcut(MediaWheelShortcut, out modifiers, out key)
+            ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultMediaWheel;
+        QuickTogglesShortcut = KeyCombo.TryParseWheelShortcut(QuickTogglesShortcut, out modifiers, out key)
+            ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultQuickToggles;
+        ClipboardWheelShortcut = KeyCombo.TryParseWheelShortcut(ClipboardWheelShortcut, out modifiers, out key)
+            ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultClipboardWheel;
+        RecentFilesShortcut = KeyCombo.TryParseWheelShortcut(RecentFilesShortcut, out modifiers, out key)
+            ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultRecentFiles;
+        JustDeletedShortcut = KeyCombo.TryParseWheelShortcut(JustDeletedShortcut, out modifiers, out key)
+            ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultJustDeleted;
         ShortcutMacros = (ShortcutMacros ?? []).Select(macro => macro?.Normalize()).OfType<ShortcutMacro>()
             .DistinctBy(macro => macro.Id).ToArray();
         if (OutputLocation == OutputLocation.Folder && string.IsNullOrWhiteSpace(OutputFolder))

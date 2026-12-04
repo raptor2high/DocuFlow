@@ -23,11 +23,21 @@ public partial class App
         string normalized = KeyCombo.Format(modifiers, key);
         if (ScenesHaveShortcut &&
             ((_settings.KeyboardShortcut && normalized == _settings.WheelShortcut) ||
-             (DockHasShortcut && normalized == _settings.DockShortcut))) return false;
+             (DockHasShortcut && normalized == _settings.DockShortcut) ||
+             (MediaHasShortcut && normalized == _settings.MediaWheelShortcut) ||
+             (QuickTogglesHaveShortcut && normalized == _settings.QuickTogglesShortcut) ||
+             (ClipboardHasShortcut && normalized == _settings.ClipboardWheelShortcut) ||
+             (RecentFilesHaveShortcut && normalized == _settings.RecentFilesShortcut) ||
+             (JustDeletedHasShortcut && normalized == _settings.JustDeletedShortcut))) return false;
         if (ShortcutMacro.IsAvailable && _settings.ShortcutMacros.Any(macro => macro.Enabled && macro.Shortcut == normalized)) return false;
         if (!TryApplyScenesShortcut(normalized)) return false;
         _settings.ScenesShortcut = normalized;
         RetryDockShortcut();
+        RetryMediaWheelShortcut();
+        RetryQuickTogglesShortcut();
+        RetryClipboardWheelShortcut();
+        RetryRecentFilesShortcut();
+        RetryJustDeletedShortcut();
         ScheduleSave();
         return true;
     }
@@ -48,6 +58,11 @@ public partial class App
         if (_scenesPicker is not null) { CloseScenesPicker(); return; }
         if (Paused || SceneIsRunning || _settings.Scenes.Length == 0) return;
         CloseDock();
+        CloseMediaWheel();
+        CloseQuickToggles();
+        CloseClipboardWheel();
+        CloseRecentFiles();
+        CloseJustDeleted();
         _interaction?.CloseWheelOnPause();
         var choices = _settings.Scenes.Select(scene => new LaunchChoice(scene.Name, "\uE7FC", DescribeSceneItems(scene), () => RunScene(scene.Id)));
         var picker = new DockWindow("Scenes", "Manage scenes", choices, () => OpenSettings("Scenes"));
