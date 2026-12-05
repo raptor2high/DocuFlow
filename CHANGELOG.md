@@ -363,3 +363,53 @@ This log starts with the Settings redesign during MVP development. Add future en
 - Turn off **Lock the mouse too** to keep using the mouse. While locked, a small banner shows how to unlock. In keyboard-only mode the banner also has an **Unlock** button.
 - **Try it now** unlocks automatically after 15 seconds. You can also hold **Esc** for three seconds and release it. Switching to the Windows security screen releases the lock so you can choose **Cancel** and return.
 - Checked on Windows that the shortcut locks and unlocks, both input modes work, shortcut conflicts leave input usable, and the trial restores input automatically.
+
+## 057 — Sleep in these apps
+
+- Removed **Focus follows the mouse** from Keys and settings search.
+- Added **Sleep in these apps** under **Settings → Keys**. Choose an open app from **Add an app**, or browse to its program file. DocuFlow remembers the list, and each entry has a **Remove** button.
+- While a listed app is in focus, DocuFlow gives it the keyboard and mouse shortcuts and pauses the drag trigger and Peek. DocuFlow resumes when you switch away. A manual pause stays in effect until you resume it yourself.
+- Verified on Windows that the picker lists running apps, a listed app receives a real keyboard shortcut and mouse side button, and switching away restores them to DocuFlow. Also checked duplicate entries, saved settings, and removal.
+
+## 058 — Media wheel redesign
+
+- Rebuilt Media Wheel as six controls around the pointer. The centre shows the track and artist, then shows a hint when you point to a control. It follows DocuFlow’s theme and wheel size.
+- Play, Pause, Next, and Previous close the wheel after the player accepts the command. Louder, Quieter, and Mute keep it open and show the current output level. Quick volume clicks are applied in order.
+- Extra controls such as Shuffle and Open Spotify are under **More** when available.
+- Checked all six hit targets, playback commands, repeated volume clicks, mute, shortcut conflicts, and the light and dark themes on Windows.
+
+## 059 — Softer Media Wheel and track skipping
+
+- Softened the wedge outlines and rim, added a blurred backdrop when Glass look is on, and kept track titles and artist names to one line each. Hover to read the full text.
+- Next and Previous now ask the active player directly, even when its reported shortcut support is stale or incomplete. If the player declines the skip, the wheel stays open and shows which direction is unavailable.
+- Checked both directions against a Windows media session, confirmed the wheel stays open when a skip is declined, and reviewed the light and dark layouts.
+
+## 060 — Keep Media Wheel open
+
+- Play, Pause, Next, and Previous keep the Media Wheel open and update the playback button or track in place.
+- Verified all four controls with a Windows media player. Press **Esc** or the Media Wheel shortcut again to close it.
+
+## 061 — Fix Media Wheel hover
+
+- Media Wheel buttons glow while the pointer is over them and return to normal as soon as it leaves, even after a click. Verified in light and dark themes.
+
+## 062 — Rebuild Quick Toggles
+
+- Quick Toggles now opens as a six-part wheel around the pointer. The highlighted control shows its current state and what clicking will do. Click the centre, tap the wheel key, press Esc, or press the Quick Toggles shortcut again to close it.
+- Added **Desktop icons** to hide or show desktop icons and **Stay awake** to keep the screen and PC awake until you turn it off or quit DocuFlow. **Dark mode** now switches Windows between light and dark. DocuFlow follows that choice when its own theme is set to **System**.
+- Wi-Fi, Bluetooth, and the default microphone stay on the wheel. Windows Settings opens when a device is unavailable or Windows blocks direct control.
+- Checked light and dark layouts, both directions for desktop icons, Windows colors and microphone mute, and that Stay awake survives reopening the wheel. Checked live Wi-Fi and Bluetooth states with both connections left active.
+
+## 063 — Match Quick Toggles icons
+
+- All six Quick Toggles icons now use the same blue background in each theme, regardless of their on or off state.
+
+## 064 — Paste from Clipboard Wheel
+
+- Clipboard Wheel now opens as a circle with the newest copy at the top. Hover or use the arrow keys to preview an item. The wheel follows DocuFlow’s colors, size, and Glass look.
+- Open it with its shortcut and select an item to paste into the original window. If Windows can’t return to the same window and focused control, the selected copy is ready for Ctrl + V. Opening the wheel from Settings also restores the copy for manual paste.
+- Clipboard history stays opt-in and in memory. Clear history still leaves the current Windows clipboard alone.
+
+## 065 — Enable clipboard history by default
+
+- Clipboard history starts on with new settings. Existing saved choices are respected, and the Clipboard Wheel shortcut still has its own switch.

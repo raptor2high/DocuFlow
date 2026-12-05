@@ -65,7 +65,7 @@ public partial class App
         CloseJustClosed();
         CloseTextWheel();
         _interaction?.CloseWheelOnPause();
-        var wheel = new MediaWheel();
+        var wheel = new MediaWheel(_settings.WheelSize);
         _mediaWheel = wheel;
         wheel.Closed += (_, _) => _mediaWheel = null;
         wheel.ShowAt(ScreenInfo.CursorPosition);

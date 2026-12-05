@@ -49,25 +49,8 @@ public static class ClosedWindowTargets
 
     internal static (ClosedTarget? App, ClosedTarget? Document) ResolveApp(ClosedWindow window, CancellationToken token)
     {
-        uint processId = window.ProcessId;
-        if (window.ClassName == "ApplicationFrameWindow")
-        {
-            EnumChildWindows(window.Handle, (child, parameter) =>
-            {
-                if (Win32.ClassNameOf(child) != "Windows.UI.Core.CoreWindow") return true;
-                _ = Win32.GetWindowThreadProcessId(child, out uint owner);
-                if (owner == 0 || owner == window.ProcessId) return true;
-                processId = owner;
-                return false;
-            }, IntPtr.Zero);
-        }
-
-        using var process = OpenProcess(0x1000, false, processId); // PROCESS_QUERY_LIMITED_INFORMATION
-        if (process.IsInvalid) return (null, null);
-        var image = new StringBuilder(32768);
-        int length = image.Capacity;
-        if (!QueryFullProcessImageName(process, 0, image, ref length)) return (null, null);
-        string executable = image.ToString();
+        if (ReadAppIdentity(window.Handle, window.ProcessId, window.ClassName) is not { } identity) return (null, null);
+        var (executable, appId) = identity;
         string baseName = Path.GetFileNameWithoutExtension(executable);
         if (AppHosts.Contains(baseName) || !IsDrivePath(executable) ||
             !Path.GetExtension(executable).Equals(".exe", StringComparison.OrdinalIgnoreCase)) return (null, null);
@@ -75,7 +58,6 @@ public static class ClosedWindowTargets
         string name = FileVersionInfo.GetVersionInfo(executable).FileDescription?.Trim() is { Length: > 0 } description
             ? description : baseName;
         if (name.Equals(Path.GetFileName(executable), StringComparison.OrdinalIgnoreCase)) name = baseName;
-        string? appId = ReadAppId(process);
         var app = appId is null
             ? new ClosedTarget(ClosedTargetKind.App, executable, name, "App")
             : new ClosedTarget(ClosedTargetKind.PackagedApp, appId, name, "App");
@@ -90,6 +72,29 @@ public static class ClosedWindowTargets
             ? new ClosedTarget(ClosedTargetKind.Document, matches[0], Path.GetFileName(matches[0]), Path.GetDirectoryName(matches[0]) ?? "")
             : null;
         return (app, document);
+    }
+
+    internal static AppWindowIdentity? ReadAppIdentity(IntPtr window, uint ownerProcess, string windowClass)
+    {
+        uint processId = ownerProcess;
+        if (windowClass == "ApplicationFrameWindow")
+        {
+            EnumChildWindows(window, (child, _) =>
+            {
+                if (Win32.ClassNameOf(child) != "Windows.UI.Core.CoreWindow") return true;
+                Win32.GetWindowThreadProcessId(child, out uint owner);
+                if (owner == 0 || owner == ownerProcess) return true;
+                processId = owner;
+                return false;
+            }, IntPtr.Zero);
+            if (processId == ownerProcess) return null;
+        }
+
+        using var process = OpenProcess(0x1000, false, processId); // PROCESS_QUERY_LIMITED_INFORMATION
+        if (process.IsInvalid) return null;
+        var image = new StringBuilder(32768);
+        int length = image.Capacity;
+        return QueryFullProcessImageName(process, 0, image, ref length) ? new(image.ToString(), ReadAppId(process)) : null;
     }
 
     private static bool IsDocumentHandler(string path, string executable, string? appId)

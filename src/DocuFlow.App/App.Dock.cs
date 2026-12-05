@@ -50,7 +50,7 @@ public partial class App
 
     private bool TryApplyLauncherShortcut(ref IShortcut? registration, string combo, bool enabled, Action callback)
     {
-        if (Paused || !enabled)
+        if (InputsSuspended || !enabled)
         {
             registration?.Dispose();
             registration = null;
@@ -64,8 +64,8 @@ public partial class App
             UsesShortcut(_clipboardWheelHotkey, modifiers, key) || UsesShortcut(_recentFilesHotkey, modifiers, key) ||
             UsesShortcut(_justDeletedHotkey, modifiers, key) || UsesShortcut(_justClosedHotkey, modifiers, key) ||
             UsesShortcut(_textWheelHotkey, modifiers, key) || UsesShortcut(_inputLockHotkey, modifiers, key)) return false;
-        var replacement = Shortcuts.Claim(_messages, modifiers, key, callback,
-            () => !Paused && !_readingSelection && !_textDialogOpen && _interaction?.IsActive != true);
+        var replacement = Shortcuts.Claim(_messages, modifiers, key, () => { if (AutomaticInputAllowed()) callback(); },
+            () => AutomaticInputAllowed() && !_readingSelection && !_textDialogOpen && _interaction?.IsActive != true);
         if (!replacement.Registered)
         {
             replacement.Dispose();

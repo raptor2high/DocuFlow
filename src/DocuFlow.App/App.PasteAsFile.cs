@@ -78,7 +78,7 @@ public partial class App
     }
 
     private bool CanPasteAsFile(ExplorerPasteShortcut.Request request) =>
-        !Paused && _pasteAsFileShortcut is not null && request.ClipboardSequence != 0 &&
+        AutomaticInputAllowed() && _pasteAsFileShortcut is not null && request.ClipboardSequence != 0 &&
         request.ClipboardSequence == ExplorerPasteShortcut.ClipboardSequence;
 
     private static (string Name, Action<Stream> Write)? ReadPasteContent(IDataObject? data)

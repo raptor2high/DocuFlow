@@ -59,7 +59,7 @@ public partial class App
 
     private void RegisterSavedMacros()
     {
-        if (!ShortcutMacro.IsAvailable) return;
+        if (!ShortcutMacro.IsAvailable || InputsSuspended) return;
         foreach (var macro in _settings.ShortcutMacros)
             if (macro.Enabled && _macroProvider.Supports(macro) && macro.Shortcut != _settings.WheelShortcut)
                 TryClaimMacro(macro);
@@ -71,7 +71,7 @@ public partial class App
         if (_macroHotkeys.TryGetValue(macro.Id, out var current) && current.Modifiers == modifiers && current.Key == key)
             return true;
 
-        var replacement = Shortcuts.Claim(_messages, modifiers, key, () => OnMacroShortcut(macro.Id, macro.Shortcut));
+        var replacement = Shortcuts.Claim(_messages, modifiers, key, () => OnMacroShortcut(macro.Id, macro.Shortcut), AutomaticInputAllowed);
         if (!replacement.Registered) { replacement.Dispose(); return false; }
         ReleaseMacro(macro.Id);
         _macroHotkeys[macro.Id] = replacement;
@@ -91,7 +91,7 @@ public partial class App
 
     private async void OnMacroShortcut(Guid id, string combo)
     {
-        if (!ShortcutMacro.IsAvailable) return;
+        if (!ShortcutMacro.IsAvailable || !AutomaticInputAllowed()) return;
         if (_settingsWindow?.CaptureMacroKey(combo) == true) return;
         if (Paused || _jobs is null || _macroSelectionPending || _runningMacros.Contains(id) ||
             _interaction?.IsActive == true || !ExplorerSelection.CanReadMacroSelection) return;
@@ -104,7 +104,7 @@ public partial class App
             _macroSelectionPending = true;
             try { selection = await ExplorerSelection.FromFocusedFileListAsync(); }
             finally { _macroSelectionPending = false; }
-            if (selection is null || Paused || _interaction?.IsActive == true || !_settings.ShortcutMacros.Contains(macro)) return;
+            if (selection is null || !AutomaticInputAllowed() || _interaction?.IsActive == true || !_settings.ShortcutMacros.Contains(macro)) return;
             if (selection.Count == 0)
             {
                 _toasts.ShowMessage(ToastKind.Info, macro.Name, "Select the files to use in File Explorer, then press the shortcut.",

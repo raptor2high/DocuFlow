@@ -30,13 +30,13 @@ public sealed class MediaTrack
     {
         PlaybackAction.Play => controls.IsPlayEnabled || controls.IsPlayPauseToggleEnabled,
         PlaybackAction.Pause => controls.IsPauseEnabled || controls.IsPlayPauseToggleEnabled,
-        PlaybackAction.Previous => controls.IsPreviousEnabled,
-        PlaybackAction.Next => controls.IsNextEnabled,
+        // Ask the current session directly. Some players publish stale or incomplete skip flags.
+        PlaybackAction.Previous or PlaybackAction.Next => true,
         PlaybackAction.Shuffle => controls.IsShuffleEnabled && ShuffleOn.HasValue,
         _ => false,
     };
 
-    public async Task<bool> ApplyAsync(PlaybackAction action)
+    public async Task<bool> ApplyAsync(PlaybackAction action, CancellationToken cancellationToken = default)
     {
         if (!Allows(action)) return false;
         var current = _session.GetPlaybackInfo();
@@ -46,13 +46,13 @@ public sealed class MediaTrack
         {
             PlaybackAction.Play when playing => true,
             PlaybackAction.Pause when !playing => true,
-            PlaybackAction.Play when controls.IsPlayEnabled => await _session.TryPlayAsync(),
-            PlaybackAction.Pause when controls.IsPauseEnabled => await _session.TryPauseAsync(),
-            PlaybackAction.Play or PlaybackAction.Pause when controls.IsPlayPauseToggleEnabled => await _session.TryTogglePlayPauseAsync(),
-            PlaybackAction.Previous when controls.IsPreviousEnabled => await _session.TrySkipPreviousAsync(),
-            PlaybackAction.Next when controls.IsNextEnabled => await _session.TrySkipNextAsync(),
-            PlaybackAction.Shuffle when controls.IsShuffleEnabled => current.IsShuffleActive == !ShuffleOn ||
-                await _session.TryChangeShuffleActiveAsync(ShuffleOn == false),
+            PlaybackAction.Play when controls.IsPlayEnabled => await _session.TryPlayAsync().AsTask(cancellationToken),
+            PlaybackAction.Pause when controls.IsPauseEnabled => await _session.TryPauseAsync().AsTask(cancellationToken),
+            PlaybackAction.Play or PlaybackAction.Pause when controls.IsPlayPauseToggleEnabled => await _session.TryTogglePlayPauseAsync().AsTask(cancellationToken),
+            PlaybackAction.Previous => await _session.TrySkipPreviousAsync().AsTask(cancellationToken),
+            PlaybackAction.Next => await _session.TrySkipNextAsync().AsTask(cancellationToken),
+            PlaybackAction.Shuffle when controls.IsShuffleEnabled && current.IsShuffleActive is bool shuffled =>
+                await _session.TryChangeShuffleActiveAsync(!shuffled).AsTask(cancellationToken),
             _ => false,
         };
     }
@@ -66,7 +66,8 @@ public sealed class MediaPlayback
     {
         _manager ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync().AsTask(cancellationToken);
         var session = _manager.GetCurrentSession();
-        if (session?.GetPlaybackInfo() is not { } playback) return null;
+        if (session?.GetPlaybackInfo() is not { } playback ||
+            playback.PlaybackStatus is GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed) return null;
         string title = "", artist = "";
         try
         {

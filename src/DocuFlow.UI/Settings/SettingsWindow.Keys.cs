@@ -85,7 +85,7 @@ public partial class SettingsWindow
         (_mediaKeyButton, _mediaKeyProblem) = AddLauncherKeyCard("\uE8D6", "Media wheel", "Play, pause, skip tracks, and adjust the volume.",
             nameof(SettingsViewModel.MediaWheelShortcutEnabled), nameof(SettingsViewModel.MediaWheelShortcutStatus),
             nameof(SettingsViewModel.CanRetryMediaWheelShortcut), _vm.RetryMediaWheelShortcut, () => _vm.MediaWheelShortcutReady, "Wheels");
-        (_quickTogglesKeyButton, _quickTogglesKeyProblem) = AddLauncherKeyCard("\uE9E9", "Quick toggles", "Control Wi-Fi, Bluetooth, the default microphone, and DocuFlow’s theme.",
+        (_quickTogglesKeyButton, _quickTogglesKeyProblem) = AddLauncherKeyCard("\uE9E9", "Quick toggles", "Switch Wi-Fi, Bluetooth, Windows dark mode, the microphone, desktop icons, and Stay awake.",
             nameof(SettingsViewModel.QuickTogglesShortcutEnabled), nameof(SettingsViewModel.QuickTogglesShortcutStatus),
             nameof(SettingsViewModel.CanRetryQuickTogglesShortcut), _vm.RetryQuickTogglesShortcut, () => _vm.QuickTogglesShortcutReady, "Wheels");
         (_clipboardWheelKeyButton, _clipboardWheelKeyProblem) = AddLauncherKeyCard("\uE77F", "Clipboard wheel", "Reuse recent copies. Choose a different shortcut to keep Ctrl + Alt + V for Word’s Paste Special.",
@@ -112,17 +112,7 @@ public partial class SettingsWindow
 
         AddKeysSection("MOUSE AND KEYBOARD");
         AddInputLockSettings();
-        var focusToggle = KeyToggle("Focus follows the mouse");
-        var focus = AddKeyCard("\uE962", "Focus follows the mouse",
-            "Activate the window under the pointer without clicking. This Windows setting applies while DocuFlow is running.", focusToggle);
-        focus.Children.Add(KeyStatus("Planned."));
-
-        AddKeysSection("SLEEP IN THESE APPS");
-        Keys.Children.Add(WorkflowText("Planned. In apps you choose, including games, DocuFlow’s shortcuts, drag trigger, Peek, snippets, and screen corners pause so the app gets your input.", "RowHint"));
-        var addApp = WorkflowButton("Add an app", planned: true);
-        addApp.HorizontalAlignment = HorizontalAlignment.Left;
-        addApp.Margin = new Thickness(0, 10, 0, 0);
-        Keys.Children.Add(addApp);
+        AddSleepAppSettings();
     }
 
     private void AddInputLockSettings()

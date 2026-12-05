@@ -8,7 +8,7 @@ public static class OutputVolume
 {
     public static VolumeState? Read() => WithEndpoint(ReadEndpoint);
 
-    public static VolumeState? Change(int steps, bool toggleMute = false) => WithEndpoint(endpoint =>
+    public static VolumeState? Change(int steps, bool toggleMute = false, int stepPercent = 5) => WithEndpoint(endpoint =>
     {
         if (toggleMute)
         {
@@ -18,7 +18,7 @@ public static class OutputVolume
         else if (steps != 0)
         {
             Marshal.ThrowExceptionForHR(endpoint.GetMasterVolumeLevelScalar(out float level));
-            Marshal.ThrowExceptionForHR(endpoint.SetMasterVolumeLevelScalar(Math.Clamp(level + steps * 0.05f, 0, 1), IntPtr.Zero));
+            Marshal.ThrowExceptionForHR(endpoint.SetMasterVolumeLevelScalar(Math.Clamp(level + steps * (stepPercent / 100f), 0, 1), IntPtr.Zero));
         }
         return ReadEndpoint(endpoint);
     });

@@ -24,7 +24,7 @@ public partial class App
     private void ApplyPeekShortcut()
     {
         PeekShortcutProblem = null;
-        if (Paused || !_settings.PeekEnabled)
+        if (InputsSuspended || !_settings.PeekEnabled)
         {
             ClosePeek();
             _peekShortcut?.Dispose();
@@ -45,7 +45,7 @@ public partial class App
 
     private async void OnPeekShortcut(ExplorerPeekShortcut.Request request)
     {
-        if (Paused || _peekShortcut is null || !_settings.PeekEnabled || _textDialogOpen ||
+        if (!AutomaticInputAllowed() || _peekShortcut is null || !_settings.PeekEnabled || _textDialogOpen ||
             _interaction?.IsActive == true || _detector?.IsArmed == true || !ExplorerSelection.IsPeekFocusCurrent(request))
             return;
         if (_peekWindow is not null || _peekOpening) { ClosePeek(); return; }
@@ -57,11 +57,11 @@ public partial class App
             var lookup = Task.Run(() => ExplorerSelection.ReadPeekItemsAsync(request));
             _peekLookup = lookup;
             var items = await lookup.WaitAsync(TimeSpan.FromMilliseconds(800));
-            if (items.Count == 0 || version != _peekVersion || Paused || !_settings.PeekEnabled ||
+            if (items.Count == 0 || version != _peekVersion || !AutomaticInputAllowed() || !_settings.PeekEnabled ||
                 !ExplorerSelection.IsPeekFocusCurrent(request)) return;
             var origin = ThemeManager.Current.AnimationsSuppressed ? null :
                 await ExplorerSelection.FindPeekOriginAsync(request, items[0], items.Count == 1);
-            if (version != _peekVersion || Paused || !_settings.PeekEnabled || !ExplorerSelection.IsPeekFocusCurrent(request)) return;
+            if (version != _peekVersion || !AutomaticInputAllowed() || !_settings.PeekEnabled || !ExplorerSelection.IsPeekFocusCurrent(request)) return;
             ShowPeek(items, origin, request.Window);
         }
         catch (TimeoutException) { }

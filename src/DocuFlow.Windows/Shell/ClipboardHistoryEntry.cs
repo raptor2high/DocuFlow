@@ -17,6 +17,7 @@ public sealed class ClipboardHistoryEntry
     public ClipboardItemKind Kind { get; }
     public string Title { get; }
     public string Detail { get; }
+    public string? FirstPath => Paths?.FirstOrDefault();
     internal ClipboardFormatBytes[] Formats { get; }
     internal string[]? Paths { get; }
     internal int Bytes { get; }

@@ -117,6 +117,8 @@ public partial class SettingsWindow
             RefreshDockPins();
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(SettingsViewModel.SavedScenes))
             RefreshScenes();
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(SettingsViewModel.SleepApps))
+            RefreshSleepApps();
         if (string.IsNullOrEmpty(e.PropertyName) ||
             e.PropertyName is nameof(SettingsViewModel.WheelShortcutText) or nameof(SettingsViewModel.KeyboardShortcutReady) or
                 nameof(SettingsViewModel.DockShortcutText) or nameof(SettingsViewModel.DockShortcutReady) or

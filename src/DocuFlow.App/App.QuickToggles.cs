@@ -8,6 +8,7 @@ public partial class App
 {
     private IShortcut? _quickTogglesHotkey;
     private QuickTogglesWheel? _quickTogglesWheel;
+    private readonly StayAwake _stayAwake = new();
 
     public bool QuickTogglesShortcutAvailable => !Paused && _quickTogglesHotkey?.Registered == true;
     private bool QuickTogglesHaveShortcut => _settings.QuickTogglesShortcutEnabled;
@@ -48,6 +49,7 @@ public partial class App
 
     private void OnQuickTogglesShortcut()
     {
+        if (!AutomaticInputAllowed()) return;
         if (_settingsWindow?.HandleRegisteredShortcut(_settings.QuickTogglesShortcut) == true) return;
         if (!QuickTogglesShortcutAvailable || !QuickTogglesHaveShortcut || _readingSelection || _interaction?.IsActive == true) return;
         OpenQuickToggles();
@@ -66,11 +68,8 @@ public partial class App
         CloseJustClosed();
         CloseTextWheel();
         _interaction?.CloseWheelOnPause();
-        var wheel = new QuickTogglesWheel(() => _settings.Theme, theme =>
-        {
-            Update(settings => settings.Theme = theme);
-            _settingsVm?.RefreshTheme();
-        });
+        string? shortcut = QuickTogglesShortcutAvailable ? KeyCombo.Display(_settings.QuickTogglesShortcut) : null;
+        var wheel = new QuickTogglesWheel(_stayAwake, _settings.WheelSize, shortcut, _settings.TriggerKey);
         _quickTogglesWheel = wheel;
         wheel.Closed += (_, _) => _quickTogglesWheel = null;
         wheel.ShowAt(ScreenInfo.CursorPosition);
