@@ -52,12 +52,21 @@ public sealed class AppSettings
     public string RecentFilesShortcut { get; set; } = KeyCombo.DefaultRecentFiles;
     public bool JustDeletedShortcutEnabled { get; set; }
     public string JustDeletedShortcut { get; set; } = KeyCombo.DefaultJustDeleted;
+    public bool JustClosedHistoryEnabled { get; set; }
+    public bool JustClosedShortcutEnabled { get; set; }
+    public string JustClosedShortcut { get; set; } = KeyCombo.DefaultJustClosed;
+    public bool TextWheelShortcutEnabled { get; set; }
+    public string TextWheelShortcut { get; set; } = KeyCombo.DefaultTextWheel;
+    public bool InputLockShortcutEnabled { get; set; }
+    public bool InputLockMouse { get; set; } = true;
+    public string InputLockShortcut { get; set; } = KeyCombo.DefaultInputLock;
     /// <summary>Letting go of a drag in the wheel's centre keeps the wheel open, to choose with clicks instead of holding.</summary>
     public bool KeepOpenOnCentre { get; set; }
     /// <summary>Ctrl+Alt+Space with nothing selected opens the wheel for what's on the clipboard: copied files or an image.</summary>
     public bool UseFileUnderPointer { get; set; }
     public bool UseClipboard { get; set; } = true;
     public bool PasteAsFile { get; set; }
+    public bool PeekEnabled { get; set; } = true;
     public bool ResortAfterRename { get; set; }
     public ShortcutMacro[] ShortcutMacros { get; set; } = [];
     /// <summary>"DocuFlow" in File Explorer's right-click menu.</summary>
@@ -159,6 +168,12 @@ public sealed class AppSettings
             ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultRecentFiles;
         JustDeletedShortcut = KeyCombo.TryParseWheelShortcut(JustDeletedShortcut, out modifiers, out key)
             ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultJustDeleted;
+        JustClosedShortcut = KeyCombo.TryParseWheelShortcut(JustClosedShortcut, out modifiers, out key)
+            ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultJustClosed;
+        TextWheelShortcut = KeyCombo.TryParseWheelShortcut(TextWheelShortcut, out modifiers, out key)
+            ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultTextWheel;
+        InputLockShortcut = KeyCombo.TryParseWheelShortcut(InputLockShortcut, out modifiers, out key)
+            ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultInputLock;
         ShortcutMacros = (ShortcutMacros ?? []).Select(macro => macro?.Normalize()).OfType<ShortcutMacro>()
             .DistinctBy(macro => macro.Id).ToArray();
         if (OutputLocation == OutputLocation.Folder && string.IsNullOrWhiteSpace(OutputFolder))

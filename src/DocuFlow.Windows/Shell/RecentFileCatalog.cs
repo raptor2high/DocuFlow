@@ -103,6 +103,35 @@ public static class RecentFileCatalog
                !IncompleteExtensions.Contains(file.Extension) && file.Exists;
     }
 
+    internal static IReadOnlyList<string> FindRecentDocuments(string caption, CancellationToken token)
+    {
+        if (!WindowsHistoryEnabled) return [];
+        var matches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        ReadFolder(Environment.GetFolderPath(Environment.SpecialFolder.Recent), "*.lnk", link =>
+        {
+            if ((link.Attributes & FileAttributes.ReparsePoint) != 0) return;
+            string name = Path.GetFileNameWithoutExtension(link.Name);
+            // Windows can suffix the shortcut name when two files share a name.
+            int suffix = name.LastIndexOf(" (", StringComparison.Ordinal);
+            if (suffix >= 0 && name.EndsWith(')') && int.TryParse(name.AsSpan(suffix + 2, name.Length - suffix - 3), out _))
+                name = name[..suffix];
+            if ((CaptionStartsWith(caption, name) || caption.StartsWith(name + ".", StringComparison.OrdinalIgnoreCase) ||
+                 CaptionStartsWith(caption, Path.GetFileNameWithoutExtension(name))) &&
+                ShortcutTarget(link.FullName) is { } path && MatchesDocument(caption, path))
+                matches.Add(path);
+        }, token);
+        return matches.ToArray();
+    }
+
+    internal static bool MatchesDocument(string caption, string path) =>
+        CaptionStartsWith(caption, Path.GetFileName(path)) || CaptionStartsWith(caption, Path.GetFileNameWithoutExtension(path));
+
+    private static bool CaptionStartsWith(string caption, string name) =>
+        name.Length != 0 && (caption.Equals(name, StringComparison.OrdinalIgnoreCase) ||
+            caption.StartsWith(name + " - ", StringComparison.OrdinalIgnoreCase) ||
+            caption.StartsWith(name + " – ", StringComparison.OrdinalIgnoreCase) ||
+            caption.StartsWith(name + " — ", StringComparison.OrdinalIgnoreCase));
+
     private static void ReadFolder(string? path, string pattern, Action<FileInfo> visit, CancellationToken token)
     {
         if (path is null || !IsLocalPath(path)) return;

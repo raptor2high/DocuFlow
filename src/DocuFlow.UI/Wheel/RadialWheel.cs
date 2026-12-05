@@ -374,18 +374,7 @@ public sealed class RadialWheel : Window
         if (!IsVisible) Show();
         ApplyRect();
 
-        if (animate && !ThemeManager.Current.AnimationsSuppressed)
-        {
-            var ease = new BackEase { Amplitude = 0.3, EasingMode = EasingMode.EaseOut };
-            var bloom = TimeSpan.FromMilliseconds(170);
-            _bloom.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.4, 1, bloom) { EasingFunction = ease });
-            _bloom.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.4, 1, bloom) { EasingFunction = ease });
-            _root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(110)));
-        }
-        else if (animate)
-        {
-            _root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(80)));
-        }
+        if (animate) WheelOpeningAnimation.Play(_root, _bloom);
     }
 
     /// <summary>Maps a physical screen point to a segment, <see cref="WheelGeometry.HitHub"/> or <see cref="WheelGeometry.HitOutside"/>.</summary>

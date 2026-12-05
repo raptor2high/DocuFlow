@@ -31,6 +31,9 @@ public static class KeyCombo
     public const string DefaultClipboardWheel = "Ctrl+Alt+V";
     public const string DefaultRecentFiles = "Ctrl+Alt+R";
     public const string DefaultJustDeleted = "Ctrl+Alt+Z";
+    public const string DefaultJustClosed = "Ctrl+Alt+J";
+    public const string DefaultTextWheel = "Ctrl+Alt+X";
+    public const string DefaultInputLock = "Ctrl+Alt+L";
 
     /// <summary>Copy and Paste must remain available to Explorer and to the wheel's selection readers.</summary>
     public static string? WheelShortcutConflict(uint modifiers, uint key) => (modifiers, key) switch

@@ -1,0 +1,56 @@
+<Window x:Class="DocuFlow.UI.TextWheel.TextWheelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DocuFlow Text wheel" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        AllowsTransparency="True" Background="Transparent" Topmost="True" SizeToContent="WidthAndHeight"
+        KeyboardNavigation.TabNavigation="Cycle" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="Wedge" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextWheel.Ink}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Path x:Name="WedgePath" Data="{TemplateBinding Tag}" Stretch="None" StrokeLineJoin="Round"
+                                  Fill="{DynamicResource TextWheel.Segment}" Stroke="{DynamicResource TextWheel.Segment}" StrokeThickness="8" />
+                            <ContentPresenter IsHitTestVisible="False" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="WedgePath" Property="Stroke" Value="{DynamicResource TextWheel.Focus}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="WedgePath" Property="Fill" Value="{DynamicResource TextWheel.Focus}" />
+                                <Setter TargetName="WedgePath" Property="Stroke" Value="{DynamicResource TextWheel.Focus}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextWheel.OnFocus}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="WedgePath" Property="Fill" Value="{DynamicResource TextWheel.Pressed}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Viewbox x:Name="Scale" StretchDirection="Both">
+        <Grid x:Name="Face">
+            <Ellipse x:Name="Rim" Fill="{DynamicResource TextWheel.Base}" Stroke="{DynamicResource TextWheel.Rim}"
+                     StrokeThickness="1.25" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Canvas x:Name="Wedges" />
+            <Grid x:Name="Center" Width="108" Height="108" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Ellipse Fill="{DynamicResource TextWheel.Hub}" Stroke="{DynamicResource TextWheel.Rim}" StrokeThickness="1" />
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="100" IsHitTestVisible="False">
+                    <TextBlock Text="TEXT" TextAlignment="Center" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextWheel.Ink}" Margin="0,0,0,5" />
+                    <TextBlock x:Name="CenterTitle" TextAlignment="Center" FontSize="15" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextWheel.Ink}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="CenterDetail" TextAlignment="Center" FontSize="10.5" TextWrapping="Wrap" LineHeight="13"
+                               LineStackingStrategy="BlockLineHeight" MaxHeight="39" Foreground="{DynamicResource TextWheel.Ink}"
+                               Margin="2,4" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Viewbox>
+</Window>

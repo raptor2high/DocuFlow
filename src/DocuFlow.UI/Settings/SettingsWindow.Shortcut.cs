@@ -34,6 +34,9 @@ public partial class SettingsWindow
         _clipboardWheelKeyButton.Content = _vm.ClipboardWheelShortcutText;
         _recentFilesKeyButton.Content = _vm.RecentFilesShortcutText;
         _justDeletedKeyButton.Content = _vm.JustDeletedShortcutText;
+        _justClosedKeyButton.Content = _vm.JustClosedShortcutText;
+        _textWheelKeyButton.Content = _vm.TextWheelShortcutText;
+        _inputLockKeyButton.Content = _vm.InputLockShortcutText;
         if (_shortcutPicker is { } picker) picker.Content = "Press keys or a mouse button…";
         AutomationProperties.SetItemStatus(WheelShortcutButton, (string)WheelShortcutButton.Content);
         AutomationProperties.SetItemStatus(_keysWheelButton, (string)_keysWheelButton.Content);
@@ -44,6 +47,9 @@ public partial class SettingsWindow
         AutomationProperties.SetItemStatus(_clipboardWheelKeyButton, (string)_clipboardWheelKeyButton.Content);
         AutomationProperties.SetItemStatus(_recentFilesKeyButton, (string)_recentFilesKeyButton.Content);
         AutomationProperties.SetItemStatus(_justDeletedKeyButton, (string)_justDeletedKeyButton.Content);
+        AutomationProperties.SetItemStatus(_justClosedKeyButton, (string)_justClosedKeyButton.Content);
+        AutomationProperties.SetItemStatus(_textWheelKeyButton, (string)_textWheelKeyButton.Content);
+        AutomationProperties.SetItemStatus(_inputLockKeyButton, (string)_inputLockKeyButton.Content);
         WheelShortcutReset.Visibility = _vm.WheelShortcutIsDefault || _shortcutPicker == WheelShortcutButton
             ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -57,6 +63,9 @@ public partial class SettingsWindow
         bool clipboardWheel = _shortcutPicker == _clipboardWheelKeyButton;
         bool recentFiles = _shortcutPicker == _recentFilesKeyButton;
         bool justDeleted = _shortcutPicker == _justDeletedKeyButton;
+        bool justClosed = _shortcutPicker == _justClosedKeyButton;
+        bool textWheel = _shortcutPicker == _textWheelKeyButton;
+        bool inputLock = _shortcutPicker == _inputLockKeyButton;
         _dockKeyProblem.Text = dock ? text ?? "" : "";
         _dockKeyProblem.Visibility = dock && text is not null ? Visibility.Visible : Visibility.Collapsed;
         _scenesKeyProblem.Text = scenes ? text ?? "" : "";
@@ -81,7 +90,19 @@ public partial class SettingsWindow
         _justDeletedKeyProblem.Visibility = justDeleted && text is not null ? Visibility.Visible : Visibility.Collapsed;
         if (justDeleted && text is not null && _justDeletedKeyProblem.IsVisible)
             UIElementAutomationPeer.CreatePeerForElement(_justDeletedKeyProblem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
-        if (dock || scenes || media || quickToggles || clipboardWheel || recentFiles || justDeleted) text = null;
+        _justClosedKeyProblem.Text = justClosed ? text ?? "" : "";
+        _justClosedKeyProblem.Visibility = justClosed && text is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (justClosed && text is not null && _justClosedKeyProblem.IsVisible)
+            UIElementAutomationPeer.CreatePeerForElement(_justClosedKeyProblem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        _textWheelKeyProblem.Text = textWheel ? text ?? "" : "";
+        _textWheelKeyProblem.Visibility = textWheel && text is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (textWheel && text is not null && _textWheelKeyProblem.IsVisible)
+            UIElementAutomationPeer.CreatePeerForElement(_textWheelKeyProblem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        _inputLockKeyProblem.Text = inputLock ? text ?? "" : "";
+        _inputLockKeyProblem.Visibility = inputLock && text is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (inputLock && text is not null && _inputLockKeyProblem.IsVisible)
+            UIElementAutomationPeer.CreatePeerForElement(_inputLockKeyProblem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        if (dock || scenes || media || quickToggles || clipboardWheel || recentFiles || justDeleted || justClosed || textWheel || inputLock) text = null;
         WheelShortcutProblem.Text = text ?? "";
         WheelShortcutProblem.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
         _keysWheelProblem.Text = WheelShortcutProblem.Text;
@@ -104,7 +125,10 @@ public partial class SettingsWindow
                 nameof(SettingsViewModel.QuickTogglesShortcutText) or nameof(SettingsViewModel.QuickTogglesShortcutReady) or
                 nameof(SettingsViewModel.ClipboardWheelShortcutText) or nameof(SettingsViewModel.ClipboardWheelShortcutReady) or
                 nameof(SettingsViewModel.RecentFilesShortcutText) or nameof(SettingsViewModel.RecentFilesShortcutReady) or
-                nameof(SettingsViewModel.JustDeletedShortcutText) or nameof(SettingsViewModel.JustDeletedShortcutReady))
+                nameof(SettingsViewModel.JustDeletedShortcutText) or nameof(SettingsViewModel.JustDeletedShortcutReady) or
+                nameof(SettingsViewModel.JustClosedShortcutText) or nameof(SettingsViewModel.JustClosedShortcutReady) or
+                nameof(SettingsViewModel.TextWheelShortcutText) or nameof(SettingsViewModel.TextWheelShortcutReady) or
+                nameof(SettingsViewModel.InputLockShortcutText) or nameof(SettingsViewModel.InputLockShortcutReady))
         {
             ShowShortcutProblem(null);
             ShowKeysResetStatus(null);
@@ -171,6 +195,9 @@ public partial class SettingsWindow
             else if (_shortcutPicker == _clipboardWheelKeyButton) UseClipboardWheelShortcut(KeyCombo.DefaultClipboardWheel);
             else if (_shortcutPicker == _recentFilesKeyButton) UseRecentFilesShortcut(KeyCombo.DefaultRecentFiles);
             else if (_shortcutPicker == _justDeletedKeyButton) UseJustDeletedShortcut(KeyCombo.DefaultJustDeleted);
+            else if (_shortcutPicker == _justClosedKeyButton) UseJustClosedShortcut(KeyCombo.DefaultJustClosed);
+            else if (_shortcutPicker == _textWheelKeyButton) UseTextWheelShortcut(KeyCombo.DefaultTextWheel);
+            else if (_shortcutPicker == _inputLockKeyButton) UseInputLockShortcut(KeyCombo.DefaultInputLock);
             else UseWheelShortcut(KeyCombo.DefaultWheel);
             return;
         }
@@ -196,6 +223,9 @@ public partial class SettingsWindow
         if (_shortcutPicker == _clipboardWheelKeyButton) { UseClipboardWheelShortcut(combo); return; }
         if (_shortcutPicker == _recentFilesKeyButton) { UseRecentFilesShortcut(combo); return; }
         if (_shortcutPicker == _justDeletedKeyButton) { UseJustDeletedShortcut(combo); return; }
+        if (_shortcutPicker == _justClosedKeyButton) { UseJustClosedShortcut(combo); return; }
+        if (_shortcutPicker == _textWheelKeyButton) { UseTextWheelShortcut(combo); return; }
+        if (_shortcutPicker == _inputLockKeyButton) { UseInputLockShortcut(combo); return; }
         CheckWheelShortcut(combo, ref problem);
         if (problem is not null) { ShowShortcutProblem(problem); return; }
         UseWheelShortcut(combo);
@@ -235,6 +265,15 @@ public partial class SettingsWindow
 
     private void UseJustDeletedShortcut(string combo) =>
         UseLauncherShortcut(combo, _vm.TrySetJustDeletedShortcut, _vm.JustDeletedShortcutReady, _vm.JustDeletedShortcutText, "Just deleted");
+
+    private void UseJustClosedShortcut(string combo) =>
+        UseLauncherShortcut(combo, _vm.TrySetJustClosedShortcut, _vm.JustClosedShortcutReady, _vm.JustClosedShortcutText, "Just closed");
+
+    private void UseTextWheelShortcut(string combo) =>
+        UseLauncherShortcut(combo, _vm.TrySetTextWheelShortcut, _vm.TextWheelShortcutReady, _vm.TextWheelShortcutText, "Text wheel");
+
+    private void UseInputLockShortcut(string combo) =>
+        UseLauncherShortcut(combo, _vm.TrySetInputLockShortcut, _vm.InputLockShortcutReady, _vm.InputLockShortcutText, "Input lock");
 
     private void UseLauncherShortcut(string combo, Func<string, bool> trySet, bool ready, string current, string launcher)
     {

@@ -426,6 +426,7 @@
                 <StackPanel x:Name="EditorPage" Style="{StaticResource Page}" />
                 <StackPanel x:Name="Wheels" Style="{StaticResource Page}" />
                 <StackPanel x:Name="Scenes" Style="{StaticResource Page}" />
+                <StackPanel x:Name="Peek" Style="{StaticResource Page}" />
 
                 <!-- Appearance -->
                 <StackPanel x:Name="Appearance" Style="{StaticResource Page}">

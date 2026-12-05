@@ -319,3 +319,47 @@ This log starts with the Settings redesign during MVP development. Add future en
 - Added the optional **Ctrl + Alt + Z** shortcut in **Keys**. It starts off, can be changed or retried, and releases when DocuFlow pauses. **Reset all keys** restores the default and keeps the switch setting.
 - Verified on Windows that files and folders return to their original locations, two deleted versions with the same name can be restored separately, and a name conflict leaves both items intact. Also checked refresh, empty state, shortcut conflicts, and pause and resume.
 - Built the desktop version and an unsigned x64 MSIX. The Windows restore checks ran on the desktop version.
+
+## 050 — Just closed
+
+- Added **Open Just closed** in **Settings → Wheels**. It remembers up to eight closures and lets you reopen a local File Explorer folder or tab, a matched saved document, or an app. If Windows cannot identify a saved document from Recent Items, the wheel can list the app instead.
+- **Just closed history** starts off. Turn it on from Wheels or from the wheel itself. The list stays in memory and clears when you turn history off, pause, quit, or select **Clear history**.
+- Added the optional **Ctrl + Alt + J** shortcut in **Keys**. It starts off, can be changed or retried, and is released when DocuFlow pauses. **Reset all keys** restores the default and keeps the switch setting.
+- Verified with a test app, a saved Notepad document, and File Explorer on Windows. Checked tab closure, missing folders, shortcut conflicts, pause and resume, and older settings. The desktop build and unsigned x64 MSIX both built successfully. The interactive tests ran on the desktop build.
+
+## 051 — Text wheel
+
+- Added a circular Text wheel with eight clickable wedges. Use the mouse, arrow keys, or Tab to choose an action. The centre describes the highlighted action.
+- Added **Copy clean**, **UPPERCASE**, **lowercase**, **Title Case**, **Search**, **QR code**, **Save as note**, and **Remind me**. Search opens the default browser with a Bing query. QR codes are generated on this PC and can be copied or saved as a PNG. Notes save as UTF-8 text files.
+- The optional **Ctrl + Alt + X** shortcut starts off and can be enabled or changed in **Settings → Keys**. It reads selections from apps that expose them to Windows Accessibility without touching the clipboard. If there’s no readable selection, paste or type text. This input is also available through **Settings → Wheels → Open Text wheel**.
+- **Manage reminders** in Wheels lets you view, snooze, or remove reminders. DocuFlow encrypts the reminder text on this PC and shows due reminders while it runs, or the next time it opens.
+- Verified the eight wedge hit targets in Windows, light and dark rendering, Chrome and desktop text selection, password protection, the manual input path, keyboard activation, notes, QR preview, and reminder storage and delivery. The desktop build and unsigned x64 MSIX built successfully.
+
+## 052 — Smoother Text wheel opening
+
+- Text wheel now opens with the same centred expansion and fade as the Shift-drag file wheel. It uses the file wheel’s short fade when Windows animation effects are off.
+- Checked both opening animations on Windows with motion enabled and with reduced motion.
+
+## 053 — Peek file previews
+
+- Select a file, folder, or supported Windows item on the desktop or in File Explorer and press **Space** to open Peek. Press **Space** again or **Esc** to close it. Peek is on by default and can be turned off in **Settings → Peek** or **Settings → Keys**.
+- Peek displays text, images, PDF pages and supported media. Shortcuts, folders and other files can show an icon and details. Browse multiple selected items with the arrow controls.
+- The preview offers **Open**, **Show in folder**, and **Note**. Text files also offer **Copy text**. Media plays on request.
+- Verified on Windows that Space opens the selected file in File Explorer and on the desktop, and the next Space closes it. Also checked held-key repeats, text and image previews, PDF page navigation, Windows icons, and missing-file feedback.
+
+## 054 — One desktop build
+
+- Kept the release with Peek as the main app. Launch it from `src/DocuFlow.App/bin/Release/net10.0-windows10.0.19041.0/DocuFlow.exe`. Windows’ right-click menu now uses this same copy.
+- Removed 41 older app copies, old test packages, preview images, and temporary build files. The project is about 16.7 GiB smaller. The source, tests, and tools for making Store packages are still available.
+
+## 055 — Peek opens from the file
+
+- Peek now grows and fades in from the selected file or folder on the desktop or in File Explorer. It takes about a quarter second and settles in the centre of the same screen.
+- Peek uses a short fade when Windows animation effects are off. It also fades in when Windows can’t provide the item’s position.
+
+## 056 — Input lock
+
+- Added Input lock under **Settings → Keys**. It starts off. Turn it on and press **Ctrl + Alt + L** to lock or unlock, or choose a different key combination or a mouse side button.
+- Turn off **Lock the mouse too** to keep using the mouse. While locked, a small banner shows how to unlock. In keyboard-only mode the banner also has an **Unlock** button.
+- **Try it now** unlocks automatically after 15 seconds. You can also hold **Esc** for three seconds and release it. Switching to the Windows security screen releases the lock so you can choose **Cancel** and return.
+- Checked on Windows that the shortcut locks and unlocks, both input modes work, shortcut conflicts leave input usable, and the trial restores input automatically.

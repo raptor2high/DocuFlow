@@ -141,7 +141,8 @@ public partial class App
         if (UsesShortcut(_dockHotkey, modifiers, key) || UsesShortcut(_scenesHotkey, modifiers, key) ||
             UsesShortcut(_mediaHotkey, modifiers, key) || UsesShortcut(_quickTogglesHotkey, modifiers, key) ||
             UsesShortcut(_clipboardWheelHotkey, modifiers, key) || UsesShortcut(_recentFilesHotkey, modifiers, key) ||
-            UsesShortcut(_justDeletedHotkey, modifiers, key)) return false;
+            UsesShortcut(_justDeletedHotkey, modifiers, key) || UsesShortcut(_justClosedHotkey, modifiers, key) ||
+            UsesShortcut(_textWheelHotkey, modifiers, key) || UsesShortcut(_inputLockHotkey, modifiers, key)) return false;
         if (_hotkey is { Registered: true } current && current.Modifiers == modifiers && current.Key == key) return true;
 
         var replacement = Shortcuts.Claim(_messages, modifiers, key, OnHotkey,
@@ -176,7 +177,9 @@ public partial class App
                                            (QuickTogglesHaveShortcut && normalized == _settings.QuickTogglesShortcut) ||
                                            (ClipboardHasShortcut && normalized == _settings.ClipboardWheelShortcut) ||
                                            (RecentFilesHaveShortcut && normalized == _settings.RecentFilesShortcut) ||
-                                           (JustDeletedHasShortcut && normalized == _settings.JustDeletedShortcut))) return false;
+                                           (JustDeletedHasShortcut && normalized == _settings.JustDeletedShortcut) ||
+                                           (JustClosedHasShortcut && normalized == _settings.JustClosedShortcut) ||
+                                           (TextWheelHasShortcut && normalized == _settings.TextWheelShortcut))) return false;
         if (ShortcutMacro.IsAvailable && _settings.ShortcutMacros.Any(macro => macro.Shortcut == normalized)) return false;
         if (_settings.KeyboardShortcut && !TryApplyHotkey(true, normalized)) return false;
         _settings.WheelShortcut = normalized;
@@ -187,6 +190,8 @@ public partial class App
         RetryClipboardWheelShortcut();
         RetryRecentFilesShortcut();
         RetryJustDeletedShortcut();
+        RetryJustClosedShortcut();
+        RetryTextWheelShortcut();
         ScheduleSave();
         return true;
     }
@@ -198,7 +203,7 @@ public partial class App
     {
         if (_settingsWindow?.CaptureMacroKey(_settings.WheelShortcut) == true) return;
         if (_settingsWindow?.HandleRegisteredShortcut(_settings.WheelShortcut) == true) return;
-        if (!_settings.KeyboardShortcut || Paused || _readingSelection) return;
+        if (!_settings.KeyboardShortcut || Paused || _readingSelection || _textDialogOpen) return;
         if (_dockWindow is not null) { CloseDock(); return; }
         if (_scenesPicker is not null) { CloseScenesPicker(); return; }
         if (_mediaWheel is not null) { CloseMediaWheel(); return; }
@@ -206,6 +211,9 @@ public partial class App
         if (_clipboardWheel is not null) { CloseClipboardWheel(); return; }
         if (_recentFilesWheel is not null) { CloseRecentFiles(); return; }
         if (_justDeletedWheel is not null) { CloseJustDeleted(); return; }
+        if (_justClosedWheel is not null) { CloseJustClosed(); return; }
+        if (_textWheel is not null) { CloseTextWheel(); return; }
+        if (_openingTextWheel) CloseTextWheel();
         if (_interaction?.CycleIfOpenFromKeyboard() == true) return; // pressed again: next mode
         var pointer = ScreenInfo.CursorPosition;
         var sourceWindow = VsCodeSelection.ForegroundWindow;

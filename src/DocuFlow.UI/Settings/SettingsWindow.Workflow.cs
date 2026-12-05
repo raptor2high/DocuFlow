@@ -9,13 +9,6 @@ namespace DocuFlow.UI.Settings;
 
 public partial class SettingsWindow
 {
-    private sealed record WheelPreview(string Name, string Glyph, string Shortcut, string Description);
-
-    private static readonly WheelPreview[] WheelPreviews =
-    [
-        new("Text wheel", "\uE8D2", "", "Insert reusable text from your snippets."),
-    ];
-
     private void InitializeWorkflowPreviews()
     {
         BuildKeysPage();
@@ -23,13 +16,37 @@ public partial class SettingsWindow
         BuildWheelsPreview();
         BuildEditorPreview();
         BuildScenesPage();
+        AddWorkflowHeader(Peek, "Peek", "Preview selected items in File Explorer or on the desktop.");
+        AddPeekSettings(Peek, keyCard: false);
+    }
+
+    private void AddPeekSettings(Panel page, bool keyCard)
+    {
+        var toggle = KeyToggle("Peek shortcut", planned: false);
+        toggle.SetBinding(CheckBox.IsCheckedProperty, new Binding(nameof(SettingsViewModel.PeekEnabled)) { Mode = BindingMode.TwoWay });
+        const string description = "Preview text files, images, PDFs and media, or see details for other items.";
+        if (keyCard)
+        {
+            var labels = AddKeyCard("\uE7B3", "Peek", description, KeyControls(WorkflowButton("Space", planned: true), toggle));
+            var status = KeyStatus("");
+            status.SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.PeekShortcutStatus)));
+            labels.Children.Add(status);
+        }
+        else
+        {
+            AddWorkflowRow(page, "\uE7B3", "Enable Peek", description, toggle);
+            var status = WorkflowText("", "RowHint");
+            status.Margin = new Thickness(4, 4, 0, 0);
+            status.SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.PeekShortcutStatus)));
+            page.Children.Add(status);
+        }
     }
 
     private void OnExploreProTools(object sender, RoutedEventArgs e) => ShowPage("Upgrade");
 
     private void BuildWheelsPreview()
     {
-        AddWorkflowHeader(Wheels, "Wheels", "Open a wheel or preview upcoming tools.");
+        AddWorkflowHeader(Wheels, "Wheels", "Open and manage DocuFlow’s wheels.");
         var open = WorkflowButton("Open Media wheel");
         open.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenMediaWheel)));
         open.Click += (_, _) => _vm.OpenMediaWheel();
@@ -63,12 +80,20 @@ public partial class SettingsWindow
         deleted.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenJustDeleted)));
         deleted.Click += (_, _) => _vm.OpenJustDeleted();
         AddWorkflowRow(Wheels, "\uE74D", "Just deleted", "Restore one of the eight most recent files or folders in the Recycle Bin to its original location.", deleted);
-        foreach (var wheel in WheelPreviews)
-        {
-            AddWorkflowRow(Wheels, wheel.Glyph, wheel.Name, wheel.Description,
-                KeyControls(WorkflowButton(wheel.Shortcut.Length == 0 ? "Unassigned" : wheel.Shortcut, planned: true),
-                    KeyToggle($"{wheel.Name} shortcut")));
-        }
+        var closed = WorkflowButton("Open Just closed");
+        closed.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenJustClosed)));
+        closed.Click += (_, _) => _vm.OpenJustClosed();
+        AddWorkflowRow(Wheels, "\uE7A7", "Just closed", "Reopen up to eight recently closed folders, saved documents, and app windows.", closed);
+        var closedHistory = KeyToggle("Keep Just closed history", planned: false);
+        closedHistory.SetBinding(CheckBox.IsCheckedProperty, new Binding(nameof(SettingsViewModel.JustClosedHistoryEnabled)) { Mode = BindingMode.TwoWay });
+        AddWorkflowRow(Wheels, "\uE81C", "Just closed history", "Keeps closures in memory. Turning it off, pausing, or quitting DocuFlow clears the list.", closedHistory);
+        var text = WorkflowButton("Open Text wheel");
+        text.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenTextWheel)));
+        text.Click += (_, _) => _vm.OpenTextWheel();
+        AddWorkflowRow(Wheels, "\uE8D2", "Text wheel", "Paste or type text to open the wheel. Set up a selection shortcut in Keys.", text);
+        var reminders = WorkflowButton("Manage reminders");
+        reminders.Click += (_, _) => _vm.OpenTextReminders();
+        AddWorkflowRow(Wheels, "\uEA8F", "Text reminders", "View, snooze, or remove reminders created with Text wheel.", reminders);
     }
 
     private void AddPlaylistPreview()

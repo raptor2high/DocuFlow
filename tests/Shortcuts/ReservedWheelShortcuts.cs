@@ -70,6 +70,21 @@ try
     Check(deleted.JustDeletedShortcutEnabled && deleted.JustDeletedShortcut == "Ctrl+Alt+F19", "Just deleted remembers its shortcut and switch");
     store.Save(new AppSettings { JustDeletedShortcut = "Ctrl+C" });
     Check(store.Load().JustDeletedShortcut == KeyCombo.DefaultJustDeleted, "Just deleted cannot claim Copy");
+    Check(!migrated.JustClosedShortcutEnabled && !migrated.JustClosedHistoryEnabled &&
+        migrated.JustClosedShortcut == KeyCombo.DefaultJustClosed, "Older profiles leave Just closed history and shortcut off");
+    store.Save(new AppSettings { JustClosedHistoryEnabled = true, JustClosedShortcut = "alt + ctrl + F18" });
+    var closed = store.Load();
+    Check(closed.JustClosedHistoryEnabled && !closed.JustClosedShortcutEnabled && closed.JustClosedShortcut == "Ctrl+Alt+F18",
+        "Just closed history is independent of shortcut registration");
+    store.Save(new AppSettings { JustClosedShortcut = "Ctrl+V" });
+    Check(store.Load().JustClosedShortcut == KeyCombo.DefaultJustClosed, "Just closed cannot claim Paste");
+    Check(!migrated.TextWheelShortcutEnabled && migrated.TextWheelShortcut == KeyCombo.DefaultTextWheel,
+        "Older profiles leave the Text wheel shortcut off");
+    store.Save(new AppSettings { TextWheelShortcutEnabled = true, TextWheelShortcut = "alt + ctrl + F17" });
+    var textWheel = store.Load();
+    Check(textWheel.TextWheelShortcutEnabled && textWheel.TextWheelShortcut == "Ctrl+Alt+F17", "Text wheel remembers its custom shortcut");
+    store.Save(new AppSettings { TextWheelShortcut = "Ctrl+C" });
+    Check(store.Load().TextWheelShortcut == KeyCombo.DefaultTextWheel, "Text wheel cannot claim Copy");
 
     Console.WriteLine("Wheel shortcut reservations and settings migration passed.");
 }

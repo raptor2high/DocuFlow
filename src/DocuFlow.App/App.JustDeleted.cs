@@ -31,7 +31,9 @@ public partial class App
              (MediaHasShortcut && normalized == _settings.MediaWheelShortcut) ||
              (QuickTogglesHaveShortcut && normalized == _settings.QuickTogglesShortcut) ||
              (ClipboardHasShortcut && normalized == _settings.ClipboardWheelShortcut) ||
-             (RecentFilesHaveShortcut && normalized == _settings.RecentFilesShortcut))) return false;
+             (RecentFilesHaveShortcut && normalized == _settings.RecentFilesShortcut) ||
+             (JustClosedHasShortcut && normalized == _settings.JustClosedShortcut) ||
+             (TextWheelHasShortcut && normalized == _settings.TextWheelShortcut))) return false;
         if (ShortcutMacro.IsAvailable && _settings.ShortcutMacros.Any(macro => macro.Enabled && macro.Shortcut == normalized)) return false;
         if (!TryApplyJustDeletedShortcut(normalized)) return false;
         _settings.JustDeletedShortcut = normalized;
@@ -41,6 +43,8 @@ public partial class App
         RetryQuickTogglesShortcut();
         RetryClipboardWheelShortcut();
         RetryRecentFilesShortcut();
+        RetryJustClosedShortcut();
+        RetryTextWheelShortcut();
         ScheduleSave();
         return true;
     }
@@ -65,6 +69,8 @@ public partial class App
         CloseQuickToggles();
         CloseClipboardWheel();
         CloseRecentFiles();
+        CloseJustClosed();
+        CloseTextWheel();
         _interaction?.CloseWheelOnPause();
         var wheel = new JustDeletedWheel(ReadJustDeletedAsync, RestoreDeletedAsync, OpenRecycleBin);
         _justDeletedWheel = wheel;

@@ -26,6 +26,12 @@ public partial class SettingsWindow
     private TextBlock _recentFilesKeyProblem = null!;
     private Button _justDeletedKeyButton = null!;
     private TextBlock _justDeletedKeyProblem = null!;
+    private Button _justClosedKeyButton = null!;
+    private TextBlock _justClosedKeyProblem = null!;
+    private Button _textWheelKeyButton = null!;
+    private TextBlock _textWheelKeyProblem = null!;
+    private Button _inputLockKeyButton = null!;
+    private TextBlock _inputLockKeyProblem = null!;
 
     private void BuildKeysPage()
     {
@@ -91,18 +97,21 @@ public partial class SettingsWindow
         (_justDeletedKeyButton, _justDeletedKeyProblem) = AddLauncherKeyCard("\uE74D", "Just deleted", "Restore recently deleted items from the Recycle Bin.",
             nameof(SettingsViewModel.JustDeletedShortcutEnabled), nameof(SettingsViewModel.JustDeletedShortcutStatus),
             nameof(SettingsViewModel.CanRetryJustDeletedShortcut), _vm.RetryJustDeletedShortcut, () => _vm.JustDeletedShortcutReady, "Wheels");
-        AddPlannedKey("\uE7A7", "Just closed", "Reopen a folder, document, or app you closed.");
-        AddPlannedKey("\uE8D2", "Text wheel", "Select text to copy it as plain text, change its case, or search for it.");
+        (_justClosedKeyButton, _justClosedKeyProblem) = AddLauncherKeyCard("\uE7A7", "Just closed", "Reopen recently closed folders, saved documents, and apps.",
+            nameof(SettingsViewModel.JustClosedShortcutEnabled), nameof(SettingsViewModel.JustClosedShortcutStatus),
+            nameof(SettingsViewModel.CanRetryJustClosedShortcut), _vm.RetryJustClosedShortcut, () => _vm.JustClosedShortcutReady, "Wheels");
+        (_textWheelKeyButton, _textWheelKeyProblem) = AddLauncherKeyCard("\uE8D2", "Text wheel", "Work with selected text. Copy it as plain text, change its case, search, make a QR code, save a note, or set a reminder.",
+            nameof(SettingsViewModel.TextWheelShortcutEnabled), nameof(SettingsViewModel.TextWheelShortcutStatus),
+            nameof(SettingsViewModel.CanRetryTextWheelShortcut), _vm.RetryTextWheelShortcut, () => _vm.TextWheelShortcutReady, "Wheels");
 
         AddKeysSection("IN FILE EXPLORER");
-        AddPlannedKey("\uE7B3", "Peek", "Preview the selected file with Space in File Explorer or on the desktop.",
-            note: "Planned. Space stays available for its usual actions.");
+        AddPeekSettings(Keys, keyCard: true);
         var tip = WorkflowText("To use a mouse side button, select the shortcut you want to change, then press the button.", "RowHint");
         tip.Margin = new Thickness(2, 12, 0, 0);
         Keys.Children.Add(tip);
 
         AddKeysSection("MOUSE AND KEYBOARD");
-        AddPlannedKey("\uE72E", "Input lock", "Lock the keyboard and mouse while cleaning or watching a video. Use the same shortcut to unlock.");
+        AddInputLockSettings();
         var focusToggle = KeyToggle("Focus follows the mouse");
         var focus = AddKeyCard("\uE962", "Focus follows the mouse",
             "Activate the window under the pointer without clicking. This Windows setting applies while DocuFlow is running.", focusToggle);
@@ -114,6 +123,45 @@ public partial class SettingsWindow
         addApp.HorizontalAlignment = HorizontalAlignment.Left;
         addApp.Margin = new Thickness(0, 10, 0, 0);
         Keys.Children.Add(addApp);
+    }
+
+    private void AddInputLockSettings()
+    {
+        (_inputLockKeyButton, _inputLockKeyProblem) = AddLauncherKeyCard("\uE72E", "Input lock",
+            "Lock the keyboard and mouse while cleaning or watching a video. Use the same shortcut to unlock.",
+            nameof(SettingsViewModel.InputLockShortcutEnabled), nameof(SettingsViewModel.InputLockShortcutStatus),
+            nameof(SettingsViewModel.CanRetryInputLockShortcut), _vm.RetryInputLockShortcut, () => _vm.InputLockShortcutReady,
+            showManage: false);
+
+        var mouseToggle = KeyToggle("Lock the mouse too", planned: false);
+        mouseToggle.SetBinding(CheckBox.IsCheckedProperty,
+            new Binding(nameof(SettingsViewModel.InputLockMouse)) { Mode = BindingMode.TwoWay });
+        mouseToggle.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanChangeInputLockMouse)));
+        var labels = new StackPanel();
+        labels.Children.Add(WorkflowText("Lock the mouse too", "Orbit.Text.BodyStrong"));
+        labels.Children.Add(WorkflowText("Turn this off to keep using the mouse, for example to pause a video.", "RowHint"));
+        var row = new DockPanel();
+        DockPanel.SetDock(mouseToggle, Dock.Right);
+        mouseToggle.Margin = new Thickness(10, 0, 0, 0);
+        row.Children.Add(mouseToggle);
+        row.Children.Add(labels);
+
+        var content = new StackPanel();
+        content.Children.Add(row);
+        var trial = WorkflowButton("Try it now");
+        trial.HorizontalAlignment = HorizontalAlignment.Left;
+        trial.Margin = new Thickness(0, 9, 0, 4);
+        trial.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanTryInputLock)));
+        trial.Click += (_, _) => _vm.TryInputLock();
+        content.Children.Add(trial);
+        content.Children.Add(WorkflowText("The test unlocks after 15 seconds. To recover, hold Esc for 3 seconds and release it, or press Ctrl + Alt + Delete and choose Cancel.", "RowHint"));
+        var card = WorkflowCard(content);
+        card.Margin = new Thickness(36, 0, 0, 6);
+        card.SetBinding(VisibilityProperty, new Binding(nameof(SettingsViewModel.InputLockShortcutEnabled))
+        {
+            Converter = (IValueConverter)FindResource("BoolToVis"),
+        });
+        Keys.Children.Add(card);
     }
 
     private void OnResetAllKeys(object sender, RoutedEventArgs e)
@@ -135,6 +183,12 @@ public partial class SettingsWindow
             pending.Add(("Recent files", KeyCombo.DefaultRecentFiles, () => _vm.TrySetRecentFilesShortcut(KeyCombo.DefaultRecentFiles), () => _vm.RecentFilesShortcutReady, () => _vm.RecentFilesShortcutText));
         if (!_vm.JustDeletedShortcutIsDefault || _vm.CanRetryJustDeletedShortcut)
             pending.Add(("Just deleted", KeyCombo.DefaultJustDeleted, () => _vm.TrySetJustDeletedShortcut(KeyCombo.DefaultJustDeleted), () => _vm.JustDeletedShortcutReady, () => _vm.JustDeletedShortcutText));
+        if (!_vm.JustClosedShortcutIsDefault || _vm.CanRetryJustClosedShortcut)
+            pending.Add(("Just closed", KeyCombo.DefaultJustClosed, () => _vm.TrySetJustClosedShortcut(KeyCombo.DefaultJustClosed), () => _vm.JustClosedShortcutReady, () => _vm.JustClosedShortcutText));
+        if (!_vm.TextWheelShortcutIsDefault || _vm.CanRetryTextWheelShortcut)
+            pending.Add(("Text wheel", KeyCombo.DefaultTextWheel, () => _vm.TrySetTextWheelShortcut(KeyCombo.DefaultTextWheel), () => _vm.TextWheelShortcutReady, () => _vm.TextWheelShortcutText));
+        if (!_vm.InputLockShortcutIsDefault || _vm.CanRetryInputLockShortcut)
+            pending.Add(("Input lock", KeyCombo.DefaultInputLock, () => _vm.TrySetInputLockShortcut(KeyCombo.DefaultInputLock), () => _vm.InputLockShortcutReady, () => _vm.InputLockShortcutText));
         if (pending.Count == 0)
         {
             ShowKeysResetStatus($"The wheel already uses {KeyCombo.Display(KeyCombo.DefaultWheel)}. The other shortcuts also use their defaults.");
@@ -168,7 +222,7 @@ public partial class SettingsWindow
     }
 
     private (Button Button, TextBlock Problem) AddLauncherKeyCard(string glyph, string name, string description, string enabledProperty,
-        string statusProperty, string retryProperty, Action retryShortcut, Func<bool> shortcutReady, string? managePage = null)
+        string statusProperty, string retryProperty, Action retryShortcut, Func<bool> shortcutReady, string? managePage = null, bool showManage = true)
     {
         var key = EditableKeyButton($"Change the {name} shortcut");
         var toggle = KeyToggle($"{name} shortcut", planned: false);
@@ -183,13 +237,17 @@ public partial class SettingsWindow
         AutomationProperties.SetLiveSetting(problem, AutomationLiveSetting.Polite);
         labels.Children.Add(problem);
         var actions = new WrapPanel();
-        var manage = WorkflowButton($"Manage {name}");
-        manage.Style = (Style)FindResource("Orbit.Button.Link");
-        manage.Click += (_, _) => ShowPage(managePage ?? name);
-        actions.Children.Add(manage);
+        var actionStyle = (Style)FindResource("Orbit.Button.Link");
+        if (showManage)
+        {
+            var manage = WorkflowButton($"Manage {name}");
+            manage.Style = actionStyle;
+            manage.Click += (_, _) => ShowPage(managePage ?? name);
+            actions.Children.Add(manage);
+        }
         var retry = WorkflowButton($"Retry {name} shortcut");
-        retry.Style = manage.Style;
-        retry.Margin = new Thickness(8, 0, 0, 0);
+        retry.Style = actionStyle;
+        if (showManage) retry.Margin = new Thickness(8, 0, 0, 0);
         retry.Click += (_, _) => { ShowShortcutProblem(null); retryShortcut(); if (shortcutReady()) key.Focus(); };
         retry.SetBinding(VisibilityProperty, new Binding(retryProperty)
         {
@@ -267,14 +325,6 @@ public partial class SettingsWindow
         var status = WorkflowText(text, "RowHint");
         status.FontWeight = FontWeights.SemiBold;
         return status;
-    }
-
-    private void AddPlannedKey(string glyph, string title, string description, string? proposedKey = null, string? note = null)
-    {
-        var button = KeyButton(proposedKey ?? "Off");
-        if (proposedKey is not null) button.ToolTip = "Suggested shortcut. Available to other apps.";
-        var labels = AddKeyCard(glyph, title, description, KeyControls(button, KeyToggle($"{title} shortcut")));
-        labels.Children.Add(KeyStatus(note ?? "Planned. The shortcut is off."));
     }
 
     private StackPanel AddKeyCard(string glyph, string title, string description, FrameworkElement controls, bool primary = false)
