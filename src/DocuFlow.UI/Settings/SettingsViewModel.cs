@@ -61,8 +61,23 @@ public interface ISettingsHost
     bool TrySetJustDeletedShortcut(string combo) => false;
     void RetryJustDeletedShortcut() { }
     void OpenJustDeleted() { }
+    bool JustClosedShortcutAvailable => false;
+    bool TrySetJustClosedShortcut(string combo) => false;
+    void RetryJustClosedShortcut() { }
+    void OpenJustClosed() { }
+    bool TextWheelShortcutAvailable => false;
+    bool TrySetTextWheelShortcut(string combo) => false;
+    void RetryTextWheelShortcut() { }
+    void OpenTextWheel() { }
+    bool InputLockShortcutAvailable => false;
+    bool InputLockActive => false;
+    bool TrySetInputLockShortcut(string combo) => false;
+    void RetryInputLockShortcut() { }
+    void TryInputLock() { }
+    void OpenTextReminders() { }
     string? ContextMenuProblem => null;
     string? PasteAsFileProblem => null;
+    string? PeekShortcutProblem => null;
     string? ResortAfterRenameProblem => null;
     IReadOnlyList<MacroStepOption> MacroOptions => [];
     string? MacroStatus(ShortcutMacro macro) => null;
@@ -599,6 +614,166 @@ public sealed class SettingsViewModel : ObservableObject
         Raise(nameof(JustDeletedShortcutReady));
         Raise(nameof(CanRetryJustDeletedShortcut));
         Raise(nameof(JustDeletedShortcutStatus));
+        RefreshJustClosedShortcut();
+    }
+
+    public bool CanOpenJustClosed => !_host.Paused;
+    internal void OpenJustClosed() => _host.OpenJustClosed();
+
+    public bool JustClosedHistoryEnabled
+    {
+        get => S.JustClosedHistoryEnabled;
+        set => Set(s => s.JustClosedHistoryEnabled = value, nameof(JustClosedHistoryEnabled));
+    }
+
+    public void RefreshJustClosedHistory() => Raise(nameof(JustClosedHistoryEnabled));
+
+    public bool JustClosedShortcutEnabled
+    {
+        get => S.JustClosedShortcutEnabled;
+        set
+        {
+            Set(s => s.JustClosedShortcutEnabled = value, nameof(JustClosedShortcutEnabled));
+            RefreshDockShortcut();
+            RefreshScenesShortcut();
+            RefreshMediaWheelShortcut();
+        }
+    }
+
+    public string JustClosedShortcutText => KeyCombo.Display(S.JustClosedShortcut);
+    internal bool JustClosedShortcutIsDefault => S.JustClosedShortcut == KeyCombo.DefaultJustClosed;
+    public bool JustClosedShortcutReady => JustClosedShortcutEnabled && CanOpenJustClosed && _host.JustClosedShortcutAvailable;
+    public bool CanRetryJustClosedShortcut => JustClosedShortcutEnabled && CanOpenJustClosed && !JustClosedShortcutReady;
+    public string JustClosedShortcutStatus => !CanOpenJustClosed ? "Paused. Resume DocuFlow to open Just closed."
+        : !JustClosedShortcutEnabled ? "Shortcut off. You can still open Just closed from Wheels."
+        : CanRetryJustClosedShortcut ? "This shortcut is in use or unavailable. Retry or choose another."
+        : $"Press {JustClosedShortcutText} to open Just closed.";
+
+    internal bool TrySetJustClosedShortcut(string combo)
+    {
+        if (!_host.TrySetJustClosedShortcut(combo)) return false;
+        Raise(nameof(JustClosedShortcutText));
+        RefreshDockShortcut();
+        RefreshScenesShortcut();
+        RefreshMediaWheelShortcut();
+        return true;
+    }
+
+    internal void RetryJustClosedShortcut()
+    {
+        _host.RetryJustClosedShortcut();
+        RefreshJustClosedShortcut();
+    }
+
+    private void RefreshJustClosedShortcut()
+    {
+        Raise(nameof(CanOpenJustClosed));
+        Raise(nameof(JustClosedShortcutReady));
+        Raise(nameof(CanRetryJustClosedShortcut));
+        Raise(nameof(JustClosedShortcutStatus));
+        RefreshTextWheelShortcut();
+    }
+
+    public bool CanOpenTextWheel => !_host.Paused;
+    internal void OpenTextWheel() => _host.OpenTextWheel();
+    internal void OpenTextReminders() => _host.OpenTextReminders();
+
+    public bool TextWheelShortcutEnabled
+    {
+        get => S.TextWheelShortcutEnabled;
+        set
+        {
+            Set(s => s.TextWheelShortcutEnabled = value, nameof(TextWheelShortcutEnabled));
+            RefreshDockShortcut();
+            RefreshScenesShortcut();
+            RefreshMediaWheelShortcut();
+        }
+    }
+
+    public string TextWheelShortcutText => KeyCombo.Display(S.TextWheelShortcut);
+    internal bool TextWheelShortcutIsDefault => S.TextWheelShortcut == KeyCombo.DefaultTextWheel;
+    public bool TextWheelShortcutReady => TextWheelShortcutEnabled && CanOpenTextWheel && _host.TextWheelShortcutAvailable;
+    public bool CanRetryTextWheelShortcut => TextWheelShortcutEnabled && CanOpenTextWheel && !TextWheelShortcutReady;
+    public string TextWheelShortcutStatus => !CanOpenTextWheel ? "Paused. Resume DocuFlow to open Text wheel."
+        : !TextWheelShortcutEnabled ? "Shortcut off. You can still open Text wheel from Wheels."
+        : CanRetryTextWheelShortcut ? "This shortcut is in use or unavailable. Retry or choose another."
+        : $"Select some text and press {TextWheelShortcutText}.";
+
+    internal bool TrySetTextWheelShortcut(string combo)
+    {
+        if (!_host.TrySetTextWheelShortcut(combo)) return false;
+        Raise(nameof(TextWheelShortcutText));
+        RefreshDockShortcut();
+        RefreshScenesShortcut();
+        RefreshMediaWheelShortcut();
+        return true;
+    }
+
+    internal void RetryTextWheelShortcut()
+    {
+        _host.RetryTextWheelShortcut();
+        RefreshTextWheelShortcut();
+    }
+
+    private void RefreshTextWheelShortcut()
+    {
+        Raise(nameof(CanOpenTextWheel));
+        Raise(nameof(TextWheelShortcutReady));
+        Raise(nameof(CanRetryTextWheelShortcut));
+        Raise(nameof(TextWheelShortcutStatus));
+    }
+
+    public bool InputLockShortcutEnabled
+    {
+        get => S.InputLockShortcutEnabled;
+        set
+        {
+            Set(s => s.InputLockShortcutEnabled = value, nameof(InputLockShortcutEnabled));
+            RefreshInputLockShortcut();
+        }
+    }
+
+    public bool InputLockMouse
+    {
+        get => S.InputLockMouse;
+        set => Set(s => s.InputLockMouse = value, nameof(InputLockMouse));
+    }
+
+    public string InputLockShortcutText => KeyCombo.Display(S.InputLockShortcut);
+    internal bool InputLockShortcutIsDefault => S.InputLockShortcut == KeyCombo.DefaultInputLock;
+    public bool InputLockShortcutReady => InputLockShortcutEnabled && !_host.Paused && _host.InputLockShortcutAvailable;
+    public bool CanRetryInputLockShortcut => InputLockShortcutEnabled && !_host.Paused && !InputLockShortcutReady;
+    public bool CanTryInputLock => InputLockShortcutReady && !_host.InputLockActive;
+    public bool CanChangeInputLockMouse => !_host.InputLockActive;
+    public string InputLockShortcutStatus => _host.InputLockActive ? "Locked."
+        : !InputLockShortcutEnabled ? "Off. The shortcut is free for other apps."
+        : _host.Paused ? "Resume DocuFlow to use Input lock."
+        : CanRetryInputLockShortcut ? "This shortcut is in use or unavailable. Retry or choose another."
+        : $"Ready. Press {InputLockShortcutText} to lock.";
+
+    internal bool TrySetInputLockShortcut(string combo)
+    {
+        if (!_host.TrySetInputLockShortcut(combo)) return false;
+        Raise(nameof(InputLockShortcutText));
+        RefreshInputLockShortcut();
+        return true;
+    }
+
+    internal void RetryInputLockShortcut()
+    {
+        _host.RetryInputLockShortcut();
+        RefreshInputLockShortcut();
+    }
+
+    internal void TryInputLock() => _host.TryInputLock();
+
+    public void RefreshInputLockShortcut()
+    {
+        Raise(nameof(InputLockShortcutReady));
+        Raise(nameof(CanRetryInputLockShortcut));
+        Raise(nameof(CanTryInputLock));
+        Raise(nameof(CanChangeInputLockMouse));
+        Raise(nameof(InputLockShortcutStatus));
     }
     public bool UseFileUnderPointer { get => S.UseFileUnderPointer; set => Set(s => s.UseFileUnderPointer = value, nameof(UseFileUnderPointer)); }
     public string UseFileUnderPointerHint => KeyboardShortcutReady
@@ -608,6 +783,14 @@ public sealed class SettingsViewModel : ObservableObject
     public bool PasteAsFile { get => S.PasteAsFile; set => Set(s => s.PasteAsFile = value, nameof(PasteAsFile), nameof(PasteAsFileProblem), nameof(HasPasteAsFileProblem)); }
     public string? PasteAsFileProblem => _host.PasteAsFileProblem;
     public bool HasPasteAsFileProblem => !string.IsNullOrEmpty(PasteAsFileProblem);
+    public bool PeekEnabled { get => S.PeekEnabled; set => Set(s => s.PeekEnabled = value, nameof(PeekEnabled)); }
+    public string PeekShortcutStatus => !PeekEnabled ? "Peek is off."
+        : _host.Paused ? "Resume DocuFlow to use Peek." : _host.PeekShortcutProblem ?? "Select an item and press Space. Press Space again to close.";
+    public void RefreshPeekShortcut()
+    {
+        Raise(nameof(PeekEnabled));
+        Raise(nameof(PeekShortcutStatus));
+    }
     public bool ResortAfterRename
     {
         get => S.ResortAfterRename;

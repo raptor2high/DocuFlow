@@ -17,6 +17,7 @@
     <ProjectReference Include="../DocuFlow.Tools/DocuFlow.Tools.csproj" />
     <ProjectReference Include="../DocuFlow.Windows/DocuFlow.Windows.csproj" />
     <ProjectReference Include="../DocuFlow.UI/DocuFlow.UI.csproj" />
+    <PackageReference Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="DocuFlow.SupportUrl" Value="$(DocuFlowSupportUrl)" Condition="'$(DocuFlowSupportUrl)' != ''" />

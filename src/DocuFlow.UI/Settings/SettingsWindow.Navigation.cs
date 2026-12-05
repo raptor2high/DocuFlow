@@ -34,7 +34,7 @@ public partial class SettingsWindow
         new("Pro",
         [
             new("Dock", "Dock", "\uECA5", "launch app folder shortcut"),
-            new("Wheels", "Wheels", "\uE9E9", "custom radial menus media spotify quick toggles clipboard recent files just deleted recycle bin text wheel"),
+            new("Wheels", "Wheels", "\uE9E9", "custom radial menus media spotify quick toggles clipboard recent files just deleted recycle bin just closed reopen history text wheel"),
             new("Scenes", "Scenes", "\uE7FC", "workspace presets"),
             new("Snippets", "Text snippets", "\uE8D2", "clipboard text"),
             new("Peek", "Peek", "\uE890", "preview file"),
@@ -53,7 +53,6 @@ public partial class SettingsWindow
     private static readonly Dictionary<string, PlannedFeature> PlannedFeatures = new(StringComparer.Ordinal)
     {
         ["Snippets"] = new("Keep reusable text within easy reach.", "Snippet library", "Add snippet"),
-        ["Peek"] = new("Preview files without opening their associated apps.", "Quick preview", "Configure"),
         ["ScreenCorners"] = new("Assign a command to a corner of the screen.", "Corner actions", "Assign action"),
         ["Upgrade"] = new("Manage access to DocuFlow Pro.", "DocuFlow Pro", "View plans"),
         ["Support"] = new("Help support the development of DocuFlow.", "Contribute to DocuFlow", "Contribute"),

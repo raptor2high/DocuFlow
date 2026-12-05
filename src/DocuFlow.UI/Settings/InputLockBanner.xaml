@@ -1,0 +1,23 @@
+<Window x:Class="DocuFlow.UI.Settings.InputLockBanner"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DocuFlow Input lock" Width="396" SizeToContent="Height"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" ShowActivated="False" Topmost="True" UseLayoutRounding="True">
+    <Border Background="{DynamicResource Orbit.Surface}" BorderBrush="{DynamicResource Orbit.StrokeStrong}"
+            BorderThickness="1" CornerRadius="12" Padding="14,12">
+        <DockPanel>
+            <Border DockPanel.Dock="Left" Background="{DynamicResource Orbit.AccentSubtle}" Width="36" Height="36"
+                    CornerRadius="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                <TextBlock Text="&#xE72E;" Style="{StaticResource Orbit.Glyph}" FontSize="17"
+                           Foreground="{DynamicResource Orbit.Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <Button x:Name="Unlock" DockPanel.Dock="Right" Content="Unlock" Click="OnUnlock"
+                    Style="{StaticResource Orbit.Button.Subtle}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="Heading" Style="{StaticResource Orbit.Text.BodyStrong}"/>
+                <TextBlock x:Name="Hint" Style="{StaticResource Orbit.Text.Caption}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</Window>

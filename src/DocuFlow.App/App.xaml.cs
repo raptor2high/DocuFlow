@@ -205,8 +205,14 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         RetryClipboardWheelShortcut();
         RetryRecentFilesShortcut();
         RetryJustDeletedShortcut();
+        ApplyClosedHistory();
+        RetryJustClosedShortcut();
+        RetryTextWheelShortcut();
+        RetryInputLockShortcut();
+        LoadTextReminders();
         RegisterSavedMacros();
         ApplyPasteAsFileShortcut();
+        ApplyPeekShortcut();
         ApplyRenameResort();
         ApplyContextMenu();
         _instance.ListenForActivation(() => Dispatcher.BeginInvoke(() => OpenSettings()));
@@ -271,12 +277,15 @@ public partial class App : Application, ISettingsHost, ITrayCommands
             if (value) CloseDock();
             if (value)
             {
+                EndInputLock();
                 CloseScenesPicker();
                 CloseMediaWheel();
                 CloseQuickToggles();
                 CloseClipboardWheel();
                 CloseRecentFiles();
                 CloseJustDeleted();
+                CloseJustClosed();
+                CloseTextWheel();
                 _sceneRun?.Cancel();
             }
             RetryWheelShortcut();
@@ -288,6 +297,11 @@ public partial class App : Application, ISettingsHost, ITrayCommands
             RetryClipboardWheelShortcut();
             RetryRecentFilesShortcut();
             RetryJustDeletedShortcut();
+            ApplyClosedHistory();
+            RetryJustClosedShortcut();
+            RetryTextWheelShortcut();
+            RetryInputLockShortcut();
+            ApplyPeekShortcut();
             _settingsVm?.RefreshKeyboardShortcut();
             _settingsVm?.RefreshDockShortcut();
             _settingsVm?.RefreshScenesShortcut();
@@ -344,6 +358,8 @@ public partial class App : Application, ISettingsHost, ITrayCommands
 
     protected override void OnExit(ExitEventArgs e)
     {
+        EndInputLock();
+        _inputLockHotkey?.Dispose();
         _saveDebounce?.Stop();
         _updates?.Stop();
         if (_store is not null && _instance?.IsFirst == true) SaveNow();
@@ -363,10 +379,18 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         CloseRecentFiles();
         ReleaseJustDeletedShortcut();
         CloseJustDeleted();
+        ReleaseJustClosedShortcut();
+        CloseJustClosed();
+        ReleaseTextWheelShortcut();
+        CloseTextWheel();
+        _textReminderTimer?.Stop();
+        StopClosedHistory();
         _clipboardHistory?.Dispose();
         _sceneRun?.Cancel();
         ReleaseMacros();
         _pasteAsFileShortcut?.Dispose();
+        _peekShortcut?.Dispose();
+        ClosePeek();
         _renameResort?.Dispose();
         _contextMenu?.Dispose();
         _interaction?.Dispose();
@@ -406,6 +430,21 @@ public partial class App : Application, ISettingsHost, ITrayCommands
             before.ClipboardWheelShortcutEnabled != _settings.ClipboardWheelShortcutEnabled;
         bool recentChanged = before.RecentFilesShortcutEnabled != _settings.RecentFilesShortcutEnabled;
         bool deletedChanged = before.JustDeletedShortcutEnabled != _settings.JustDeletedShortcutEnabled;
+        bool closedChanged = before.JustClosedShortcutEnabled != _settings.JustClosedShortcutEnabled;
+        bool textChanged = before.TextWheelShortcutEnabled != _settings.TextWheelShortcutEnabled;
+        bool inputLockChanged = before.InputLockShortcutEnabled != _settings.InputLockShortcutEnabled;
+        if (inputLockChanged && !_settings.InputLockShortcutEnabled) EndInputLock();
+        if (textChanged)
+        {
+            if (!_settings.TextWheelShortcutEnabled) CloseTextWheel();
+            RetryTextWheelShortcut();
+        }
+        if (before.JustClosedHistoryEnabled != _settings.JustClosedHistoryEnabled)
+        {
+            if (!_settings.JustClosedHistoryEnabled) CloseJustClosed();
+            ApplyClosedHistory();
+        }
+        if (closedChanged) RetryJustClosedShortcut();
         if (deletedChanged) RetryJustDeletedShortcut();
         if (recentChanged) RetryRecentFilesShortcut();
         if (before.ClipboardHistoryEnabled != _settings.ClipboardHistoryEnabled) ApplyClipboardHistory();
@@ -417,18 +456,23 @@ public partial class App : Application, ISettingsHost, ITrayCommands
             RetryScenesShortcut();
             RetryDockShortcut();
         }
-        else if (shortcutChanged || dockChanged || mediaShortcutChanged || quickTogglesChanged || clipboardChanged || recentChanged || deletedChanged)
+        else if (shortcutChanged || dockChanged || mediaShortcutChanged || quickTogglesChanged || clipboardChanged || recentChanged || deletedChanged || closedChanged || textChanged)
         {
             RetryDockShortcut();
             RetryScenesShortcut();
         }
-        if (!mediaShortcutChanged && (shortcutChanged || dockChanged || scenesChanged || quickTogglesChanged || clipboardChanged || recentChanged || deletedChanged)) RetryMediaWheelShortcut();
-        if (!quickTogglesChanged && (shortcutChanged || dockChanged || scenesChanged || mediaShortcutChanged || clipboardChanged || recentChanged || deletedChanged)) RetryQuickTogglesShortcut();
-        if (!clipboardChanged && (shortcutChanged || dockChanged || scenesChanged || mediaShortcutChanged || quickTogglesChanged || recentChanged || deletedChanged)) RetryClipboardWheelShortcut();
-        if (!recentChanged && (shortcutChanged || dockChanged || scenesChanged || mediaShortcutChanged || quickTogglesChanged || clipboardChanged || deletedChanged)) RetryRecentFilesShortcut();
-        if (!deletedChanged && (shortcutChanged || dockChanged || scenesChanged || mediaShortcutChanged || quickTogglesChanged || clipboardChanged || recentChanged)) RetryJustDeletedShortcut();
+        if (!mediaShortcutChanged && (shortcutChanged || dockChanged || scenesChanged || quickTogglesChanged || clipboardChanged || recentChanged || deletedChanged || closedChanged || textChanged)) RetryMediaWheelShortcut();
+        if (!quickTogglesChanged && (shortcutChanged || dockChanged || scenesChanged || mediaShortcutChanged || clipboardChanged || recentChanged || deletedChanged || closedChanged || textChanged)) RetryQuickTogglesShortcut();
+        if (!clipboardChanged && (shortcutChanged || dockChanged || scenesChanged || mediaShortcutChanged || quickTogglesChanged || recentChanged || deletedChanged || closedChanged || textChanged)) RetryClipboardWheelShortcut();
+        if (!recentChanged && (shortcutChanged || dockChanged || scenesChanged || mediaShortcutChanged || quickTogglesChanged || clipboardChanged || deletedChanged || closedChanged || textChanged)) RetryRecentFilesShortcut();
+        if (!deletedChanged && (shortcutChanged || dockChanged || scenesChanged || mediaShortcutChanged || quickTogglesChanged || clipboardChanged || recentChanged || closedChanged || textChanged)) RetryJustDeletedShortcut();
+        if (!closedChanged && (shortcutChanged || dockChanged || scenesChanged || mediaShortcutChanged || quickTogglesChanged || clipboardChanged || recentChanged || deletedChanged || textChanged)) RetryJustClosedShortcut();
+        if (!textChanged && (shortcutChanged || dockChanged || scenesChanged || mediaShortcutChanged || quickTogglesChanged || clipboardChanged || recentChanged || deletedChanged || closedChanged)) RetryTextWheelShortcut();
+        if (inputLockChanged || shortcutChanged || dockChanged || scenesChanged || mediaShortcutChanged || quickTogglesChanged ||
+            clipboardChanged || recentChanged || deletedChanged || closedChanged || textChanged) RetryInputLockShortcut();
         if (before.PasteAsFile != _settings.PasteAsFile)
             ApplyPasteAsFileShortcut();
+        if (before.PeekEnabled != _settings.PeekEnabled) ApplyPeekShortcut();
         if (before.ResortAfterRename != _settings.ResortAfterRename) ApplyRenameResort();
         if (before.ContextMenu != _settings.ContextMenu)
         {
@@ -523,6 +567,8 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         ReleaseClipboardWheelShortcut();
         ReleaseRecentFilesShortcut();
         ReleaseJustDeletedShortcut();
+        ReleaseJustClosedShortcut();
+        ReleaseTextWheelShortcut();
         bool keptShortcut = !TryApplyHotkey(defaults.KeyboardShortcut, defaults.WheelShortcut) && KeyboardShortcutAvailable;
         if (keptShortcut)
             defaults.WheelShortcut = _settings.WheelShortcut;
@@ -534,11 +580,15 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         CloseQuickToggles();
         CloseRecentFiles();
         CloseJustDeleted();
+        CloseJustClosed();
+        CloseTextWheel();
+        StopClosedHistory();
         _recentOutputs.Clear();
         ApplyClipboardHistory();
         _sceneRun?.Cancel();
         RetryScenesShortcut();
         ApplyPasteAsFileShortcut();
+        ApplyPeekShortcut();
         ApplyRenameResort();
         ApplyContextMenu();
         ApplyAppearance();
@@ -616,7 +666,8 @@ public partial class App : Application, ISettingsHost, ITrayCommands
     /// </summary>
     private bool IsInUse()
     {
-        if (_interaction?.IsActive == true || (_jobs?.ActiveJobs ?? 0) > 0 || _runningMacros.Count > 0 || SceneIsRunning || _restoreDeletedInProgress) return true;
+        if (_interaction?.IsActive == true || (_jobs?.ActiveJobs ?? 0) > 0 || _runningMacros.Count > 0 || SceneIsRunning ||
+            _restoreDeletedInProgress || _openingClosedTarget || _textDialogOpen || _textWheel is not null) return true;
         foreach (Window w in Windows)
             if (w.IsVisible && w is not ToastWindow && w is not RadialWheel) return true;
         return false;

@@ -7,7 +7,7 @@ namespace DocuFlow.UI.Common;
 
 internal static class PointerPopup
 {
-    public static void Show(Window window, Win32.POINT anchor)
+    public static void Show(Window window, Win32.POINT anchor, Action? beforeReveal = null)
     {
         var monitor = ScreenInfo.MonitorAt(anchor);
         var work = monitor.WorkArea;
@@ -24,6 +24,7 @@ internal static class PointerPopup
         int x = Math.Clamp(anchor.X - width / 2, work.Left, Math.Max(work.Left, work.Right - width));
         int y = Math.Clamp(anchor.Y - height / 2, work.Top, Math.Max(work.Top, work.Bottom - height));
         Win32.SetWindowPos(handle, Win32.HWND_TOPMOST, x, y, 0, 0, Win32.SWP_NOSIZE);
+        beforeReveal?.Invoke();
         window.Opacity = 1;
         window.Activate();
         Win32.SetForegroundWindow(handle);
