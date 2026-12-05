@@ -81,7 +81,7 @@ public partial class App
         catch (TimeoutException) { /* One stalled Windows accessibility provider must not stall the wheel. */ }
         finally { if (_textWheelRequest == request) _openingTextWheel = false; }
 
-        if (_textWheelRequest != request || Paused || VsCodeSelection.ForegroundWindow != window ||
+        if (_textWheelRequest != request || !AutomaticInputAllowed() || VsCodeSelection.ForegroundWindow != window ||
             selection.Status == TextSelectionStatus.FocusChanged) return;
         if (selection.Status == TextSelectionStatus.Found && selection.Text is { } text)
         {

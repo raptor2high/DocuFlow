@@ -130,7 +130,7 @@ public partial class App
     /// <summary>Claims a replacement before releasing the active wheel shortcut.</summary>
     private bool TryApplyHotkey(bool enabled, string combo)
     {
-        if (!enabled || Paused)
+        if (!enabled || InputsSuspended)
         {
             _hotkey?.Dispose();
             _hotkey = null;
@@ -146,7 +146,7 @@ public partial class App
         if (_hotkey is { Registered: true } current && current.Modifiers == modifiers && current.Key == key) return true;
 
         var replacement = Shortcuts.Claim(_messages, modifiers, key, OnHotkey,
-            () => _settings.KeyboardShortcut && !Paused && !_readingSelection);
+            () => _settings.KeyboardShortcut && AutomaticInputAllowed() && !_readingSelection);
         if (!replacement.Registered)
         {
             replacement.Dispose();
@@ -201,6 +201,7 @@ public partial class App
 
     private async void OnHotkey()
     {
+        if (!AutomaticInputAllowed()) return;
         if (_settingsWindow?.CaptureMacroKey(_settings.WheelShortcut) == true) return;
         if (_settingsWindow?.HandleRegisteredShortcut(_settings.WheelShortcut) == true) return;
         if (!_settings.KeyboardShortcut || Paused || _readingSelection || _textDialogOpen) return;
@@ -218,7 +219,7 @@ public partial class App
         var pointer = ScreenInfo.CursorPosition;
         var sourceWindow = VsCodeSelection.ForegroundWindow;
         var shortcut = _hotkey;
-        bool IsCurrent() => !Paused && _settings.KeyboardShortcut && ReferenceEquals(_hotkey, shortcut) &&
+        bool IsCurrent() => AutomaticInputAllowed() && _settings.KeyboardShortcut && ReferenceEquals(_hotkey, shortcut) &&
             VsCodeSelection.ForegroundWindow == sourceWindow;
 
         IReadOnlyList<string> files = ExplorerSelection.FromForegroundWindow();
@@ -323,7 +324,7 @@ public partial class App
         }
         if (_renameResort is not null || _messages is null) return;
 
-        var watcher = new ExplorerSelection.RenameResort(_messages, () => !Paused);
+        var watcher = new ExplorerSelection.RenameResort(_messages, AutomaticInputAllowed);
         if (watcher.Start()) _renameResort = watcher;
         else
         {
@@ -344,7 +345,7 @@ public partial class App
 
     private void OpenExplorerSelection(IReadOnlyList<string> paths)
     {
-        if (!_settings.ContextMenu) return;
+        if (!_settings.ContextMenu || _sleeping || ForegroundMatchesSleepRules()) return;
         if (Paused)
         {
             _toasts.ShowMessage(ToastKind.Info, "DocuFlow is paused",

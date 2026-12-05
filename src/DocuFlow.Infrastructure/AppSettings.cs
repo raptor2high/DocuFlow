@@ -45,7 +45,7 @@ public sealed class AppSettings
     public string MediaWheelShortcut { get; set; } = KeyCombo.DefaultMediaWheel;
     public bool QuickTogglesShortcutEnabled { get; set; }
     public string QuickTogglesShortcut { get; set; } = KeyCombo.DefaultQuickToggles;
-    public bool ClipboardHistoryEnabled { get; set; }
+    public bool ClipboardHistoryEnabled { get; set; } = true;
     public bool ClipboardWheelShortcutEnabled { get; set; }
     public string ClipboardWheelShortcut { get; set; } = KeyCombo.DefaultClipboardWheel;
     public bool RecentFilesShortcutEnabled { get; set; }
@@ -60,6 +60,7 @@ public sealed class AppSettings
     public bool InputLockShortcutEnabled { get; set; }
     public bool InputLockMouse { get; set; } = true;
     public string InputLockShortcut { get; set; } = KeyCombo.DefaultInputLock;
+    public AppSleepRule[] SleepApps { get; set; } = [];
     /// <summary>Letting go of a drag in the wheel's centre keeps the wheel open, to choose with clicks instead of holding.</summary>
     public bool KeepOpenOnCentre { get; set; }
     /// <summary>Ctrl+Alt+Space with nothing selected opens the wheel for what's on the clipboard: copied files or an image.</summary>
@@ -129,6 +130,7 @@ public sealed class AppSettings
         copy.LastUsed = new Dictionary<string, string>(LastUsed, StringComparer.Ordinal);
         copy.CustomActions = CustomActions.Select(a => a.Clone()).ToArray();
         copy.ShortcutMacros = ShortcutMacros.Select(macro => macro with { StepIds = [.. macro.StepIds] }).ToArray();
+        copy.SleepApps = [.. SleepApps];
         return copy;
     }
 
@@ -174,6 +176,8 @@ public sealed class AppSettings
             ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultTextWheel;
         InputLockShortcut = KeyCombo.TryParseWheelShortcut(InputLockShortcut, out modifiers, out key)
             ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultInputLock;
+        SleepApps = (SleepApps ?? []).Select(rule => rule?.Normalize()).OfType<AppSleepRule>()
+            .DistinctBy(rule => rule.Identity, StringComparer.OrdinalIgnoreCase).ToArray();
         ShortcutMacros = (ShortcutMacros ?? []).Select(macro => macro?.Normalize()).OfType<ShortcutMacro>()
             .DistinctBy(macro => macro.Id).ToArray();
         if (OutputLocation == OutputLocation.Folder && string.IsNullOrWhiteSpace(OutputFolder))

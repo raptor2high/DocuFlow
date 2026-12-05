@@ -739,6 +739,21 @@ public sealed class SettingsViewModel : ObservableObject
         set => Set(s => s.InputLockMouse = value, nameof(InputLockMouse));
     }
 
+    internal IReadOnlyList<AppSleepRule> SleepApps => S.SleepApps;
+    internal bool IsSleepAppListed(AppSleepRule app) => SleepApps.Any(existing =>
+        existing.Identity.Equals(app.Identity, StringComparison.OrdinalIgnoreCase) ||
+        existing.Executable.Equals(app.Executable, StringComparison.OrdinalIgnoreCase));
+
+    internal bool AddSleepApp(AppSleepRule app)
+    {
+        if (IsSleepAppListed(app)) return false;
+        Set(s => s.SleepApps = [.. s.SleepApps, app], nameof(SleepApps));
+        return true;
+    }
+
+    internal void RemoveSleepApp(AppSleepRule app) =>
+        Set(s => s.SleepApps = s.SleepApps.Where(existing => existing != app).ToArray(), nameof(SleepApps));
+
     public string InputLockShortcutText => KeyCombo.Display(S.InputLockShortcut);
     internal bool InputLockShortcutIsDefault => S.InputLockShortcut == KeyCombo.DefaultInputLock;
     public bool InputLockShortcutReady => InputLockShortcutEnabled && !_host.Paused && _host.InputLockShortcutAvailable;

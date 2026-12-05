@@ -170,6 +170,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         _systemTheme.Changed += () => Dispatcher.BeginInvoke(ApplyAppearance);
 
         _detector = new DragSessionDetector();
+        _detector.InputAllowed = AutomaticInputAllowed;
         _detector.Start();
         DocuFlow.UI.Onboarding.InternalDrag.Starting = () => _detector?.ArmInternal();
         ApplyInteractionSettings();
@@ -196,6 +197,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
             _updates.Start();
         }
 
+        ApplyAppSleepRules(refreshInputs: false);
         TryApplyHotkey(_settings.KeyboardShortcut, _settings.WheelShortcut);
         RetryDockShortcut();
         RetryScenesShortcut();
@@ -222,12 +224,12 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         bool background = explorerCommand || args.Contains("--background") || updated || AppPackage.LaunchedAtSignIn;
         if (updated)
             _toasts.ShowMessage(ToastKind.Success, "DocuFlow updated", $"You're now on version {UpdateManager.Current}. Your settings were kept.", ScreenInfo.CursorPosition);
-        else if (!_settings.OnboardingCompleted && !background) ShowOnboarding();
-        else if (!background)
+        else if (!_sleeping && !_settings.OnboardingCompleted && !background) ShowOnboarding();
+        else if (!_sleeping && !background)
             _toasts.ShowMessage(ToastKind.Info, "DocuFlow is running",
                 $"Drag files and tap {TriggerKeyName}. Find DocuFlow in the notification area.", ScreenInfo.CursorPosition);
 
-        if (!explorerCommand) ShowWhatsNewSoon();
+        if (!explorerCommand && !_sleeping) ShowWhatsNewSoon();
         Log.Info("Ready");
     }
 
@@ -247,7 +249,8 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         Shell = _shell,
     };
 
-    private string TrayTooltip => Paused ? "DocuFlow (paused)" : $"DocuFlow · drag files and tap {TriggerKeyName}";
+    private string TrayTooltip => Paused ? "DocuFlow (paused)"
+        : _sleeping ? "DocuFlow (sleeping in this app)" : $"DocuFlow · drag files and tap {TriggerKeyName}";
 
     private void ApplyAppearance()
     {
@@ -268,47 +271,18 @@ public partial class App : Application, ISettingsHost, ITrayCommands
 
     public bool Paused
     {
-        get => _detector is { Enabled: false };
+        get => _manualPause;
         set
         {
             if (_detector is null || Paused == value) return;
-            _detector.Enabled = !value;
-            if (value) _interaction?.CloseWheelOnPause();
-            if (value) CloseDock();
-            if (value)
-            {
-                EndInputLock();
-                CloseScenesPicker();
-                CloseMediaWheel();
-                CloseQuickToggles();
-                CloseClipboardWheel();
-                CloseRecentFiles();
-                CloseJustDeleted();
-                CloseJustClosed();
-                CloseTextWheel();
-                _sceneRun?.Cancel();
-            }
-            RetryWheelShortcut();
-            RetryDockShortcut();
-            RetryScenesShortcut();
-            RetryMediaWheelShortcut();
-            RetryQuickTogglesShortcut();
+            _manualPause = value;
+            if (value) _sceneRun?.Cancel();
             ApplyClipboardHistory();
-            RetryClipboardWheelShortcut();
-            RetryRecentFilesShortcut();
-            RetryJustDeletedShortcut();
             ApplyClosedHistory();
-            RetryJustClosedShortcut();
-            RetryTextWheelShortcut();
-            RetryInputLockShortcut();
-            ApplyPeekShortcut();
-            _settingsVm?.RefreshKeyboardShortcut();
-            _settingsVm?.RefreshDockShortcut();
-            _settingsVm?.RefreshScenesShortcut();
-            _settingsVm?.RefreshMediaWheelShortcut();
+            RefreshInputAvailability();
             _tray?.SetTooltip(TrayTooltip);
             Log.Info(value ? "Paused" : "Resumed");
-            if (!value && _settings.KeyboardShortcut && !KeyboardShortcutAvailable)
+            if (!InputsSuspended && _settings.KeyboardShortcut && !KeyboardShortcutAvailable)
                 _toasts?.ShowAction(ToastKind.Info, "Wheel shortcut unavailable",
                     $"Windows couldn't reclaim {ShortcutName}. You can retry or choose different keys in Shortcuts.",
                     "Open Shortcuts", () => OpenSettings("Shortcuts"), ScreenInfo.CursorPosition);
@@ -358,6 +332,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _foregroundApps?.Dispose();
         EndInputLock();
         _inputLockHotkey?.Dispose();
         _saveDebounce?.Stop();
@@ -373,6 +348,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         CloseMediaWheel();
         ReleaseQuickTogglesShortcut();
         CloseQuickToggles();
+        _stayAwake.Dispose();
         ReleaseClipboardWheelShortcut();
         CloseClipboardWheel();
         ReleaseRecentFilesShortcut();
@@ -412,6 +388,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         var before = _settings.Clone();
         change(_settings);
         _settings.Normalize();
+        if (!before.SleepApps.SequenceEqual(_settings.SleepApps)) ApplyAppSleepRules();
 
         if (before.Theme != _settings.Theme || before.GlassLook != _settings.GlassLook ||
             before.UseWindowsAccent != _settings.UseWindowsAccent)
@@ -558,6 +535,9 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         if (!TrySetSteadyClicks(false)) return;
         var defaults = new AppSettings { OnboardingCompleted = _settings.OnboardingCompleted };
         if (!ShortcutMacro.IsAvailable) defaults.ShortcutMacros = _settings.ShortcutMacros;
+        EndInputLock();
+        _inputLockHotkey?.Dispose();
+        _inputLockHotkey = null;
         ReleaseMacros();
         ReleaseDockShortcut();
         _scenesHotkey?.Dispose();
@@ -573,6 +553,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         if (keptShortcut)
             defaults.WheelShortcut = _settings.WheelShortcut;
         _settings = defaults;
+        ApplyAppSleepRules();
         CloseDock();
         RetryDockShortcut();
         CloseScenesPicker();

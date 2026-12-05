@@ -71,12 +71,15 @@ public partial class App
 
     private void OnClipboardWheelShortcut()
     {
+        if (!AutomaticInputAllowed()) return;
         if (_settingsWindow?.HandleRegisteredShortcut(_settings.ClipboardWheelShortcut) == true) return;
         if (!ClipboardWheelShortcutAvailable || !ClipboardHasShortcut || _readingSelection || _interaction?.IsActive == true) return;
-        OpenClipboardWheel();
+        OpenClipboardWheel(ClipboardPasteTarget.Capture());
     }
 
-    public void OpenClipboardWheel()
+    public void OpenClipboardWheel() => OpenClipboardWheel(null);
+
+    private void OpenClipboardWheel(ClipboardPasteTarget? target)
     {
         if (_clipboardWheel is not null) { CloseClipboardWheel(); return; }
         if (Paused || _messages is not { } messages) return;
@@ -92,7 +95,8 @@ public partial class App
         _clipboardHistory ??= new ClipboardWheelHistory(messages, () => _copyingSelection);
         RetryClipboardWheelShortcut();
         _settingsVm?.RefreshClipboardWheelShortcut();
-        var wheel = new ClipboardWheelWindow(_clipboardHistory, () => _settings.ClipboardHistoryEnabled,
+        var wheel = new ClipboardWheelWindow(_clipboardHistory, _settings.WheelSize, target, AutomaticInputAllowed,
+            () => _settings.ClipboardHistoryEnabled,
             () =>
             {
                 Update(settings => settings.ClipboardHistoryEnabled = true);

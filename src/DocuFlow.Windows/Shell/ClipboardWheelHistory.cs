@@ -104,9 +104,9 @@ public sealed class ClipboardWheelHistory(MessageWindow window, Func<bool> skipC
         Changed?.Invoke();
     }
 
-    public async Task<ClipboardRestore> UseAsync(ClipboardHistoryEntry item, CancellationToken token)
+    public async Task<(ClipboardRestore Result, uint Sequence)> UseAsync(ClipboardHistoryEntry item, CancellationToken token)
     {
-        if (_restoring || _listening is not { } listening || !_items.Contains(item) || skipCapture()) return ClipboardRestore.Cancelled;
+        if (_restoring || _listening is not { } listening || !_items.Contains(item) || skipCapture()) return (ClipboardRestore.Cancelled, 0);
         uint expected = ClipboardHistoryFormats.Sequence;
         IntPtr owner = window.Handle;
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(token, listening.Token);
@@ -124,13 +124,15 @@ public sealed class ClipboardWheelHistory(MessageWindow window, Func<bool> skipC
                 _pending = 0;
             }
             if (result == ClipboardRestore.MissingFiles && _items.Remove(item)) Changed?.Invoke();
-            return result == ClipboardRestore.Restored && !stillCurrent ? ClipboardRestore.Changed : result;
+            if (result == ClipboardRestore.Restored)
+                return stillCurrent ? (result, sequence) : (ClipboardRestore.Changed, 0);
+            return (result, 0);
         }
-        catch (OperationCanceledException) { return token.IsCancellationRequested || _listening != listening ? ClipboardRestore.Cancelled : ClipboardRestore.Unavailable; }
+        catch (OperationCanceledException) { return (token.IsCancellationRequested || _listening != listening ? ClipboardRestore.Cancelled : ClipboardRestore.Unavailable, 0); }
         catch (Exception ex) when (ex is ArgumentException or ExternalException or InvalidOperationException or UnauthorizedAccessException)
         {
             Diagnostics.Write($"Clipboard history restore failed ({ex.GetType().Name})");
-            return ClipboardRestore.Unavailable;
+            return (ClipboardRestore.Unavailable, 0);
         }
         finally { _restoring = false; }
     }

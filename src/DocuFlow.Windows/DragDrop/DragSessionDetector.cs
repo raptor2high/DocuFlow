@@ -49,6 +49,7 @@ public sealed class DragSessionDetector : IDisposable
     public bool SessionOpen { get; set; }
 
     public bool Enabled { get; set; } = true;
+    public Func<bool>? InputAllowed { get; set; }
 
     /// <summary>
     /// Settings → General → Work only in File Explorer: drags that start in any other app (Photoshop, Figma, a browser…)
@@ -106,6 +107,7 @@ public sealed class DragSessionDetector : IDisposable
 
     private void OnWinEvent(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
     {
+        if (!Enabled) return;
         if (evt == Win32.EVENT_SYSTEM_CAPTURESTART)
         {
             if (!_oleArmed && DragButtonDown && Win32.ClassNameOf(hwnd) == "CLIPBRDWNDCLASS" && SourceAllowed(hwnd))
@@ -134,7 +136,7 @@ public sealed class DragSessionDetector : IDisposable
 
     private IntPtr OnMouse(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0)
+        if (nCode >= 0 && Enabled)
         {
             var info = Marshal.PtrToStructure<Win32.MSLLHOOKSTRUCT>(lParam);
             bool swapped = Win32.GetSystemMetrics(Win32.SM_SWAPBUTTON) != 0;
@@ -182,11 +184,19 @@ public sealed class DragSessionDetector : IDisposable
         _prevButton = false;
     }
 
+    public void ResetDrag()
+    {
+        AcknowledgeDragRelease();
+        _dragImage = IntPtr.Zero;
+        _hookButtonDown = false;
+        if (!SessionOpen) _poll.Stop();
+    }
+
     private void Poll()
     {
         bool button = DragButtonDown, trigger = Win32.IsDown(_triggerVk), escape = Win32.IsDown(Win32.VK_ESCAPE);
 
-        if (Enabled && trigger && !_prevTrigger && (SessionOpen || (Armed && button)))
+        if (Enabled && trigger && !_prevTrigger && (SessionOpen || (Armed && button)) && InputAllowed?.Invoke() != false)
             TriggerPressed?.Invoke();
         if (escape && !_prevEscape && SessionOpen) EscapePressed?.Invoke();
         if (!button && _prevButton)

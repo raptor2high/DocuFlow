@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Security;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
@@ -12,6 +13,8 @@ namespace DocuFlow.Windows.Shell;
 public sealed class SystemTheme : IDisposable
 {
     private const int WM_SETTINGCHANGE = 0x001A, WM_DWMCOLORIZATIONCOLORCHANGED = 0x0320, WM_SYSCOLORCHANGE = 0x0015;
+    private const string Personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    private const string AppsMode = "AppsUseLightTheme", WindowsMode = "SystemUsesLightTheme";
     private readonly MessageWindow _window;
     private readonly UISettings? _uiSettings;
 
@@ -55,12 +58,52 @@ public sealed class SystemTheme : IDisposable
         {
             try
             {
-                using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
-                return key?.GetValue("AppsUseLightTheme") is int v && v == 0;
+                using var key = Registry.CurrentUser.OpenSubKey(Personalize);
+                return key?.GetValue(AppsMode) is 0;
             }
             catch { return false; }
         }
     }
+
+    public static bool? WindowsDarkMode
+    {
+        get
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(Personalize);
+                return (key?.GetValue(WindowsMode) ?? key?.GetValue(AppsMode)) is 0;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException) { return null; }
+        }
+    }
+
+    public static bool TrySetWindowsDarkMode(bool dark)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(Personalize, writable: true);
+            if (key is null) return false;
+            object? previous = key.GetValue(AppsMode);
+            int value = dark ? 0 : 1;
+            key.SetValue(AppsMode, value, RegistryValueKind.DWord);
+            try { key.SetValue(WindowsMode, value, RegistryValueKind.DWord); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException)
+            {
+                if (previous is null) key.DeleteValue(AppsMode, throwOnMissingValue: false);
+                else key.SetValue(AppsMode, previous);
+                return false;
+            }
+            SendMessageTimeout(new IntPtr(0xffff), WM_SETTINGCHANGE, IntPtr.Zero, "ImmersiveColorSet", 0x2, 100, out _);
+            return key.GetValue(AppsMode) is int apps && apps == value &&
+                key.GetValue(WindowsMode) is int windows && windows == value;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException or IOException) { return false; }
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr SendMessageTimeout(IntPtr window, int message, IntPtr wParam, string lParam,
+        uint flags, uint timeout, out UIntPtr result);
 
     public static Color? AccentColor => Accent(UIColorType.Accent);
 

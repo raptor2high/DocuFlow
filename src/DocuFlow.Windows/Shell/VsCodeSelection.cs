@@ -108,7 +108,7 @@ public static class VsCodeSelection
         IsDown(VK_CONTROL) || IsDown(VK_MENU) || IsDown(VK_SHIFT) || IsDown(VK_LWIN) || IsDown(VK_RWIN) || IsDown(VK_SPACE);
 
     /// <summary>Presses the keys in order, then lets go of them in reverse.</summary>
-    private static bool Press(ushort[] keys, IntPtr marker)
+    internal static bool Press(ushort[] keys, IntPtr marker)
     {
         INPUT Key(ushort vk, bool up) => new()
         {

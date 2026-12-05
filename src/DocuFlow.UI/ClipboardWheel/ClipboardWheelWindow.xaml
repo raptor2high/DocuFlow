@@ -4,31 +4,77 @@
         Title="DocuFlow Clipboard wheel" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
         AllowsTransparency="True" Background="Transparent" Topmost="True" SizeToContent="WidthAndHeight"
         UseLayoutRounding="True" KeyboardNavigation.TabNavigation="Cycle">
-    <Viewbox StretchDirection="DownOnly">
-        <Border Background="{DynamicResource Orbit.Surface}" BorderBrush="{DynamicResource Orbit.Stroke}"
-                BorderThickness="1" CornerRadius="24" Padding="12,8,12,10">
-            <StackPanel Width="444">
-                <DockPanel Margin="6,0,0,8">
-                    <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Orbit.Button.Subtle}"
-                            Padding="7,4" ToolTip="Close (Esc)" AutomationProperties.Name="Close Clipboard wheel" Click="OnDismiss">
-                        <TextBlock Text="&#xE711;" Style="{StaticResource Orbit.Glyph}" FontSize="12" />
-                    </Button>
-                    <TextBlock Text="Clipboard wheel" VerticalAlignment="Center" Style="{StaticResource Orbit.Text.BodyStrong}" />
-                </DockPanel>
-                <Grid Height="234">
-                    <Ellipse Width="305" Height="228" Fill="{DynamicResource Orbit.SurfaceAlt}" Stroke="{DynamicResource Orbit.Stroke}" />
-                    <UniformGrid x:Name="Tiles" Rows="3" Columns="3" />
-                    <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Width="270">
-                        <TextBlock Text="&#xE77F;" Style="{StaticResource Orbit.Glyph}" FontSize="24" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="EmptyTitle" TextAlignment="Center" Margin="0,8,0,0" Style="{StaticResource Orbit.Text.BodyStrong}" />
-                        <TextBlock x:Name="EmptyDetail" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,8" Style="{StaticResource Orbit.Text.Caption}" />
-                        <Button x:Name="EnableButton" Content="Turn on history" Style="{StaticResource Orbit.Button.Standard}"
-                                HorizontalAlignment="Center" Click="OnEnable" />
-                    </StackPanel>
-                </Grid>
-                <TextBlock x:Name="Status" Text="Choose an item, then paste with Ctrl + V." MinHeight="26" Margin="5,7,5,1" TextAlignment="Center"
-                           TextWrapping="Wrap" Style="{StaticResource Orbit.Text.Caption}" AutomationProperties.LiveSetting="Polite" />
-            </StackPanel>
-        </Border>
+    <Window.Resources>
+        <Style x:Key="ClipboardSlice" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{DynamicResource Orbit.TextPrimary}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Path x:Name="Wedge" Data="{TemplateBinding Tag}" Stretch="None" StrokeLineJoin="Round"
+                                  Fill="{TemplateBinding Background}" Stroke="{Binding Fill, RelativeSource={RelativeSource Self}}" StrokeThickness="8" />
+                            <ContentPresenter IsHitTestVisible="False" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsEnabled" Value="True" />
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Wedge" Property="Fill" Value="{DynamicResource Orbit.Accent}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Orbit.OnAccent}" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Viewbox x:Name="Scale">
+        <Grid x:Name="Face" RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform><ScaleTransform x:Name="OpeningScale" /></Grid.RenderTransform>
+            <Ellipse x:Name="Disc" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Grid x:Name="Backdrop" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Image x:Name="Glass" Stretch="Fill" Opacity="0.32">
+                    <Image.Effect><BlurEffect Radius="20" RenderingBias="Performance" /></Image.Effect>
+                </Image>
+            </Grid>
+            <Ellipse x:Name="Rim" IsHitTestVisible="False" Stroke="{DynamicResource Orbit.Stroke}" StrokeThickness="1"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Canvas x:Name="Tiles" />
+            <Grid Width="112" Height="112" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Ellipse x:Name="Hub" Stroke="{DynamicResource Orbit.Stroke}" StrokeThickness="1"
+                         MouseLeftButtonUp="OnDismiss" />
+                <StackPanel Width="96" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="CLIPBOARD" TextAlignment="Center" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Orbit.TextSecondary}" IsHitTestVisible="False" />
+                    <TextBlock x:Name="Heading" Text="Clipboard" Style="{StaticResource Orbit.Text.BodyStrong}"
+                               FontSize="13" Margin="0,2,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                               IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock x:Name="Hint" Style="{StaticResource Orbit.Text.Caption}" FontSize="10" TextAlignment="Center"
+                               TextTrimming="CharacterEllipsis" IsHitTestVisible="False" />
+                    <Button x:Name="ClearButton" Content="Clear history" Style="{StaticResource Orbit.Button.Link}"
+                            HorizontalAlignment="Center" FontSize="10" Padding="3,0" Click="OnClear"
+                            ToolTip="Clear DocuFlow’s saved copies and keep the current Windows clipboard." />
+                </StackPanel>
+            </Grid>
+            <Border x:Name="Empty" Visibility="Collapsed" Width="230" Padding="10" CornerRadius="12"
+                    Background="{DynamicResource Orbit.Surface}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock x:Name="EmptyTitle" TextAlignment="Center" Style="{StaticResource Orbit.Text.BodyStrong}" />
+                    <TextBlock x:Name="EmptyDetail" TextAlignment="Center" TextWrapping="Wrap" Margin="0,5"
+                               Style="{StaticResource Orbit.Text.Caption}" />
+                    <Button x:Name="EnableButton" Content="Turn on history" Style="{StaticResource Orbit.Button.Standard}"
+                            HorizontalAlignment="Center" Click="OnEnable" />
+                    <Button x:Name="CloseButton" Content="Close" Style="{StaticResource Orbit.Button.Link}"
+                            HorizontalAlignment="Center" Click="OnDismiss" />
+                </StackPanel>
+            </Border>
+            <TextBlock x:Name="Status" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                       MaxWidth="330" TextAlignment="Center" TextWrapping="Wrap" Padding="6,2" IsHitTestVisible="False"
+                       Background="{DynamicResource Orbit.Surface}" Style="{StaticResource Orbit.Text.Caption}"
+                       AutomationProperties.LiveSetting="Polite" />
+        </Grid>
     </Viewbox>
 </Window>

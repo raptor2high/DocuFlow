@@ -22,7 +22,7 @@ public partial class SettingsWindow
             new("General", "General", "\uE713", "explorer steady clicks startup sign-in completion notifications output undo guide tour rate extra tools"),
             new("Appearance", "Appearance", "\uE790", "theme light dark accent glass wheel size"),
             new("Shortcuts", "Shortcuts", "\uE765", "hotkey gesture mouse wheel key file under pointer clipboard paste file right-click context menu rename re-sort macros"),
-            new("Keys", "Keys", "\uE765", "keyboard key bindings reset all keys input lock focus follows the mouse sleep in these apps Quick toggles Just closed Just deleted Recent files Media wheel Clipboard wheel Text wheel Peek"),
+            new("Keys", "Keys", "\uE765", "keyboard key bindings reset all keys input lock sleep in these apps add an app excluded apps Quick toggles Just closed Just deleted Recent files Media wheel Clipboard wheel Text wheel Peek"),
         ]),
         new("Files",
         [

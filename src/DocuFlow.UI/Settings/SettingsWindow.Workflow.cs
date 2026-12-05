@@ -60,7 +60,7 @@ public partial class SettingsWindow
         var quickToggles = WorkflowButton("Open Quick toggles");
         quickToggles.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenQuickToggles)));
         quickToggles.Click += (_, _) => _vm.OpenQuickToggles();
-        AddWorkflowRow(Wheels, "\uE9E9", "Quick toggles", "Control Wi-Fi, Bluetooth, the default microphone, and DocuFlow’s light or dark theme.", quickToggles);
+        AddWorkflowRow(Wheels, "\uE9E9", "Quick toggles", "Control Wi-Fi, Bluetooth, Windows dark mode, your default microphone, desktop icons, and Stay awake.", quickToggles);
         var quickStatus = WorkflowText("", "RowHint");
         quickStatus.Margin = new Thickness(4, 0, 0, 12);
         quickStatus.SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.QuickTogglesShortcutStatus)));
@@ -68,7 +68,7 @@ public partial class SettingsWindow
         var clipboard = WorkflowButton("Open Clipboard wheel");
         clipboard.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenClipboardWheel)));
         clipboard.Click += (_, _) => _vm.OpenClipboardWheel();
-        AddWorkflowRow(Wheels, "\uE77F", "Clipboard wheel", "Choose from up to eight recent text, image, and file copies. Select one, then press Ctrl + V to paste.", clipboard);
+        AddWorkflowRow(Wheels, "\uE77F", "Clipboard wheel", "Choose from up to eight recent text, image, and file copies. Open the wheel with its shortcut to paste directly into the app you’re using.", clipboard);
         var history = KeyToggle("Keep clipboard history for the Clipboard wheel", planned: false);
         history.SetBinding(CheckBox.IsCheckedProperty, new Binding(nameof(SettingsViewModel.ClipboardHistoryEnabled)) { Mode = BindingMode.TwoWay });
         AddWorkflowRow(Wheels, "\uE8A5", "Clipboard history", "Keep copies in memory while DocuFlow runs. Turning history off clears DocuFlow’s saved copies.", history);
