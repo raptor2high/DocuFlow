@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -160,6 +161,8 @@ public partial class SettingsWindow : Window
     private void OnChooseFolder(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFolderDialog { Title = "Choose where DocuFlow saves new files" };
+        if (_vm.HasOutputFolder && Directory.Exists(_vm.OutputFolderText))
+            dialog.InitialDirectory = _vm.OutputFolderText;
         if (dialog.ShowDialog(this) == true) _vm.ChooseOutputFolder(dialog.FolderName);
     }
 

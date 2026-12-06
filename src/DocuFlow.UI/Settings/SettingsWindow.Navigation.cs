@@ -28,7 +28,7 @@ public partial class SettingsWindow
         [
             new("Wheel", "Wheel", "\uE7F4", "convert tools actions menu"),
             new("Editor", "Editor", "\uE70F", "photo image markup edit crop looks straighten background pixel art video trim"),
-            new("Conversions", "Conversions", "\uE8AB", "formats outputs"),
+            new("Conversions", "Conversions", "\uE8AB", "formats outputs where new files are saved choose folder JPG JPEG quality presets watch folders"),
             new("MyActions", "Your actions", "\uE945", "custom commands"),
         ]),
         new("Pro",
