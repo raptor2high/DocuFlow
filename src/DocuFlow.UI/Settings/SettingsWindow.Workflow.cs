@@ -16,42 +16,30 @@ public partial class SettingsWindow
         BuildWheelsPreview();
         BuildEditorPreview();
         BuildScenesPage();
-        AddWorkflowHeader(Peek, "Peek", "Preview selected items in File Explorer or on the desktop.");
-        AddPeekSettings(Peek, keyCard: false);
+        BuildPeekPage();
     }
 
-    private void AddPeekSettings(Panel page, bool keyCard)
+    private void AddPeekSettings()
     {
         var toggle = KeyToggle("Peek shortcut", planned: false);
         toggle.SetBinding(CheckBox.IsCheckedProperty, new Binding(nameof(SettingsViewModel.PeekEnabled)) { Mode = BindingMode.TwoWay });
         const string description = "Preview text files, images, PDFs and media, or see details for other items.";
-        if (keyCard)
+        var spaceLabel = WorkflowText("Space", "Orbit.Text.Body");
+        spaceLabel.TextAlignment = TextAlignment.Center;
+        AutomationProperties.SetHelpText(spaceLabel, "Built-in Peek shortcut for File Explorer and the desktop.");
+        var space = new Border
         {
-            var spaceLabel = WorkflowText("Space", "Orbit.Text.Body");
-            spaceLabel.TextAlignment = TextAlignment.Center;
-            AutomationProperties.SetHelpText(spaceLabel, "Built-in Peek shortcut for File Explorer and the desktop.");
-            var space = new Border
-            {
-                Width = 152, MinHeight = 34, Padding = new Thickness(8, 3, 8, 3), CornerRadius = new CornerRadius(4),
-                BorderThickness = new Thickness(1), Child = spaceLabel,
-                ToolTip = "Press Space to open or close Peek in File Explorer or on the desktop.",
-            };
-            space.SetResourceReference(Border.BackgroundProperty, "Orbit.SurfaceAlt");
-            space.SetResourceReference(Border.BorderBrushProperty, "Orbit.Stroke");
-            spaceLabel.VerticalAlignment = VerticalAlignment.Center;
-            var labels = AddKeyCard("\uE7B3", "Peek", description, KeyControls(space, toggle));
-            var status = KeyStatus("");
-            status.SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.PeekShortcutStatus)));
-            labels.Children.Add(status);
-        }
-        else
-        {
-            AddWorkflowRow(page, "\uE7B3", "Enable Peek", description, toggle);
-            var status = WorkflowText("", "RowHint");
-            status.Margin = new Thickness(4, 4, 0, 0);
-            status.SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.PeekShortcutStatus)));
-            page.Children.Add(status);
-        }
+            Width = 152, MinHeight = 34, Padding = new Thickness(8, 3, 8, 3), CornerRadius = new CornerRadius(4),
+            BorderThickness = new Thickness(1), Child = spaceLabel,
+            ToolTip = "Press Space to open or close Peek in File Explorer or on the desktop.",
+        };
+        space.SetResourceReference(Border.BackgroundProperty, "Orbit.SurfaceAlt");
+        space.SetResourceReference(Border.BorderBrushProperty, "Orbit.Stroke");
+        spaceLabel.VerticalAlignment = VerticalAlignment.Center;
+        var labels = AddKeyCard("\uE7B3", "Peek", description, KeyControls(space, toggle));
+        var status = KeyStatus("");
+        status.SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.PeekShortcutStatus)));
+        labels.Children.Add(status);
     }
 
     private void OnExploreProTools(object sender, RoutedEventArgs e) => ShowPage("Upgrade");

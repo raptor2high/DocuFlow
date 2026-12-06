@@ -459,3 +459,20 @@ This log starts with the Settings redesign during MVP development. Add future en
 ## 074 — Match static Conversions reference
 
 - The 35 rows now show the reference descriptions in their original order, with no status labels. The list is titled Formats and tools reference.
+
+## 075 — Build Peek settings page
+
+- Peek settings now has a built-in demonstration, a Space shortcut switch, and short guides for using Peek and the file types it can preview.
+- The demo shows opening and closing Peek with Space and browsing a photo, a PDF and a video. It can be paused or replayed, or stepped through when Windows animations are off.
+
+## 076 — Refine the Peek preview
+
+- Gave Peek a larger, lighter preview with a centered play button. The demo starts on demand, and the page keeps the Space switch and guides below the preview.
+
+## 077 — Loop the Peek demo
+
+- The demo starts and repeats while you’re on the Peek page. It stops when you leave. Removed the playback and key buttons from the preview.
+
+## 078 — Update the Peek video
+
+- The Peek video uses DocuFlow’s dark blue background, with the Echo watermark removed.

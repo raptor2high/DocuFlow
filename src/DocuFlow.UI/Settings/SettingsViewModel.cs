@@ -806,13 +806,16 @@ public sealed class SettingsViewModel : ObservableObject
     public bool PasteAsFile { get => S.PasteAsFile; set => Set(s => s.PasteAsFile = value, nameof(PasteAsFile), nameof(PasteAsFileProblem), nameof(HasPasteAsFileProblem)); }
     public string? PasteAsFileProblem => _host.PasteAsFileProblem;
     public bool HasPasteAsFileProblem => !string.IsNullOrEmpty(PasteAsFileProblem);
-    public bool PeekEnabled { get => S.PeekEnabled; set => Set(s => s.PeekEnabled = value, nameof(PeekEnabled)); }
+    public bool PeekEnabled { get => S.PeekEnabled; set => Set(s => s.PeekEnabled = value, nameof(PeekEnabled), nameof(PeekShortcutStatus), nameof(PeekShortcutNotice)); }
+    public string? PeekShortcutNotice => !PeekEnabled ? null
+        : _host.Paused ? "Resume DocuFlow to use Peek." : _host.PeekShortcutProblem;
     public string PeekShortcutStatus => !PeekEnabled ? "Peek is off."
         : _host.Paused ? "Resume DocuFlow to use Peek." : _host.PeekShortcutProblem ?? "Select an item and press Space. Press Space again to close.";
     public void RefreshPeekShortcut()
     {
         Raise(nameof(PeekEnabled));
         Raise(nameof(PeekShortcutStatus));
+        Raise(nameof(PeekShortcutNotice));
     }
     public bool ResortAfterRename
     {

@@ -105,7 +105,7 @@ public partial class SettingsWindow
             nameof(SettingsViewModel.CanRetryTextWheelShortcut), _vm.RetryTextWheelShortcut, () => _vm.TextWheelShortcutReady, "Wheels");
 
         AddKeysSection("IN FILE EXPLORER");
-        AddPeekSettings(Keys, keyCard: true);
+        AddPeekSettings();
         var tip = WorkflowText("To use a mouse side button, select the shortcut you want to change, then press the button.", "RowHint");
         tip.Margin = new Thickness(2, 12, 0, 0);
         Keys.Children.Add(tip);
@@ -323,7 +323,7 @@ public partial class SettingsWindow
         return status;
     }
 
-    private StackPanel AddKeyCard(string glyph, string title, string description, FrameworkElement controls, bool primary = false)
+    private StackPanel AddKeyCard(string glyph, string title, string description, FrameworkElement controls, bool primary = false, Panel? page = null)
     {
         var icon = WorkflowText(glyph, "Orbit.Glyph");
         icon.FontSize = 17;
@@ -354,7 +354,7 @@ public partial class SettingsWindow
             card.BorderThickness = new Thickness(3, 1, 1, 1);
             card.SetResourceReference(Border.BorderBrushProperty, "Orbit.Accent");
         }
-        Keys.Children.Add(card);
+        (page ?? Keys).Children.Add(card);
         return labels;
     }
 }

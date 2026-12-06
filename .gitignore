@@ -19,6 +19,7 @@ ui-review/
 
 # Keep our own synthetic test fixtures (all other video stays ignored)
 !tests/DocuFlow.Tests/Fixtures/*.mp4
+!src/DocuFlow.UI/Assets/peek-preview.mp4
 
 # The website's own videos (our app renders and our film; nothing third-party)
 !website/assets/*.mp4
