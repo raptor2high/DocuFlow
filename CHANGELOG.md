@@ -440,3 +440,9 @@ This log starts with the Settings redesign during MVP development. Add future en
 
 - **Reset all keys** now restores defaults when DocuFlow shortcuts were swapped. It keeps each shortcut’s On or Off setting. If another app holds a key needed for the swap, DocuFlow keeps the saved assignments and reports the conflict.
 - **Peek** now shows **Space** as its built-in shortcut, with a hint explaining where it works. The Peek switch still turns the shortcut on or off.
+
+## 071 — Expand Wheel settings previews
+
+- Settings → Wheel now previews Convert, Tools, and Actions for Photos, Video, Audio, PDF, Documents, Archives, and Any file wherever those modes apply.
+- Added dimmed placeholders for upcoming tools and formats, plus planned controls for Simple layout and choosing the starting mode. New file actions will be built one at a time.
+- You can still hide or rearrange available slices and use Reset, Undo changes, or Save. Planned slices appear only in Settings.
