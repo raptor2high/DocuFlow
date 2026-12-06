@@ -51,9 +51,9 @@
                                Foreground="{DynamicResource Orbit.TextSecondary}" IsHitTestVisible="False" />
                     <TextBlock x:Name="Heading" Text="Clipboard" Style="{StaticResource Orbit.Text.BodyStrong}"
                                FontSize="13" Margin="0,2,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis"
-                               IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite" />
+                               TextWrapping="NoWrap" IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite" />
                     <TextBlock x:Name="Hint" Style="{StaticResource Orbit.Text.Caption}" FontSize="10" TextAlignment="Center"
-                               TextTrimming="CharacterEllipsis" IsHitTestVisible="False" />
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" />
                     <Button x:Name="ClearButton" Content="Clear history" Style="{StaticResource Orbit.Button.Link}"
                             HorizontalAlignment="Center" FontSize="10" Padding="3,0" Click="OnClear"
                             ToolTip="Clear DocuFlow’s saved copies and keep the current Windows clipboard." />

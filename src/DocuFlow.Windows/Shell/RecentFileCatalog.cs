@@ -6,7 +6,7 @@ using Microsoft.Win32;
 
 namespace DocuFlow.Windows.Shell;
 
-public enum RecentFileSource { Windows, Downloads, DocuFlow }
+public enum RecentFileSource { Windows, Downloads, DocuFlow, Saved }
 
 public sealed record RecentFile(string Path, DateTime ActivityUtc, RecentFileSource Source)
 {
@@ -17,6 +17,9 @@ public sealed record RecentFile(string Path, DateTime ActivityUtc, RecentFileSou
 public static class RecentFileCatalog
 {
     private const int Limit = 8;
+    private const int SubfoldersPerLocation = 16;
+    private const FileAttributes DirectorySkip = FileAttributes.Hidden | FileAttributes.System |
+        FileAttributes.ReparsePoint | FileAttributes.Offline;
     private static readonly HashSet<string> IncompleteExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".crdownload", ".part", ".partial", ".download", ".opdownload", ".tmp", ".filepart", ".!ut",
@@ -44,7 +47,7 @@ public static class RecentFileCatalog
     }
 
     public static IReadOnlyList<RecentFile> Read(string? recentFolder, string? downloadsFolder,
-        IReadOnlyList<RecentFile> outputFiles, CancellationToken token)
+        IReadOnlyList<RecentFile> outputFiles, CancellationToken token, IReadOnlyList<string>? savedFolders = null)
     {
         var best = new List<RecentFile>(Limit);
         foreach (var file in outputFiles)
@@ -60,13 +63,41 @@ public static class RecentFileCatalog
             if (ShortcutTarget(link.FullName) is { } path && IsAvailable(path))
                 Offer(new RecentFile(path, time, RecentFileSource.Windows));
         }, token);
-        ReadFolder(downloadsFolder, "*", file =>
+        ReadLocation(downloadsFolder, RecentFileSource.Downloads, includeSubfolders: savedFolders is not null);
+        if (savedFolders is not null)
         {
-            DateTime modified = file.LastWriteTimeUtc, created = file.CreationTimeUtc;
-            DateTime time = created > modified ? created : modified;
-            if (IsAvailable(file)) Offer(new RecentFile(file.FullName, time, RecentFileSource.Downloads));
-        }, token);
+            foreach (var folder in savedFolders.Distinct(StringComparer.OrdinalIgnoreCase))
+                ReadLocation(folder, RecentFileSource.Saved, includeSubfolders: true);
+        }
         return best;
+
+        void ReadLocation(string? path, RecentFileSource source, bool includeSubfolders)
+        {
+            void Visit(FileInfo file)
+            {
+                DateTime time = file.CreationTimeUtc > file.LastWriteTimeUtc ? file.CreationTimeUtc : file.LastWriteTimeUtc;
+                if (best.Count == Limit && time < best[^1].ActivityUtc) return;
+                if (IsAvailable(file)) Offer(new RecentFile(file.FullName, time, source));
+            }
+            ReadFolder(path, "*", Visit, token);
+            if (!includeSubfolders || path is null || !IsLocalPath(path)) return;
+            try
+            {
+                var options = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = DirectorySkip };
+                var folders = new List<DirectoryInfo>(SubfoldersPerLocation + 1);
+                foreach (var folder in new DirectoryInfo(path).EnumerateDirectories("*", options))
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (folder.Name.StartsWith('.')) continue;
+                    int index = folders.FindIndex(item => folder.LastWriteTimeUtc > item.LastWriteTimeUtc);
+                    if (index >= 0) folders.Insert(index, folder);
+                    else if (folders.Count < SubfoldersPerLocation) folders.Add(folder);
+                    if (folders.Count > SubfoldersPerLocation) folders.RemoveAt(SubfoldersPerLocation);
+                }
+                foreach (var folder in folders) ReadFolder(folder.FullName, "*", Visit, token);
+            }
+            catch (Exception ex) when (IsFileException(ex)) { }
+        }
 
         void Offer(RecentFile file)
         {

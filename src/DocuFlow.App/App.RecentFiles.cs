@@ -54,6 +54,7 @@ public partial class App
 
     private void OnRecentFilesShortcut()
     {
+        if (!AutomaticInputAllowed()) return;
         if (_settingsWindow?.HandleRegisteredShortcut(_settings.RecentFilesShortcut) == true) return;
         if (!RecentFilesShortcutAvailable || !RecentFilesHaveShortcut || _readingSelection || _interaction?.IsActive == true) return;
         OpenRecentFiles();
@@ -72,7 +73,7 @@ public partial class App
         CloseJustClosed();
         CloseTextWheel();
         _interaction?.CloseWheelOnPause();
-        var wheel = new RecentFilesWheel(ReadRecentFilesAsync, OpenRecentFileAsync);
+        var wheel = new RecentFilesWheel(ReadRecentFilesAsync, OpenRecentFileAsync, _settings.WheelSize);
         _recentFilesWheel = wheel;
         wheel.Closed += (_, _) => _recentFilesWheel = null;
         wheel.ShowAt(ScreenInfo.CursorPosition);
@@ -85,7 +86,10 @@ public partial class App
         {
             bool history = RecentFileCatalog.WindowsHistoryEnabled;
             string? recent = history ? Environment.GetFolderPath(Environment.SpecialFolder.Recent) : null;
-            return RecentFileCatalog.Read(recent, KnownFolders.Downloads(), history ? outputs : [], token);
+            Environment.SpecialFolder[] savedLocations = [Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.MyDocuments,
+                Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyVideos, Environment.SpecialFolder.MyMusic];
+            var saved = history ? savedLocations.Select(folder => Environment.GetFolderPath(folder)).Where(Path.IsPathFullyQualified).ToArray() : null;
+            return RecentFileCatalog.Read(recent, KnownFolders.Downloads(), history ? outputs : [], token, saved);
         }, token);
     }
 

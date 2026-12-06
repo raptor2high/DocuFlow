@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using DocuFlow.Conversion;
 using DocuFlow.Infrastructure;
 using DocuFlow.UI.JustDeleted;
+using DocuFlow.UI.Toasts;
 using DocuFlow.Windows.Shell;
 using Microsoft.CSharp.RuntimeBinder;
 
@@ -54,6 +55,7 @@ public partial class App
 
     private void OnJustDeletedShortcut()
     {
+        if (!AutomaticInputAllowed()) return;
         if (_settingsWindow?.HandleRegisteredShortcut(_settings.JustDeletedShortcut) == true) return;
         if (!JustDeletedShortcutAvailable || !JustDeletedHasShortcut || _readingSelection || _interaction?.IsActive == true) return;
         OpenJustDeleted();
@@ -72,7 +74,7 @@ public partial class App
         CloseJustClosed();
         CloseTextWheel();
         _interaction?.CloseWheelOnPause();
-        var wheel = new JustDeletedWheel(ReadJustDeletedAsync, RestoreDeletedAsync, OpenRecycleBin);
+        var wheel = new JustDeletedWheel(ReadJustDeletedAsync, RestoreDeletedAsync, OpenRecycleBin, _settings.WheelSize);
         _justDeletedWheel = wheel;
         wheel.Closed += (_, _) => _justDeletedWheel = null;
         wheel.ShowAt(ScreenInfo.CursorPosition);
@@ -92,8 +94,15 @@ public partial class App
         _restoreDeletedInProgress = true;
         try
         {
+            var anchor = ScreenInfo.CursorPosition;
             var result = RecycleRestore.Unavailable;
             await StaWorker.RunAsync(() => result = RecycleBinHistory.Restore(item, token), "DocuFlow restore deleted item");
+            if (result == RecycleRestore.Restored && _settings.ShowCompletionNotifications)
+            {
+                string folder = Path.GetFileName(item.OriginalFolder);
+                _toasts?.ShowMessage(ToastKind.Success, $"{item.Name} is back",
+                    folder.Length == 0 ? $"Restored to {item.OriginalFolder}" : $"Restored to {folder}", anchor);
+            }
             return result;
         }
         catch (Exception ex) when (ex is COMException or IOException or UnauthorizedAccessException or InvalidOperationException or RuntimeBinderException)

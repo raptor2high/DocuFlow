@@ -75,7 +75,7 @@ public partial class SettingsWindow
         var recent = WorkflowButton("Open Recent files");
         recent.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenRecentFiles)));
         recent.Click += (_, _) => _vm.OpenRecentFiles();
-        AddWorkflowRow(Wheels, "\uE823", "Recent files", "Open or drag out copies of up to eight files from Windows Recent Items, Downloads, and this DocuFlow session.", recent);
+        AddWorkflowRow(Wheels, "\uE823", "Recent files", "Open or drag to copy up to eight recent downloads and saves. Saved files follow your Windows recent-item preference.", recent);
         var deleted = WorkflowButton("Open Just deleted");
         deleted.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenJustDeleted)));
         deleted.Click += (_, _) => _vm.OpenJustDeleted();

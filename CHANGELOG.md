@@ -413,3 +413,25 @@ This log starts with the Settings redesign during MVP development. Add future en
 ## 065 — Enable clipboard history by default
 
 - Clipboard history starts on with new settings. Existing saved choices are respected, and the Clipboard Wheel shortcut still has its own switch.
+
+## 066 — Rebuild Recent Files wheel
+
+- Recent Files now opens as a circular wheel around the pointer, with up to eight files and the newest at the top. Hover over a file to see its name, folder, and how recent it is. Click to open it, or drag it out to copy it.
+- The wheel includes Downloads, Windows Recent Items, DocuFlow saves, and recently changed files in common folders such as Documents, Pictures, and Videos. The broader scan follows the Windows recent-item setting. When that setting is off, the wheel looks only in the main Downloads folder.
+- Checked the light and dark layouts, shortcut, file order, missing-file recovery, and Windows drag-to-copy. Click the centre or press Esc to close. Press F5 to refresh.
+
+## 067 — Keep clipboard previews contained
+
+- Long Clipboard Wheel previews and their hints now stay on one line each and end with an ellipsis when they run out of room in the centre.
+
+## 068 — Rebuild Just Deleted wheel
+
+- Just Deleted opens as a circular wheel showing up to eight Recycle Bin items, newest first. Hover to see the item name, when it was deleted, and its original folder. Click the centre or press Esc to close.
+- Click a file or folder to restore it to its original location. A successful restore closes the wheel and shows a confirmation when completion notifications are on.
+- Checked real Windows restores, separate versions with the same name, existing-file conflicts, and items already restored elsewhere. The wheel also links to the full Recycle Bin.
+
+## 069 — Rebuild Just Closed wheel
+
+- Just Closed opens as a circular wheel with up to eight recently closed apps, saved documents, and File Explorer folders. Hover for the name and closure time. Click a slice to reopen it, or click the centre or press Esc to close the wheel.
+- Improved capture when a window closes before DocuFlow finishes looking up its details. History stays optional and only lasts for the current session.
+- Checked reopening a desktop app, a saved Notepad document, and a File Explorer folder. Also checked Explorer tab tracking, missing folders, and both themes.

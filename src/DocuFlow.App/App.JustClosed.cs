@@ -51,6 +51,7 @@ public partial class App
 
     private void OnJustClosedShortcut()
     {
+        if (!AutomaticInputAllowed()) return;
         if (_settingsWindow?.HandleRegisteredShortcut(_settings.JustClosedShortcut) == true) return;
         if (!JustClosedShortcutAvailable || !JustClosedHasShortcut || _readingSelection || _interaction?.IsActive == true) return;
         OpenJustClosed();
@@ -93,7 +94,7 @@ public partial class App
                 else ApplyClosedHistory();
                 _settingsVm?.RefreshJustClosedHistory();
             },
-            () => _closedHistory?.Clear());
+            () => _closedHistory?.Clear(), _settings.WheelSize);
         _justClosedWheel = wheel;
         wheel.Closed += (_, _) => _justClosedWheel = null;
         wheel.ShowAt(ScreenInfo.CursorPosition);
