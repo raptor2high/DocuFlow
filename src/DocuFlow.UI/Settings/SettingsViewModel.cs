@@ -74,6 +74,7 @@ public interface ISettingsHost
     bool TrySetInputLockShortcut(string combo) => false;
     void RetryInputLockShortcut() { }
     void TryInputLock() { }
+    IReadOnlySet<string> ResetShortcutCycles(IReadOnlyList<string> pendingDefaults) => new HashSet<string>();
     void OpenTextReminders() { }
     string? ContextMenuProblem => null;
     string? PasteAsFileProblem => null;
@@ -130,6 +131,13 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     private AppSettings S => _host.Settings;
+
+    internal IReadOnlySet<string> ResetShortcutCycles(IReadOnlyList<string> pendingDefaults)
+    {
+        var reset = _host.ResetShortcutCycles(pendingDefaults);
+        RaiseAll();
+        return reset;
+    }
 
     public bool MacrosAvailable => ShortcutMacro.IsAvailable;
     public bool MacrosPlanned => !MacrosAvailable;
