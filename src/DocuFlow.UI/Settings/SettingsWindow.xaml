@@ -69,6 +69,9 @@
             </StackPanel>
         </DataTemplate>
         <Style x:Key="RowTitle" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Text.Body}" />
+        <Style x:Key="PlannedWheelSegment" TargetType="RadioButton" BasedOn="{StaticResource Orbit.Segment}">
+            <Setter Property="Opacity" Value="0.58" />
+        </Style>
         <DataTemplate x:Key="WheelShortcutLabel">
             <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" />
         </DataTemplate>
@@ -695,20 +698,52 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Wheel: an editable copy of the wheel -->
+                <!-- Wheel settings and file-type previews -->
                 <StackPanel x:Name="Wheel" Style="{StaticResource Page}">
-                    <TextBlock Text="Wheel" Style="{StaticResource Orbit.Text.Subtitle}" Margin="2,0,0,4" />
+                    <TextBlock Text="Wheel" Style="{StaticResource Orbit.Text.Subtitle}" Margin="2,0,0,12" />
+                    <Border Style="{StaticResource Orbit.SegmentHost}" HorizontalAlignment="Left" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource PlannedWheelSegment}" GroupName="WheelLayout" Content="Simple"
+                                         IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Simple layout is planned." />
+                            <RadioButton Style="{StaticResource Orbit.Segment}" GroupName="WheelLayout" Content="Drag &amp; arrange" IsChecked="True" />
+                        </StackPanel>
+                    </Border>
                     <TextBlock Style="{StaticResource Orbit.Text.Caption}" Margin="2,0,0,16" TextWrapping="Wrap"
-                               Text="Click a slice to hide it (click again to bring it back). Drag a slice to move it. Then press Save." />
+                               Text="Click an available slice to show or hide it, or drag it to rearrange the wheel. Select Save to apply your changes." />
+                    <Border Style="{StaticResource SettingsCard}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE8AB;" />
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Orbit.SegmentHost}" VerticalAlignment="Center"
+                                    IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Choosing the starting mode is planned.">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource PlannedWheelSegment}" GroupName="WheelStartMode" Content="Convert" IsChecked="True" />
+                                    <RadioButton Style="{StaticResource PlannedWheelSegment}" GroupName="WheelStartMode" Content="Tools" />
+                                    <RadioButton Style="{StaticResource PlannedWheelSegment}" GroupName="WheelStartMode" Content="Actions" />
+                                </StackPanel>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Start on" Style="{StaticResource RowTitle}" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Start on"
+                                            AutomationProperties.HelpText="This planned setting will let you choose which mode opens first when you use the file wheel." />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource RowHint}" Text="Choose the first mode the wheel opens in. Planned." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
                     <Border Style="{StaticResource SettingsCard}" Padding="20,18,20,14">
                         <StackPanel>
                             <Border Style="{StaticResource Orbit.SegmentHost}" HorizontalAlignment="Center">
-                                <StackPanel x:Name="KindPicker" Orientation="Horizontal" />
+                                <WrapPanel x:Name="KindPicker" Orientation="Horizontal" />
                             </Border>
                             <Border Style="{StaticResource Orbit.SegmentHost}" HorizontalAlignment="Center" Margin="0,8,0,0">
                                 <StackPanel x:Name="ModePicker" Orientation="Horizontal" />
                             </Border>
-                            <local:WheelEditor x:Name="Editor" Width="340" Height="340" Margin="0,18,0,6" HorizontalAlignment="Center" />
+                            <Viewbox MaxWidth="394" MaxHeight="394" StretchDirection="DownOnly" Margin="0,18,0,6" HorizontalAlignment="Center">
+                                <local:WheelEditor x:Name="Editor" Width="394" Height="394" IsSettingsPreview="True" />
+                            </Viewbox>
+                            <TextBlock x:Name="WheelPlannedHint" Style="{StaticResource Orbit.Text.Caption}" TextAlignment="Center"
+                                       TextWrapping="Wrap" Text="Dimmed slices are planned." Margin="0,3,0,2" />
                         </StackPanel>
                     </Border>
                     <DockPanel Margin="0,10,0,0">
@@ -726,7 +761,11 @@
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE81C;" />
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding LastUsedFirst}" AutomationProperties.Name="Put my last choice first" />
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Put my last choice first" Style="{StaticResource RowTitle}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Put my last choice first" Style="{StaticResource RowTitle}" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Put my last choice first"
+                                            AutomationProperties.HelpText="DocuFlow remembers the last option you used for a file type and wheel mode. Turn this off to use your saved arrangement every time." />
+                                </StackPanel>
                                 <TextBlock Text="The option you used last for a kind of file moves to the top of its wheel. Off: the wheel always keeps the order above." Style="{StaticResource RowHint}" />
                             </StackPanel>
                         </DockPanel>
@@ -736,7 +775,11 @@
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE9D2;" />
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ShowSizeEstimates}" AutomationProperties.Name="Show estimated size" />
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Show estimated size" Style="{StaticResource RowTitle}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Show estimated size" Style="{StaticResource RowTitle}" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Show estimated size"
+                                            AutomationProperties.HelpText="Pause over a supported option to see an estimate before you run it. The finished size can vary by file." />
+                                </StackPanel>
                                 <TextBlock Text="Rest on a format, Compress or Resize to see roughly how big the result will be, like “≈ 640 KB · −73%”." Style="{StaticResource RowHint}" />
                             </StackPanel>
                         </DockPanel>

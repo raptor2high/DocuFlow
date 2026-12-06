@@ -6,7 +6,8 @@ namespace DocuFlow.UI.Settings;
 public sealed record WheelChoice(string Key, string Label, string? Glyph);
 
 /// <summary>A wheel segment as listed in Settings. <see cref="Members"/> is non-empty for groups.</summary>
-public sealed record WheelEntry(WheelChoice Choice, IReadOnlyList<WheelChoice> Members);
+public sealed record WheelEntry(WheelChoice Choice, IReadOnlyList<WheelChoice> Members,
+    bool IsPlanned = false, bool HasPlannedSubmenu = false);
 
 public sealed record WheelModeSection(OperationMode Mode, IReadOnlyList<WheelEntry> Entries);
 

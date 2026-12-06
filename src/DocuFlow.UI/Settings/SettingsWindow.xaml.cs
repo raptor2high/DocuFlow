@@ -68,6 +68,7 @@ public partial class SettingsWindow : Window
     {
         _vm.Refresh();
         ApplyBackdrop();
+        Editor.InvalidateVisual();
         if (ThemeManager.Current.AnimationsSuppressed || ThemeManager.Current.HighContrast) AnimatePageEntrance(false);
     }
 
@@ -83,7 +84,7 @@ public partial class SettingsWindow : Window
     private void BuildWheelPage()
     {
         if (KindPicker.Children.Count > 0) return;
-        _catalog = _vm.WheelCatalog;
+        _catalog = WheelPreviewCatalog.Build(_vm.WheelCatalog);
         _draft = new HashSet<string>(_vm.HiddenOptions, StringComparer.Ordinal);
         _draftOrder = _vm.OptionOrder.ToList();
         foreach (var category in _catalog)
@@ -124,11 +125,13 @@ public partial class SettingsWindow : Window
 
     private void ShowEditor()
     {
-        var entries = (_kind?.Modes.FirstOrDefault(m => m.Mode == _mode)?.Entries ?? []).ToList();
-        // Same rule as the real wheel: arranged slices first, in order; the rest keep their default order.
+        var entries = _kind?.Modes.FirstOrDefault(m => m.Mode == _mode)?.Entries ?? [];
         var rank = _draftOrder.Select((k, i) => (k, i)).GroupBy(x => x.k).ToDictionary(g => g.Key, g => g.First().i);
-        entries = entries.Select((e, i) => (e, i)).OrderBy(x => rank.TryGetValue(x.e.Choice.Key, out int r) ? r : int.MaxValue).ThenBy(x => x.i).Select(x => x.e).ToList();
-        Editor.Show(entries, _draft);
+        // A planned slice stays in its preview slot. Apply saved order only to configurable slices.
+        var ordered = new Queue<WheelEntry>(entries.Where(entry => !entry.IsPlanned)
+            .OrderBy(entry => rank.GetValueOrDefault(entry.Choice.Key, int.MaxValue)));
+        Editor.Show(entries.Select(entry => entry.IsPlanned ? entry : ordered.Dequeue()).ToArray(), _draft);
+        WheelPlannedHint.Visibility = entries.Any(entry => entry.IsPlanned) ? Visibility.Visible : Visibility.Collapsed;
         bool changed = !_draft.SetEquals(_vm.HiddenOptions) || !_draftOrder.SequenceEqual(_vm.OptionOrder);
         UnsavedText.Visibility = changed ? Visibility.Visible : Visibility.Collapsed;
         SaveWheelButton.IsEnabled = UndoWheelButton.IsEnabled = changed;
