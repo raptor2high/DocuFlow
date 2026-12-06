@@ -10,7 +10,11 @@ namespace DocuFlow.Windows.Shell;
 public enum ClosedTargetKind { Folder, Document, App, PackagedApp }
 public enum ClosedTargetResult { Opened, Missing, Failed }
 
-public sealed record ClosedTarget(ClosedTargetKind Kind, string Target, string Name, string Detail);
+public sealed record ClosedTarget(ClosedTargetKind Kind, string Target, string Name, string Detail)
+{
+    public string? IconPath { get; init; }
+    public DateTimeOffset? ClosedAt { get; init; }
+}
 
 internal readonly record struct ClosedWindow(IntPtr Handle, uint ProcessId, uint ThreadId, string ClassName, string Caption);
 
@@ -51,16 +55,16 @@ public static class ClosedWindowTargets
     {
         if (ReadAppIdentity(window.Handle, window.ProcessId, window.ClassName) is not { } identity) return (null, null);
         var (executable, appId) = identity;
-        string baseName = Path.GetFileNameWithoutExtension(executable);
-        if (AppHosts.Contains(baseName) || !IsDrivePath(executable) ||
-            !Path.GetExtension(executable).Equals(".exe", StringComparison.OrdinalIgnoreCase)) return (null, null);
+        var app = AppTarget(identity);
+        if (app is null) return (null, null);
 
-        string name = FileVersionInfo.GetVersionInfo(executable).FileDescription?.Trim() is { Length: > 0 } description
-            ? description : baseName;
-        if (name.Equals(Path.GetFileName(executable), StringComparison.OrdinalIgnoreCase)) name = baseName;
-        var app = appId is null
-            ? new ClosedTarget(ClosedTargetKind.App, executable, name, "App")
-            : new ClosedTarget(ClosedTargetKind.PackagedApp, appId, name, "App");
+        try
+        {
+            if (FileVersionInfo.GetVersionInfo(executable).FileDescription?.Trim() is { Length: > 0 } description &&
+                !description.Equals(Path.GetFileName(executable), StringComparison.OrdinalIgnoreCase))
+                app = app with { Name = description };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception) { }
         if (!RecentFileCatalog.WindowsHistoryEnabled) return (app, null);
 
         string caption = window.Caption.TrimStart('*', ' ');
@@ -72,6 +76,17 @@ public static class ClosedWindowTargets
             ? new ClosedTarget(ClosedTargetKind.Document, matches[0], Path.GetFileName(matches[0]), Path.GetDirectoryName(matches[0]) ?? "")
             : null;
         return (app, document);
+    }
+
+    internal static ClosedTarget? AppTarget(AppWindowIdentity identity)
+    {
+        var (executable, appId) = identity;
+        string name = Path.GetFileNameWithoutExtension(executable);
+        if (AppHosts.Contains(name) || !IsDrivePath(executable) ||
+            !Path.GetExtension(executable).Equals(".exe", StringComparison.OrdinalIgnoreCase)) return null;
+
+        return new ClosedTarget(appId is null ? ClosedTargetKind.App : ClosedTargetKind.PackagedApp,
+            appId ?? executable, name, "App") { IconPath = executable };
     }
 
     internal static AppWindowIdentity? ReadAppIdentity(IntPtr window, uint ownerProcess, string windowClass)

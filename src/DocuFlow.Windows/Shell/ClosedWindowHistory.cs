@@ -69,7 +69,11 @@ public sealed class ClosedWindowHistory : IDisposable
         {
             if (_windows.Count >= MaxObserved) Forget(_windows.First().Key);
             Forget(handle);
-            _windows.Add(handle, new Observation(window));
+            var observation = new Observation(window);
+            // Keep a launch target as soon as a window is observed. A quick close can beat the background document lookup.
+            if (window.ClassName != "CabinetWClass" && ClosedWindowTargets.ReadAppIdentity(handle, window.ProcessId, window.ClassName) is { } identity)
+                observation.App = ClosedWindowTargets.AppTarget(identity);
+            _windows.Add(handle, observation);
             return;
         }
         if (state.Window == window) return;
@@ -103,7 +107,7 @@ public sealed class ClosedWindowHistory : IDisposable
     private void Remember(ClosedTarget target)
     {
         _history.RemoveAll(previous => previous.Kind == target.Kind && previous.Target.Equals(target.Target, StringComparison.OrdinalIgnoreCase));
-        _history.Insert(0, target);
+        _history.Insert(0, target with { ClosedAt = DateTimeOffset.UtcNow });
         if (_history.Count > Limit) _history.RemoveAt(Limit);
     }
 
@@ -130,7 +134,7 @@ public sealed class ClosedWindowHistory : IDisposable
                 if (!_windows.TryGetValue(window.Handle, out var current) || current != state || state.Window != window) continue;
                 state.Dirty = false;
                 state.LastRead = now;
-                state.App = results[i].App;
+                state.App = results[i].App ?? state.App;
                 state.Document = results[i].Document;
                 foreach (var (tab, folder) in results[i].Folders)
                     _folders[tab] = (window.Handle, folder);

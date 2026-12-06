@@ -23,10 +23,11 @@ public static class RecycleBinHistory
         for (int index = 0; index < count; index++)
         {
             token.ThrowIfCancellationRequested();
-            object? item = items.Item(index);
-            if (item is null) continue;
+            object? item = null;
             try
             {
+                item = items.Item(index);
+                if (item is null) continue;
                 if (Describe(item) is not { } entry) continue;
                 int position = newest.FindIndex(saved => saved.DeletedAt < entry.DeletedAt ||
                     (saved.DeletedAt == entry.DeletedAt && StringComparer.Ordinal.Compare(saved.Id, entry.Id) > 0));
@@ -42,6 +43,8 @@ public static class RecycleBinHistory
 
     public static RecycleRestore Restore(RecycledItem entry, CancellationToken token) => VisitItems(items =>
     {
+        token.ThrowIfCancellationRequested();
+        if (!IsDrivePath(entry.Id) || !Exists(entry.Id)) return RecycleRestore.Missing;
         int count = items.Count;
         for (int index = 0; index < count; index++)
         {
@@ -57,7 +60,7 @@ public static class RecycleBinHistory
                 token.ThrowIfCancellationRequested();
                 // Use the same Restore action as Explorer, including Windows' own conflict handling.
                 shellItem.InvokeVerb("undelete");
-                for (int poll = 0; poll < 25; poll++)
+                for (int poll = 0; poll < 60; poll++)
                 {
                     if (!Exists(entry.Id))
                         return Exists(entry.OriginalPath) ? RecycleRestore.Restored : RecycleRestore.Missing;
