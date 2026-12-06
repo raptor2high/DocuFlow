@@ -193,6 +193,12 @@ public partial class SettingsWindow
             pending.RemoveAll(item => item.TryReset());
         } while (pending.Count > 0 && pending.Count < previousCount);
 
+        if (pending.Count > 1)
+        {
+            var resetCycles = _vm.ResetShortcutCycles(pending.Select(item => item.Default).ToArray());
+            pending.RemoveAll(item => resetCycles.Contains(item.Default));
+        }
+
         if (pending.Count == 0)
         {
             ShowKeysResetStatus($"Default restored. The wheel uses {KeyCombo.Display(KeyCombo.DefaultWheel)}. The other shortcuts use their defaults.");
@@ -291,11 +297,11 @@ public partial class SettingsWindow
         return toggle;
     }
 
-    private static StackPanel KeyControls(Button button, CheckBox toggle)
+    private static StackPanel KeyControls(FrameworkElement shortcut, CheckBox toggle)
     {
         toggle.Margin = new Thickness(10, 0, 0, 0);
         var controls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        controls.Children.Add(button);
+        controls.Children.Add(shortcut);
         controls.Children.Add(toggle);
         return controls;
     }

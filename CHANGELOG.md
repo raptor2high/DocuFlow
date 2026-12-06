@@ -435,3 +435,8 @@ This log starts with the Settings redesign during MVP development. Add future en
 - Just Closed opens as a circular wheel with up to eight recently closed apps, saved documents, and File Explorer folders. Hover for the name and closure time. Click a slice to reopen it, or click the centre or press Esc to close the wheel.
 - Improved capture when a window closes before DocuFlow finishes looking up its details. History stays optional and only lasts for the current session.
 - Checked reopening a desktop app, a saved Notepad document, and a File Explorer folder. Also checked Explorer tab tracking, missing folders, and both themes.
+
+## 070 — Fix Keys reset and Peek label
+
+- **Reset all keys** now restores defaults when DocuFlow shortcuts were swapped. It keeps each shortcut’s On or Off setting. If another app holds a key needed for the swap, DocuFlow keeps the saved assignments and reports the conflict.
+- **Peek** now shows **Space** as its built-in shortcut, with a hint explaining where it works. The Peek switch still turns the shortcut on or off.

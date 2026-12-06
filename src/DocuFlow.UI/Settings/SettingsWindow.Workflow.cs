@@ -27,7 +27,19 @@ public partial class SettingsWindow
         const string description = "Preview text files, images, PDFs and media, or see details for other items.";
         if (keyCard)
         {
-            var labels = AddKeyCard("\uE7B3", "Peek", description, KeyControls(WorkflowButton("Space", planned: true), toggle));
+            var spaceLabel = WorkflowText("Space", "Orbit.Text.Body");
+            spaceLabel.TextAlignment = TextAlignment.Center;
+            AutomationProperties.SetHelpText(spaceLabel, "Built-in Peek shortcut for File Explorer and the desktop.");
+            var space = new Border
+            {
+                Width = 152, MinHeight = 34, Padding = new Thickness(8, 3, 8, 3), CornerRadius = new CornerRadius(4),
+                BorderThickness = new Thickness(1), Child = spaceLabel,
+                ToolTip = "Press Space to open or close Peek in File Explorer or on the desktop.",
+            };
+            space.SetResourceReference(Border.BackgroundProperty, "Orbit.SurfaceAlt");
+            space.SetResourceReference(Border.BorderBrushProperty, "Orbit.Stroke");
+            spaceLabel.VerticalAlignment = VerticalAlignment.Center;
+            var labels = AddKeyCard("\uE7B3", "Peek", description, KeyControls(space, toggle));
             var status = KeyStatus("");
             status.SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.PeekShortcutStatus)));
             labels.Children.Add(status);
