@@ -843,9 +843,9 @@ public sealed class SettingsViewModel : ObservableObject
 
     // ---- Conversions
     public bool OutputBeside { get => S.OutputLocation == OutputLocation.BesideOriginal; set { if (value) Set(s => s.OutputLocation = OutputLocation.BesideOriginal, nameof(OutputBeside), nameof(OutputToFolder)); } }
-    public bool OutputToFolder { get => S.OutputLocation == OutputLocation.Folder; set { if (value && S.OutputFolder is not null) Set(s => s.OutputLocation = OutputLocation.Folder, nameof(OutputBeside), nameof(OutputToFolder)); } }
-    public string OutputFolderText => S.OutputFolder ?? "No folder chosen";
-    public bool HasOutputFolder => S.OutputFolder is not null;
+    public bool OutputToFolder { get => S.OutputLocation == OutputLocation.Folder; set { if (value && HasOutputFolder) Set(s => s.OutputLocation = OutputLocation.Folder, nameof(OutputBeside), nameof(OutputToFolder)); } }
+    public string OutputFolderText => HasOutputFolder ? S.OutputFolder! : "No folder chosen";
+    public bool HasOutputFolder => !string.IsNullOrWhiteSpace(S.OutputFolder);
 
     public void ChooseOutputFolder(string folder) =>
         Set(s => { s.OutputFolder = folder; s.OutputLocation = OutputLocation.Folder; },
@@ -855,10 +855,12 @@ public sealed class SettingsViewModel : ObservableObject
     public bool Quality85 { get => S.JpegQuality == 85; set { if (value) SetQuality(85); } }
     public bool Quality92 { get => S.JpegQuality == 92; set { if (value) SetQuality(92); } }
     public bool Quality100 { get => S.JpegQuality == 100; set { if (value) SetQuality(100); } }
-    private void SetQuality(int q) => Set(s => s.JpegQuality = q, nameof(Quality75), nameof(Quality85), nameof(Quality92), nameof(Quality100));
+    public string JpgQualityHint => S.JpegQuality is 75 or 85 or 92 or 100
+        ? "Default quality for new JPG images."
+        : $"Current custom quality: {S.JpegQuality}. Choose a preset to replace it.";
+    private void SetQuality(int q) => Set(s => s.JpegQuality = q, nameof(Quality75), nameof(Quality85), nameof(Quality92), nameof(Quality100), nameof(JpgQualityHint));
 
-    public IReadOnlyList<CapabilityRow> Capabilities =>
-        _host.Capabilities.Select(c => new CapabilityRow(c.Category, c.Detail)).ToList();
+    public IReadOnlyList<CapabilityRow> Capabilities => ConversionCapabilities.Rows;
 
     // ---- Advanced
     public bool ExtendedDragDetection { get => S.ExtendedDragDetection; set => Set(s => s.ExtendedDragDetection = value, nameof(ExtendedDragDetection)); }

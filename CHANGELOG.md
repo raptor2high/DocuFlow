@@ -446,3 +446,16 @@ This log starts with the Settings redesign during MVP development. Add future en
 - Settings → Wheel now previews Convert, Tools, and Actions for Photos, Video, Audio, PDF, Documents, Archives, and Any file wherever those modes apply.
 - Added dimmed placeholders for upcoming tools and formats, plus planned controls for Simple layout and choosing the starting mode. New file actions will be built one at a time.
 - You can still hide or rearrange available slices and use Reset, Undo changes, or Save. Planned slices appear only in Settings.
+
+## 072 — Build Conversions settings
+
+- Added help for where new files go and how each JPG quality setting affects the result. Choose a folder once and switch between it and saving beside the original whenever needed.
+- Added planned cards for Your presets and Watch folders. The list below them shows supported formats and wraps long descriptions to fit the window.
+
+## 073 — Complete Conversions details
+
+- Added all 35 rows from the Conversions reference, from image formats through Web pages. Features and formats still in development are marked Planned, and CorelDRAW conversion says when it needs the drawing reader.
+
+## 074 — Match static Conversions reference
+
+- The 35 rows now show the reference descriptions in their original order, with no status labels. The list is titled Formats and tools reference.

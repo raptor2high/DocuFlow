@@ -794,20 +794,30 @@
                             <DockPanel>
                                 <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE8B7;" />
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Where new files are saved" Style="{StaticResource RowTitle}" />
-                                    <TextBlock Text="Originals are never changed or overwritten; name clashes get a number, like 'photo (2).png'." Style="{StaticResource RowHint}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Where new files are saved" Style="{StaticResource RowTitle}" />
+                                        <Button Style="{StaticResource SettingHelpButton}" Tag="Where new files are saved"
+                                                AutomationProperties.HelpText="Save beside the original to find each result in the same folder.&#10;Choose a folder to collect results from different locations in one place." />
+                                    </StackPanel>
+                                    <TextBlock Text="Converting keeps your originals. If a name is taken, DocuFlow adds a number, like photo (2).png."
+                                               Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </DockPanel>
                             <StackPanel Margin="36,12,0,0">
-                                <RadioButton GroupName="Output" IsChecked="{Binding OutputBeside}" Margin="0,0,0,8">
+                                <RadioButton GroupName="Output" IsChecked="{Binding OutputBeside, Mode=TwoWay}" Margin="0,0,0,10"
+                                             AutomationProperties.Name="Next to the original file">
                                     <TextBlock Text="Next to the original file" Style="{StaticResource Orbit.Text.Body}" />
                                 </RadioButton>
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="Choose folder…" Style="{StaticResource Orbit.Button.Standard}" Click="OnChooseFolder" />
-                                    <RadioButton GroupName="Output" IsChecked="{Binding OutputToFolder}" IsEnabled="{Binding HasOutputFolder}" VerticalAlignment="Center">
+                                    <Button DockPanel.Dock="Right" Content="Choose folder…" Style="{StaticResource Orbit.Button.Standard}"
+                                            Margin="12,0,0,0" VerticalAlignment="Center" Click="OnChooseFolder" />
+                                    <RadioButton GroupName="Output" IsChecked="{Binding OutputToFolder, Mode=TwoWay}" IsEnabled="{Binding HasOutputFolder}"
+                                                 AutomationProperties.Name="In one folder" AutomationProperties.HelpText="{Binding OutputFolderText}"
+                                                 VerticalAlignment="Center">
                                         <StackPanel>
                                             <TextBlock Text="In one folder" Style="{StaticResource Orbit.Text.Body}" />
-                                            <TextBlock Text="{Binding OutputFolderText}" Style="{StaticResource Orbit.Text.Caption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="380" />
+                                            <TextBlock Text="{Binding OutputFolderText}" ToolTip="{Binding OutputFolderText}" Style="{StaticResource Orbit.Text.Caption}"
+                                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                                         </StackPanel>
                                     </RadioButton>
                                 </DockPanel>
@@ -817,7 +827,8 @@
                     <Border Style="{StaticResource SettingsCard}">
                         <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xEB9F;" />
-                            <Border DockPanel.Dock="Right" Style="{StaticResource Orbit.SegmentHost}">
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Orbit.SegmentHost}" Margin="8,0,0,0"
+                                    AutomationProperties.Name="JPG quality options">
                                 <StackPanel Orientation="Horizontal">
                                     <RadioButton Style="{StaticResource Orbit.Segment}" GroupName="Quality" Content="Smaller" IsChecked="{Binding Quality75}" ToolTip="Quality 75" />
                                     <RadioButton Style="{StaticResource Orbit.Segment}" GroupName="Quality" Content="Balanced" IsChecked="{Binding Quality85}" ToolTip="Quality 85" />
@@ -826,20 +837,57 @@
                                 </StackPanel>
                             </Border>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="JPG quality" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Used whenever a JPG is created." Style="{StaticResource RowHint}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="JPG quality" Style="{StaticResource RowTitle}" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="JPG quality"
+                                            AutomationProperties.HelpText="Smaller (75) makes lighter files for sharing. Balanced (85) keeps more detail.&#10;High (92) is the default. Maximum (100) preserves the most detail and usually makes the largest file.&#10;If you pick a target size in the wheel, that choice controls compression." />
+                                </StackPanel>
+                                <TextBlock Text="{Binding JpgQualityHint}" Style="{StaticResource RowHint}" Margin="0,2,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
-                    <TextBlock Text="Available in this version" Style="{StaticResource Orbit.SectionHeader}" />
+                    <TextBlock Text="Your presets" Style="{StaticResource Orbit.SectionHeader}" />
+                    <Border Style="{StaticResource SettingsCard}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE72E;" />
+                            <TextBlock DockPanel.Dock="Right" Text="Planned" Style="{StaticResource Orbit.Text.Caption}"
+                                       VerticalAlignment="Center" Margin="16,0,0,0" />
+                            <StackPanel VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Your own Convert options" Style="{StaticResource RowTitle}" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Your own Convert options"
+                                            AutomationProperties.HelpText="A preset will combine a format, size and quality in one wheel option, such as a 1080 px JPG for sharing." />
+                                </StackPanel>
+                                <TextBlock Text="Save a format, size and quality together as one wheel option." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock Text="Watch folders" Style="{StaticResource Orbit.SectionHeader}" />
+                    <Border Style="{StaticResource SettingsCard}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE72E;" />
+                            <TextBlock DockPanel.Dock="Right" Text="Planned" Style="{StaticResource Orbit.Text.Caption}"
+                                       VerticalAlignment="Center" Margin="16,0,0,0" />
+                            <StackPanel VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Automatically convert new files" Style="{StaticResource RowTitle}" />
+                                    <Button Style="{StaticResource SettingHelpButton}" Tag="Automatically convert new files"
+                                            AutomationProperties.HelpText="A watch folder will apply a conversion you choose to new files, such as making a WebP copy of every new screenshot." />
+                                </StackPanel>
+                                <TextBlock Text="Choose a folder and a conversion to run when new files arrive." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock Text="Formats and tools reference" Style="{StaticResource Orbit.SectionHeader}" />
                     <Border Style="{StaticResource SettingsCard}" Padding="16,10">
                         <ItemsControl ItemsSource="{Binding Capabilities}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Margin="0,6">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="140" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Category}" Style="{StaticResource Orbit.Text.BodyStrong}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Orbit.Text.Body}" Foreground="{DynamicResource Orbit.TextSecondary}" />
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="140" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Category}" Style="{StaticResource Orbit.Text.BodyStrong}" TextWrapping="Wrap" Margin="0,0,12,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Orbit.Text.Body}" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource Orbit.TextSecondary}" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
