@@ -1,16 +1,22 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 
 namespace DocuFlow.UI.Settings;
 
-public partial class PeekDemo : UserControl
+internal partial class LoopingDemo : UserControl
 {
-    private static readonly Uri PreviewSource = new(Path.Combine(AppContext.BaseDirectory, "Assets", "peek-preview.mp4"));
+    private readonly Uri _previewSource;
 
-    public PeekDemo()
+    public LoopingDemo(string name, string fileName, int width, int height)
     {
+        _previewSource = new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", fileName));
         InitializeComponent();
+        Frame.Width = width;
+        Frame.Height = height;
+        AutomationProperties.SetName(this, $"{name} demonstration");
+        Unavailable.Text = $"The {name} preview couldn’t play.";
         Loaded += (_, _) => UpdatePlayback();
         IsVisibleChanged += (_, _) => UpdatePlayback();
     }
@@ -27,7 +33,7 @@ public partial class PeekDemo : UserControl
         if (Video.Source is not null) return;
 
         Unavailable.Visibility = Visibility.Collapsed;
-        Video.Source = PreviewSource;
+        Video.Source = _previewSource;
         Video.Play();
     }
 

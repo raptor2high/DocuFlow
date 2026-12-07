@@ -16,7 +16,7 @@ public partial class SettingsWindow
     private void AddSleepAppSettings()
     {
         AddKeysSection("SLEEP IN THESE APPS");
-        Keys.Children.Add(WorkflowText("While a listed app is in focus, DocuFlow’s keys and mouse buttons go to that app. The drag trigger and Peek also pause. DocuFlow resumes when you switch away.", "RowHint"));
+        Keys.Children.Add(WorkflowText("While a listed app is in focus, DocuFlow’s keys and mouse buttons go to that app. The drag trigger, Peek and screen corners also pause. DocuFlow resumes when you switch away.", "RowHint"));
         _sleepAppsList = new StackPanel();
         Keys.Children.Add(_sleepAppsList);
         var addApp = WorkflowButton("Add an app");

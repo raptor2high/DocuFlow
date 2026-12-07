@@ -38,7 +38,7 @@ public partial class SettingsWindow
             new("Scenes", "Scenes", "\uE7FC", "workspace presets"),
             new("Snippets", "Text snippets", "\uE8D2", "clipboard text"),
             new("Peek", "Peek", "\uE890", "preview file"),
-            new("ScreenCorners", "Screen corners", "\uE740", "hot corners actions"),
+            new("ScreenCorners", "Screen corners", "\uE740", "hot corners actions drag drop OneDrive USB copy move print share corner app"),
         ]),
         new("App",
         [
@@ -53,7 +53,6 @@ public partial class SettingsWindow
     private static readonly Dictionary<string, PlannedFeature> PlannedFeatures = new(StringComparer.Ordinal)
     {
         ["Snippets"] = new("Keep reusable text within easy reach.", "Snippet library", "Add snippet"),
-        ["ScreenCorners"] = new("Assign a command to a corner of the screen.", "Corner actions", "Assign action"),
         ["Upgrade"] = new("Manage access to DocuFlow Pro.", "DocuFlow Pro", "View plans"),
         ["Support"] = new("Help support the development of DocuFlow.", "Contribute to DocuFlow", "Contribute"),
         ["Tutorials"] = new("Browse guided lessons for DocuFlow.", "Tutorial library", "Browse tutorials"),
@@ -150,6 +149,7 @@ public partial class SettingsWindow
             FeatureAction.Content = feature.Action;
         }
         if (entry.Page == "Wheel") BuildWheelPage();
+        if (entry.Page == "ScreenCorners") BuildScreenCornersPage();
 
         foreach (UIElement child in Pages.Children)
             child.Visibility = child is FrameworkElement element && element.Name == visible ? Visibility.Visible : Visibility.Collapsed;

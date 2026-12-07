@@ -61,6 +61,13 @@ public sealed class AppSettings
     public bool InputLockMouse { get; set; } = true;
     public string InputLockShortcut { get; set; } = KeyCombo.DefaultInputLock;
     public AppSleepRule[] SleepApps { get; set; } = [];
+    public bool ScreenCornersEnabled { get; set; }
+    public Dictionary<ScreenCorner, CornerAssignment> ScreenCornerAssignments { get; set; } = [];
+    public bool CornerAppEnabled { get; set; }
+    public CornerLaunchTarget CornerApp { get; set; } = CornerLaunchTarget.Default;
+
+    public CornerAssignment AssignmentFor(ScreenCorner corner) =>
+        ScreenCornerAssignments.GetValueOrDefault(corner) ?? CornerAssignment.DefaultFor(corner);
     /// <summary>Letting go of a drag in the wheel's centre keeps the wheel open, to choose with clicks instead of holding.</summary>
     public bool KeepOpenOnCentre { get; set; }
     /// <summary>Ctrl+Alt+Space with nothing selected opens the wheel for what's on the clipboard: copied files or an image.</summary>
@@ -131,6 +138,7 @@ public sealed class AppSettings
         copy.CustomActions = CustomActions.Select(a => a.Clone()).ToArray();
         copy.ShortcutMacros = ShortcutMacros.Select(macro => macro with { StepIds = [.. macro.StepIds] }).ToArray();
         copy.SleepApps = [.. SleepApps];
+        copy.ScreenCornerAssignments = new(ScreenCornerAssignments);
         return copy;
     }
 
@@ -178,6 +186,9 @@ public sealed class AppSettings
             ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultInputLock;
         SleepApps = (SleepApps ?? []).Select(rule => rule?.Normalize()).OfType<AppSleepRule>()
             .DistinctBy(rule => rule.Identity, StringComparer.OrdinalIgnoreCase).ToArray();
+        ScreenCornerAssignments = (ScreenCornerAssignments ?? []).Where(p => Enum.IsDefined(p.Key) && p.Value is not null)
+            .ToDictionary(p => p.Key, p => p.Value.Normalize());
+        CornerApp = CornerApp?.Normalize() ?? CornerLaunchTarget.Default;
         ShortcutMacros = (ShortcutMacros ?? []).Select(macro => macro?.Normalize()).OfType<ShortcutMacro>()
             .DistinctBy(macro => macro.Id).ToArray();
         if (OutputLocation == OutputLocation.Folder && string.IsNullOrWhiteSpace(OutputFolder))

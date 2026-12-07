@@ -4,8 +4,8 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
-    <Resource Include="Assets\**\*" Exclude="Assets\peek-preview.mp4" />
-    <Content Include="Assets\peek-preview.mp4" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\peek-preview.mp4;Assets\screen-corners-preview.mp4" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Resource Include="Assets\**\*" Exclude="@(Content)" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../DocuFlow.Core/DocuFlow.Core.csproj" />

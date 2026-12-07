@@ -71,6 +71,7 @@ public sealed class DragSessionDetector : IDisposable
     }
 
     public bool IsArmed => Armed && DragButtonDown;
+    public bool HasNativeDrag => _imageArmed || _oleArmed;
 
     private bool Armed => _imageArmed || _oleArmed || _hookArmed;
 

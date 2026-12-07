@@ -42,6 +42,7 @@ public partial class App
 
     private void RefreshInputAvailability()
     {
+        ApplyScreenCorners();
         if (_detector is not null)
         {
             _detector.Enabled = !InputsSuspended;

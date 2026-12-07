@@ -476,3 +476,21 @@ This log starts with the Settings redesign during MVP development. Add future en
 ## 078 — Update the Peek video
 
 - The Peek video uses DocuFlow’s dark blue background, with the Echo watermark removed.
+
+## 079 — Add Screen corners
+
+- Assign each corner to copy files to OneDrive, a USB drive or a folder, or to open Print or Share. A chosen folder can move files instead. A copy gets a new name if the destination already has a file with that name.
+- The separate Corner app switch puts an app or folder one click away from the bottom-right corner. Both switches start off and respect Pause and Sleep in these apps.
+- The settings page has an empty space for the upcoming demo video.
+
+## 080 — Animate Screen corners
+
+- The drop targets and corner app launcher now grow out from the edge as quarter circles. They glow under the pointer or when a file can be dropped on them.
+
+## 081 — Soften the corner glow
+
+- The glow follows the curved edge and fades out where it meets the screen edges.
+
+## 082 — Add the Screen corners preview
+
+- The supplied demo loops while the Screen corners page is open. Removed the watermark from the bottom-left corner.

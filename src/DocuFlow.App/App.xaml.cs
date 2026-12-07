@@ -198,6 +198,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         }
 
         ApplyAppSleepRules(refreshInputs: false);
+        ApplyScreenCorners();
         TryApplyHotkey(_settings.KeyboardShortcut, _settings.WheelShortcut);
         RetryDockShortcut();
         RetryScenesShortcut();
@@ -332,6 +333,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
 
     protected override void OnExit(ExitEventArgs e)
     {
+        CloseScreenCorners();
         _foregroundApps?.Dispose();
         EndInputLock();
         _inputLockHotkey?.Dispose();
@@ -389,6 +391,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         change(_settings);
         _settings.Normalize();
         if (!before.SleepApps.SequenceEqual(_settings.SleepApps)) ApplyAppSleepRules();
+        if (CornerSettingsChanged(before, _settings)) ApplyScreenCorners();
 
         if (before.Theme != _settings.Theme || before.GlassLook != _settings.GlassLook ||
             before.UseWindowsAccent != _settings.UseWindowsAccent)
@@ -554,6 +557,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
             defaults.WheelShortcut = _settings.WheelShortcut;
         _settings = defaults;
         ApplyAppSleepRules();
+        ApplyScreenCorners();
         CloseDock();
         RetryDockShortcut();
         CloseScenesPicker();

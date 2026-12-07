@@ -10,7 +10,7 @@ public partial class SettingsWindow
     private void BuildPeekPage()
     {
         AddWorkflowHeader(Peek, "Peek", "Select a file in File Explorer or on your desktop and press Space to see a larger preview.");
-        Peek.Children.Add(new PeekDemo { Margin = new Thickness(0, 14, 0, 25) });
+        Peek.Children.Add(new LoopingDemo("Peek", "peek-preview.mp4", 670, 356) { Margin = new Thickness(0, 14, 0, 25) });
 
         var toggle = KeyToggle("Peek with Space", planned: false);
         toggle.SetBinding(CheckBox.IsCheckedProperty, new Binding(nameof(SettingsViewModel.PeekEnabled)) { Mode = BindingMode.TwoWay });

@@ -748,6 +748,24 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     internal IReadOnlyList<AppSleepRule> SleepApps => S.SleepApps;
+    public bool ScreenCornersEnabled
+    {
+        get => S.ScreenCornersEnabled;
+        set => Set(s => s.ScreenCornersEnabled = value, nameof(ScreenCornersEnabled));
+    }
+
+    public bool CornerAppEnabled
+    {
+        get => S.CornerAppEnabled;
+        set => Set(s => s.CornerAppEnabled = value, nameof(CornerAppEnabled));
+    }
+
+    internal CornerLaunchTarget CornerApp => S.CornerApp;
+    internal void SetCornerApp(CornerLaunchTarget app) => Set(s => s.CornerApp = app);
+    internal CornerAssignment AssignmentFor(ScreenCorner corner) => S.AssignmentFor(corner);
+    internal void SetCornerAssignment(ScreenCorner corner, CornerAssignment assignment) =>
+        Set(s => s.ScreenCornerAssignments[corner] = assignment);
+
     internal bool IsSleepAppListed(AppSleepRule app) => SleepApps.Any(existing =>
         existing.Identity.Equals(app.Identity, StringComparison.OrdinalIgnoreCase) ||
         existing.Executable.Equals(app.Executable, StringComparison.OrdinalIgnoreCase));
