@@ -624,6 +624,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
     /// <summary>The Store version has no updater of its own: these open the Store's Downloads page.</summary>
     public bool StoreManagedUpdates => AppPackage.IsPackaged;
     public bool CanUpdate => StoreManagedUpdates || _updates is not null;
+    public bool CanSetAutomaticInstall => _updates is not null && UpdateManager.IsInstalled;
 
     public void UpdateButtonClicked()
     {

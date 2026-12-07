@@ -429,6 +429,7 @@
                 <StackPanel x:Name="EditorPage" Style="{StaticResource Page}" />
                 <StackPanel x:Name="Wheels" Style="{StaticResource Page}" />
                 <StackPanel x:Name="Scenes" Style="{StaticResource Page}" />
+                <StackPanel x:Name="Snippets" Style="{StaticResource Page}" />
                 <StackPanel x:Name="Peek" Style="{StaticResource Page}" />
                 <StackPanel x:Name="ScreenCorners" Style="{StaticResource Page}" />
 
@@ -921,27 +922,64 @@
 
                 <!-- About -->
                 <StackPanel x:Name="About" Style="{StaticResource Page}">
-                    <Border Style="{StaticResource SettingsCard}" Background="{DynamicResource Orbit.BrandPanel}" Padding="24,22">
+                    <Border Style="{StaticResource SettingsCard}" Background="{DynamicResource Orbit.BrandPanel}" Padding="26,23" MinHeight="132">
                         <DockPanel>
-                            <Image DockPanel.Dock="Left" Source="pack://application:,,,/DocuFlow.UI;component/Assets/docuflow-logo-256.png" Width="72" Height="72" Margin="0,0,20,0" />
+                            <Image DockPanel.Dock="Left" Source="pack://application:,,,/DocuFlow.UI;component/Assets/docuflow-logo-256.png" Width="76" Height="76" Margin="0,0,22,0" />
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="DocuFlow" Style="{StaticResource Orbit.Text.Title}" />
+                                <TextBlock Text="DocuFlow" Style="{StaticResource Orbit.Text.Title}" AutomationProperties.HeadingLevel="Level1" />
                                 <TextBlock Text="Your files. Your flow." Style="{StaticResource Orbit.Text.Body}" Foreground="{DynamicResource Orbit.TextSecondary}" />
-                                <TextBlock Text="{Binding VersionText}" Style="{StaticResource Orbit.Text.Caption}" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding VersionText}" Style="{StaticResource Orbit.Text.Caption}" Foreground="{DynamicResource Orbit.AccentText}" Margin="0,7,0,0" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
                     <Border Style="{StaticResource SettingsCard}">
                         <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE897;" />
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
                                 <Button x:Name="CopyDetailsButton" Content="Copy details" Style="{StaticResource Orbit.Button.Standard}" Click="OnCopyDetails" Margin="0,0,8,0"
                                         ToolTip="Copies DocuFlow's version and recent problems, to paste into a message" />
-                                <Button Content="Get help" Style="{StaticResource Orbit.Button.Accent}" Click="OnGetHelp" Visibility="{Binding SupportSiteVisibility}" />
+                                <Button Content="Get help" Style="{StaticResource Orbit.Button.Accent}" Click="OnGetHelp" IsEnabled="{Binding HasSupportSite}" />
                             </StackPanel>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Support details" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Copy the app version and recent errors to include in a report." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                                <DockPanel HorizontalAlignment="Left">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource SettingHelpButton}" Tag="Get help or report a problem"
+                                            AutomationProperties.HelpText="Copy details puts your DocuFlow and Windows versions and recent errors on the clipboard.&#10;Review the details before sending them with a report." />
+                                    <TextBlock Text="Get help or report a problem" Style="{StaticResource RowTitle}" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding AboutHelpHint}" Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCard}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE7E8;" />
+                            <Button DockPanel.Dock="Right" Content="Quit DocuFlow" Style="{StaticResource Orbit.Button.Standard}"
+                                    Click="OnQuitDocuFlow" VerticalAlignment="Center" Margin="8,0,0,0" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Quit DocuFlow" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Close DocuFlow and its tray icon. The wheel and shortcuts are available again when you reopen the app." Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCard}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE125;" />
+                            <Button DockPanel.Dock="Right" Content="Join our Discord" Style="{StaticResource Orbit.Button.Accent}"
+                                    IsEnabled="False" VerticalAlignment="Center" Margin="8,0,0,0" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Join the DocuFlow community" Style="{StaticResource RowTitle}" TextWrapping="Wrap" />
+                                <TextBlock Text="Planned. A place to ask questions, share tips, and follow updates." Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCard}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xEB51;" />
+                            <Button DockPanel.Dock="Right" Content="See the upgrade" Style="{StaticResource Orbit.Button.Standard}"
+                                    IsEnabled="{Binding CanShowAboutUpgrade}" Click="OnSeeAboutUpgrade" VerticalAlignment="Center" Margin="8,0,0,0" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Support DocuFlow" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="{Binding AboutUpgradeHint}" Style="{StaticResource RowHint}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -959,7 +997,7 @@
                         <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE895;" />
                             <Button DockPanel.Dock="Right" Content="{Binding UpdateButtonText}" Style="{StaticResource Orbit.Button.Standard}"
-                                    Command="{Binding UpdateCommand}" IsEnabled="{Binding UpdateButtonEnabled}" Visibility="{Binding UpdateButtonVisibility}" VerticalAlignment="Center" />
+                                    Command="{Binding UpdateCommand}" IsEnabled="{Binding UpdateButtonEnabled}" VerticalAlignment="Center" Margin="8,0,0,0" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Updates" Style="{StaticResource RowTitle}" />
                                 <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource RowHint}" />
@@ -976,13 +1014,28 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
-                    <Border Style="{StaticResource SettingsCard}" Visibility="{Binding UpdateSwitchesVisibility}">
+                    <Border Style="{StaticResource SettingsCard}">
                         <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE896;" />
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding AutoInstallUpdates}" AutomationProperties.Name="Install updates automatically" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsEnabled="{Binding CanSetAutomaticInstall}"
+                                      IsChecked="{Binding AutoInstallUpdates}" AutomationProperties.Name="Install updates automatically" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Install updates automatically" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Updates download quietly, are checked against their published checksum, and install the next time you're not using DocuFlow. It restarts in a few seconds with your settings. Turn off to be asked first." Style="{StaticResource RowHint}" />
+                                <TextBlock Text="{Binding AutomaticInstallHint}" Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCard}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE789;" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                <Button Content="See what’s new" Style="{StaticResource Orbit.Button.Standard}" IsEnabled="False" Margin="0,0,10,0" />
+                                <CheckBox Style="{StaticResource Orbit.ToggleSwitch}" IsEnabled="False" IsChecked="False"
+                                          AutomationProperties.Name="Show What’s new after updates" />
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Show What’s new after updates" Style="{StaticResource RowTitle}" TextWrapping="Wrap" />
+                                <TextBlock Text="Off. The old startup announcement has been removed. A release notes view is planned." Style="{StaticResource RowHint}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -991,7 +1044,7 @@
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE72E;" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Private by design" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Everything runs on this PC. DocuFlow processes files locally and collects no telemetry." Style="{StaticResource RowHint}" />
+                                <TextBlock Text="DocuFlow processes files on this PC and needs no account. It connects for features such as checking for updates or opening a web service you choose. This build collects no usage statistics." Style="{StaticResource RowHint}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>

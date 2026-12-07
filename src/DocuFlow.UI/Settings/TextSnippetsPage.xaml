@@ -1,0 +1,143 @@
+<UserControl x:Class="DocuFlow.UI.Settings.TextSnippetsPage" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="SnippetsCard" TargetType="Border" BasedOn="{StaticResource Orbit.Card}">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style x:Key="StepBadge" TargetType="Border">
+            <Setter Property="Width" Value="23" />
+            <Setter Property="Height" Value="23" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Margin" Value="0,0,9,0" />
+            <Setter Property="Background" Value="{DynamicResource Orbit.AccentSubtle}" />
+        </Style>
+        <Style x:Key="StepNumber" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Text.Caption}">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource Orbit.AccentText}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="SnippetField" TargetType="TextBox">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="9,4" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource Orbit.TextPrimary}" />
+            <Setter Property="Background" Value="{DynamicResource Orbit.SurfaceAlt}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Orbit.StrokeStrong}" />
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <DockPanel Margin="2,0,2,5">
+            <TextBlock DockPanel.Dock="Right" Text="UI preview" Style="{StaticResource Orbit.Text.Caption}"
+                       Foreground="{DynamicResource Orbit.AccentText}" VerticalAlignment="Center" Margin="12,0,0,0" />
+            <TextBlock Text="Text snippets" Style="{StaticResource Orbit.Text.Subtitle}" AutomationProperties.HeadingLevel="Level1" />
+        </DockPanel>
+        <TextBlock Text="Turn a short shortcut into text you use often. Type the shortcut, then press Tab when DocuFlow offers the text."
+                   Style="{StaticResource Orbit.Text.Caption}" Margin="2,0,2,15" />
+
+        <Border Style="{StaticResource SnippetsCard}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource Orbit.Stroke}"
+                        Background="{DynamicResource Orbit.SurfaceBase}" VerticalAlignment="Center"
+                        AutomationProperties.Name="Text snippets video preview">
+                    <Viewbox StretchDirection="DownOnly">
+                        <Grid x:Name="SnippetPreviewSlot" Width="500" Height="240" />
+                    </Viewbox>
+                </Border>
+                <DockPanel Grid.Column="2" LastChildFill="True">
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                        <CheckBox x:Name="OfferSnippets" DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="True"
+                                  AutomationProperties.Name="Offer my snippets as I type" Margin="6,0,0,0"
+                                  Checked="OnOfferChanged" Unchecked="OnOfferChanged" />
+                        <TextBlock Text="Offer my snippets as I type" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <StackPanel>
+                        <TextBlock Text="How it works" Style="{StaticResource Orbit.Text.BodyStrong}" AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,8" />
+                        <DockPanel Margin="0,0,0,6">
+                            <Border Style="{StaticResource StepBadge}"><TextBlock Text="1" Style="{StaticResource StepNumber}" /></Border>
+                            <TextBlock Text="Add a shortcut below, like @@" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <Border Style="{StaticResource StepBadge}"><TextBlock Text="2" Style="{StaticResource StepNumber}" /></Border>
+                            <TextBlock Text="Type that shortcut where you’re writing" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel>
+                            <Border Style="{StaticResource StepBadge}"><TextBlock Text="3" Style="{StaticResource StepNumber}" /></Border>
+                            <TextBlock Text="Press Tab when the suggestion appears" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Grid>
+        </Border>
+
+        <Border Style="{StaticResource SnippetsCard}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                    <Button x:Name="AddSnippet" DockPanel.Dock="Right" Content="+ Add a snippet"
+                            Style="{StaticResource Orbit.Button.Accent}" Click="OnAddSnippet" Margin="10,0,0,0" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Your snippets" Style="{StaticResource Orbit.Text.BodyStrong}" AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock x:Name="SnippetCount" Style="{StaticResource Orbit.Text.Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel x:Name="EmptySnippets" Margin="0,19,0,6">
+                    <Border Width="52" Height="52" CornerRadius="16" HorizontalAlignment="Center"
+                            Background="{DynamicResource Orbit.AccentSubtle}">
+                        <TextBlock Text="&#xE8D2;" Style="{StaticResource Orbit.Glyph}" FontSize="24"
+                                   Foreground="{DynamicResource Orbit.AccentText}" />
+                    </Border>
+                    <TextBlock Text="No snippets yet" Style="{StaticResource Orbit.Text.BodyStrong}" TextAlignment="Center" Margin="0,10,0,4" />
+                    <TextBlock Text="Add a shortcut for an address, a sign-off, or a reply you send often. Try one of the ideas below."
+                               Style="{StaticResource Orbit.Text.Caption}" MaxWidth="430" TextAlignment="Center" />
+                </StackPanel>
+                <StackPanel x:Name="DraftRows" />
+                <WrapPanel x:Name="SnippetIdeas" Margin="0,8,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource SnippetsCard}">
+            <StackPanel>
+                <TextBlock Text="Snippets that fill themselves in" Style="{StaticResource Orbit.Text.BodyStrong}" AutomationProperties.HeadingLevel="Level2" />
+                <TextBlock Text="These fields are designed to fill in when you insert a snippet." Style="{StaticResource Orbit.Text.Caption}" Margin="0,3,0,9" />
+                <StackPanel x:Name="TokenExamples" />
+                <TextBlock x:Name="TokenExampleSentence" Style="{StaticResource Orbit.Text.Caption}" Margin="0,9,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="PracticeSuggestion" Background="{DynamicResource Orbit.AccentSubtle}" BorderBrush="{DynamicResource Orbit.StrokeStrong}"
+                BorderThickness="1" CornerRadius="8" Padding="10,4" HorizontalAlignment="Left" Margin="0,0,0,5" Visibility="Collapsed"
+                AutomationProperties.Name="Snippet suggestion preview">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="×" Style="{StaticResource Orbit.Button.Subtle}" Padding="6,1"
+                        AutomationProperties.Name="Dismiss snippet suggestion" Click="OnDismissSuggestion" />
+                <Border DockPanel.Dock="Right" CornerRadius="4" Background="{DynamicResource Orbit.SurfaceAlt}" Padding="6,1" Margin="8,0,4,0"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="Tab" Style="{StaticResource Orbit.Text.Caption}" />
+                </Border>
+                <TextBlock x:Name="PracticeSuggestionText" Style="{StaticResource Orbit.Text.BodyStrong}" VerticalAlignment="Center"
+                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="310" />
+            </DockPanel>
+        </Border>
+        <DockPanel>
+            <Button x:Name="ClearPractice" DockPanel.Dock="Right" Content="×" Style="{StaticResource Orbit.Button.Subtle}"
+                    AutomationProperties.Name="Clear practice text" Click="OnClearPractice" Margin="6,0,0,0" Visibility="Collapsed" />
+            <Grid>
+                <TextBox x:Name="PracticeInput" Style="{StaticResource SnippetField}" AutomationProperties.Name="Snippet practice"
+                         TextChanged="OnPracticeChanged" />
+                <TextBlock x:Name="PracticeHint" Style="{StaticResource Orbit.Text.Caption}" Margin="10,0"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" />
+            </Grid>
+        </DockPanel>
+        <TextBlock Text="This preview keeps drafts in this Settings window. Suggestions are only shown in the practice box and never insert text."
+                   Style="{StaticResource Orbit.Text.Caption}" Margin="2,7,0,0" />
+    </StackPanel>
+</UserControl>

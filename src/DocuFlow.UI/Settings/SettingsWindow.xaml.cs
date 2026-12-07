@@ -168,6 +168,10 @@ public partial class SettingsWindow : Window
 
     private void OnGetHelp(object sender, RoutedEventArgs e) => _vm.OpenSupport("help", "about");
 
+    private void OnQuitDocuFlow(object sender, RoutedEventArgs e) => _vm.Quit();
+
+    private void OnSeeAboutUpgrade(object sender, RoutedEventArgs e) => _vm.ShowAboutUpgrade();
+
     private void OnCopyDetails(object sender, RoutedEventArgs e)
     {
         try { Clipboard.SetDataObject(_vm.SupportDetails(), copy: true); CopyDetailsButton.Content = "Copied"; }

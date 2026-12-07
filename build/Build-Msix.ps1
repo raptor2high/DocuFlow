@@ -11,7 +11,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if ($Version.Revision -lt 0) { throw 'Use a four-part package version, such as 0.7.0.0.' }
+if ($Version.Revision -lt 0) { throw 'Use a four-part package version, such as 1.0.0.0.' }
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $makeAppx = (Get-Command $MakeAppxPath -CommandType Application).Source
 $output = (New-Item -ItemType Directory -Path $OutputDirectory -Force).FullName

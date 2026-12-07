@@ -4,7 +4,7 @@ Build from a Visual Studio developer shell with the C++ tools and Windows SDK in
 
 ```powershell
 ./build/Build-Msix.ps1 -IdentityName '<package-name>' -Publisher '<publisher>' `
-    -PublisherDisplayName '<display-name>' -Version '0.7.0.0' -Architecture x64
+    -PublisherDisplayName '<display-name>' -Version '1.0.0.0' -Architecture x64
 ```
 
 Use an ARM64 developer shell and `-Architecture arm64` to produce an ARM64 package. The script also accepts an explicit `-MakeAppxPath` and can build the Explorer DLL with Zig 0.15.2 using `-ZigPath`.

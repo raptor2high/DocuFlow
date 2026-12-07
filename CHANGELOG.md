@@ -503,3 +503,14 @@ This log starts with the Settings redesign during MVP development. Add future en
 ## 084 — Remove the What’s new popup
 
 - DocuFlow no longer opens the old mouse-shortcut announcement after startup.
+
+## 085 — Refresh About for 1.0.0
+
+- Updated the About page with the DocuFlow logo and version, support details, Quit, community, upgrade, updates, privacy, and the MIT licence.
+- Community and future release notes have placeholders. The old startup announcement stays removed.
+- Set the app version to 1.0.0 and the Windows package version to 1.0.0.0.
+
+## 086 — Build Text snippets UI
+
+- Added the Text snippets guide, empty video area, inline draft editor, starter shortcuts, and examples for the date, time, day, and clipboard fields.
+- The practice box previews suggestions in Settings. Drafts stay in the current window. System-wide expansion and saving snippets are planned.

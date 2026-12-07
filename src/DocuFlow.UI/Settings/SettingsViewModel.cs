@@ -23,6 +23,7 @@ public interface ISettingsHost
     void ShowOnboarding();
     void OpenPath(string path);
     void ResetSettings();
+    void Quit() { }
     // Updates (defaults keep design-review hosts simple)
     string UpdateStatusText => "You're up to date";
     string UpdateButtonText => "Check now";
@@ -92,6 +93,7 @@ public interface ISettingsHost
     /// <summary>The Store version: the Microsoft Store handles updates, so the update switches are hidden.</summary>
     bool StoreManagedUpdates => false;
     bool CanUpdate => false;
+    bool CanSetAutomaticInstall => false;
     bool CanRate => false;
     bool CanSwitchToStore => false;
     bool CanShowPremiumTools => false;
@@ -105,6 +107,7 @@ public interface ISettingsHost
     void RateClicked() { }
     /// <summary>The upgrade guide, opened because the user's actions reached the free limit.</summary>
     void ShowActionsUpgrade() { }
+    void ShowAboutUpgrade() { }
     /// <summary>About › Switch to the Microsoft Store version.</summary>
     void SwitchToStore() { }
     /// <summary>Opens the help form on the website ("help", "bug"), with DocuFlow's version filled in.</summary>
@@ -915,17 +918,38 @@ public sealed class SettingsViewModel : ObservableObject
 
     // ---- About
     public string VersionText => _host.VersionText;
+    public void Quit() => _host.Quit();
+    public bool CanShowAboutUpgrade => _host.CanShowPremiumTools;
+    public void ShowAboutUpgrade() => _host.ShowAboutUpgrade();
+    public string AboutUpgradeHint => CanShowAboutUpgrade
+        ? "See upgrade options and ways to support development."
+        : "Planned. See upgrade options and ways to support development.";
     public Visibility UpdateSwitchesVisibility => _host.CanUpdate && !_host.StoreManagedUpdates ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility UpdateButtonVisibility => _host.CanUpdate ? Visibility.Visible : Visibility.Collapsed;
+    public bool CanSetAutomaticInstall => _host.CanSetAutomaticInstall;
+    public string AutomaticInstallHint => _host.CanSetAutomaticInstall
+        ? "Install verified updates when DocuFlow is idle. Turn this off to choose when to install."
+        : _host.StoreManagedUpdates
+            ? "The Microsoft Store manages automatic updates for this edition."
+            : "Automatic installation is available in the installed desktop edition with an update channel.";
     public bool RateEnabled => _host.CanRate;
     public Visibility StoreSwitchVisibility => _host.CanSwitchToStore ? Visibility.Visible : Visibility.Collapsed;
     public Visibility PremiumToolsVisibility => _host.CanShowPremiumTools ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility SupportSiteVisibility => _host.HasSupportSite ? Visibility.Visible : Visibility.Collapsed;
+    public bool HasSupportSite => _host.HasSupportSite;
+    public string AboutHelpHint => HasSupportSite
+        ? "Open the support form for a question, bug, or purchase issue. Copy diagnostic details to include in your report."
+        : "Copy your version and recent errors for a report. The support form isn’t configured for this build.";
     public bool CheckForUpdates { get => S.CheckForUpdates; set => Set(s => s.CheckForUpdates = value, nameof(CheckForUpdates)); }
-    public bool AutoInstallUpdates { get => S.AutoInstallUpdates; set => Set(s => s.AutoInstallUpdates = value, nameof(AutoInstallUpdates)); }
+    public bool AutoInstallUpdates
+    {
+        get => CanSetAutomaticInstall && S.AutoInstallUpdates;
+        set
+        {
+            if (CanSetAutomaticInstall) Set(s => s.AutoInstallUpdates = value, nameof(AutoInstallUpdates));
+        }
+    }
     public string UpdateStatusText => _host.UpdateStatusText;
-    public string UpdateButtonText => _host.UpdateButtonText;
-    public bool UpdateButtonEnabled => !_host.UpdateBusy;
+    public string UpdateButtonText => _host.CanUpdate ? _host.UpdateButtonText : "Open Store";
+    public bool UpdateButtonEnabled => _host.CanUpdate && !_host.UpdateBusy;
     public RelayCommand UpdateCommand { get; }
 
     /// <summary>Called by the app when an update check or download changes state.</summary>

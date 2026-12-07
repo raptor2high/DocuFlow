@@ -36,7 +36,7 @@ public partial class SettingsWindow
             new("Dock", "Dock", "\uECA5", "launch app folder shortcut"),
             new("Wheels", "Wheels", "\uE9E9", "custom radial menus media spotify quick toggles clipboard recent files just deleted recycle bin just closed reopen history text wheel"),
             new("Scenes", "Scenes", "\uE7FC", "workspace presets"),
-            new("Snippets", "Text snippets", "\uE8D2", "clipboard text"),
+            new("Snippets", "Text snippets", "\uE8D2", "text expansion typing shortcuts snippets saved replies email address sign-off templates date time day clipboard practice"),
             new("Peek", "Peek", "\uE890", "preview file"),
             new("ScreenCorners", "Screen corners", "\uE740", "hot corners actions drag drop OneDrive USB copy move print share corner app"),
         ]),
@@ -45,14 +45,13 @@ public partial class SettingsWindow
             new("Advanced", "Advanced", "\uE90F", "light mode slower PC performance graphics card GPU AI extended drag detection detailed logging sync folder settings code copy paste export import restore backups logs settings file reset usage stats privacy"),
             new("Upgrade", "Upgrade", "\uE8D7", "pro plans"),
             new("Support", "Buy me a coffee", "\uEB51", "support contribute"),
-            new("About", "About", "\uE946", "license version support feedback"),
+            new("About", "About", "\uE946", "licence license version support feedback copy details quit community Discord upgrade updates Store whats new privacy"),
         ]),
     ];
 
     private static readonly NavigationEntry Tutorials = new("Tutorials", "Tutorials", "\uE768", "guide lessons practice");
     private static readonly Dictionary<string, PlannedFeature> PlannedFeatures = new(StringComparer.Ordinal)
     {
-        ["Snippets"] = new("Keep reusable text within easy reach.", "Snippet library", "Add snippet"),
         ["Upgrade"] = new("Manage access to DocuFlow Pro.", "DocuFlow Pro", "View plans"),
         ["Support"] = new("Help support the development of DocuFlow.", "Contribute to DocuFlow", "Contribute"),
         ["Tutorials"] = new("Browse guided lessons for DocuFlow.", "Tutorial library", "Browse tutorials"),

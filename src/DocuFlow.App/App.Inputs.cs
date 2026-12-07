@@ -62,6 +62,11 @@ public partial class App
     /// <summary>Settings › Your actions › Add, past the free ones: the upgrade guide, saying so.</summary>
     public void ShowActionsUpgrade() => OpenUpgradePage(CustomActionsProvider.Prefix, "");
 
+    public void ShowAboutUpgrade()
+    {
+        if (Distribution.UpgradeUrl is { } page) UpdateManager.OpenUrl(page);
+    }
+
     /// <summary>Opens the photo editor; the edited full-resolution bitmap becomes the job's input.</summary>
     private async Task<(bool, object?)> AskPhotoEditAsync(OperationDescriptor op, FileSet files, Win32.POINT anchor)
     {

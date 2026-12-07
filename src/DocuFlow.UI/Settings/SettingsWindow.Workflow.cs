@@ -16,6 +16,7 @@ public partial class SettingsWindow
         BuildWheelsPreview();
         BuildEditorPreview();
         BuildScenesPage();
+        Snippets.Children.Add(new TextSnippetsPage());
         BuildPeekPage();
         BuildAdvancedPage();
     }
