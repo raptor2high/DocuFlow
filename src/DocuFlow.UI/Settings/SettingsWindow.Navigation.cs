@@ -42,7 +42,7 @@ public partial class SettingsWindow
         ]),
         new("App",
         [
-            new("Advanced", "Advanced", "\uE90F", "reset logs"),
+            new("Advanced", "Advanced", "\uE90F", "light mode slower PC performance graphics card GPU AI extended drag detection detailed logging sync folder settings code copy paste export import restore backups logs settings file reset usage stats privacy"),
             new("Upgrade", "Upgrade", "\uE8D7", "pro plans"),
             new("Support", "Buy me a coffee", "\uEB51", "support contribute"),
             new("About", "About", "\uE946", "license version support feedback"),

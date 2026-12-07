@@ -230,7 +230,6 @@ public partial class App : Application, ISettingsHost, ITrayCommands
             _toasts.ShowMessage(ToastKind.Info, "DocuFlow is running",
                 $"Drag files and tap {TriggerKeyName}. Find DocuFlow in the notification area.", ScreenInfo.CursorPosition);
 
-        if (!explorerCommand && !_sleeping) ShowWhatsNewSoon();
         Log.Info("Ready");
     }
 

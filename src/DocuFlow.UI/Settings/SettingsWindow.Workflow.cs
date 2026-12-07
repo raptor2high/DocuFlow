@@ -17,6 +17,7 @@ public partial class SettingsWindow
         BuildEditorPreview();
         BuildScenesPage();
         BuildPeekPage();
+        BuildAdvancedPage();
     }
 
     private void AddPeekSettings()

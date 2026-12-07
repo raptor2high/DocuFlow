@@ -917,52 +917,7 @@
                 </StackPanel>
 
                 <!-- Advanced -->
-                <StackPanel x:Name="Advanced" Style="{StaticResource Page}">
-                    <TextBlock Text="Advanced" Style="{StaticResource Orbit.Text.Subtitle}" Margin="2,0,0,16" />
-                    <Border Style="{StaticResource SettingsCard}">
-                        <DockPanel>
-                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE962;" />
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ExtendedDragDetection}" AutomationProperties.Name="Extended drag detection" />
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Extended drag detection" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Also recognise file drags from apps that don't use the Windows drag image. Watches mouse buttons system-wide while on; never keys or content." Style="{StaticResource RowHint}" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Style="{StaticResource SettingsCard}">
-                        <DockPanel>
-                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE9F9;" />
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding DetailedLogging}" AutomationProperties.Name="Detailed logging" />
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Detailed logging" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Include file names in the local log to help diagnose problems. Logs never leave this PC." Style="{StaticResource RowHint}" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Style="{StaticResource SettingsCard}">
-                        <DockPanel>
-                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE8B7;" />
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="Logs" Style="{StaticResource Orbit.Button.Standard}" Command="{Binding OpenLogsCommand}" Margin="0,0,8,0" />
-                                <Button Content="Settings file" Style="{StaticResource Orbit.Button.Standard}" Command="{Binding OpenSettingsFileCommand}" />
-                            </StackPanel>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Open data folders" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="{Binding LogsPath}" Style="{StaticResource RowHint}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Style="{StaticResource SettingsCard}">
-                        <DockPanel>
-                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE777;" />
-                            <Button DockPanel.Dock="Right" Content="Reset" Style="{StaticResource Orbit.Button.Standard}" Click="OnReset" VerticalAlignment="Center" />
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Reset all settings" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Restore defaults. Your files are not affected." Style="{StaticResource RowHint}" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                </StackPanel>
+                <StackPanel x:Name="Advanced" Style="{StaticResource Page}" />
 
                 <!-- About -->
                 <StackPanel x:Name="About" Style="{StaticResource Page}">

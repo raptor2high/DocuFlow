@@ -494,3 +494,12 @@ This log starts with the Settings redesign during MVP development. Add future en
 ## 082 — Add the Screen corners preview
 
 - The supplied demo loops while the Screen corners page is open. Removed the watermark from the bottom-left corner.
+
+## 083 — Build Advanced settings UI
+
+- Added the performance, settings transfer, backups, and usage stats rows, with help buttons for all eleven Advanced settings.
+- Folder selection, file pickers, status messages, and the restore menu can be previewed. The existing drag detection, logging, data folders, and reset controls remain available.
+
+## 084 — Remove the What’s new popup
+
+- DocuFlow no longer opens the old mouse-shortcut announcement after startup.
