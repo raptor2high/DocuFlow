@@ -518,3 +518,14 @@ This log starts with the Settings redesign during MVP development. Add future en
 ## 087 — Add the Text snippets preview
 
 - The supplied demo loops while the Text snippets page is open. Removed the watermark from the bottom-left corner.
+
+## 088 — Make Text snippets work
+
+- Add, edit, and delete snippets in Settings. Completed snippets save on this PC and work after restarting DocuFlow.
+- Type a shortcut in a supported text field and press Tab on its suggestion to insert the text. The practice box works the same way and can test date, time, day, and clipboard fields.
+- Suggestions respect the toggle, Pause, and the Sleep list. Password fields are skipped.
+
+## 089 — Save and edit snippets
+
+- Save closes the snippet editor and activates the saved shortcut. Edit reopens the row, and Cancel keeps the previous version.
+- Suggestions now support more Windows text fields and retry when an app reports the caret late. Password fields and selected text are still skipped.

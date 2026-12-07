@@ -1,0 +1,20 @@
+<Window x:Class="DocuFlow.UI.Settings.SnippetSuggestionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DocuFlow text suggestion" AutomationProperties.Name="DocuFlow text suggestion"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" SizeToContent="WidthAndHeight"
+        ShowActivated="False" ShowInTaskbar="False" ResizeMode="NoResize" WindowStartupLocation="Manual">
+    <Border Padding="10,4,5,4" CornerRadius="9" BorderThickness="1"
+            Background="{DynamicResource Orbit.SurfaceAlt}" BorderBrush="{DynamicResource Orbit.StrokeStrong}">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Content="×" Style="{StaticResource Orbit.Button.Subtle}"
+                    Padding="5,1" Click="OnDismiss" Focusable="False" AutomationProperties.Name="Dismiss snippet suggestion" />
+            <Border DockPanel.Dock="Right" CornerRadius="4" Margin="8,0,3,0" Padding="6,1"
+                    Background="{DynamicResource Orbit.SurfaceBase}" VerticalAlignment="Center">
+                <TextBlock Text="Tab" Style="{StaticResource Orbit.Text.Caption}" />
+            </Border>
+            <TextBlock x:Name="Suggestion" Style="{StaticResource Orbit.Text.BodyStrong}" TextWrapping="NoWrap"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+    </Border>
+</Window>

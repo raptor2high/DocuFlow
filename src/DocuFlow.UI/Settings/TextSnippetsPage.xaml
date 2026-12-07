@@ -31,11 +31,7 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <DockPanel Margin="2,0,2,5">
-            <TextBlock DockPanel.Dock="Right" Text="UI preview" Style="{StaticResource Orbit.Text.Caption}"
-                       Foreground="{DynamicResource Orbit.AccentText}" VerticalAlignment="Center" Margin="12,0,0,0" />
-            <TextBlock Text="Text snippets" Style="{StaticResource Orbit.Text.Subtitle}" AutomationProperties.HeadingLevel="Level1" />
-        </DockPanel>
+        <TextBlock Text="Text snippets" Margin="2,0,2,5" Style="{StaticResource Orbit.Text.Subtitle}" AutomationProperties.HeadingLevel="Level1" />
         <TextBlock Text="Turn a short shortcut into text you use often. Type the shortcut, then press Tab when DocuFlow offers the text."
                    Style="{StaticResource Orbit.Text.Caption}" Margin="2,0,2,15" />
 
@@ -50,7 +46,7 @@
                         Background="{DynamicResource Orbit.SurfaceBase}" VerticalAlignment="Center" />
                 <DockPanel Grid.Column="2" LastChildFill="True">
                     <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                        <CheckBox x:Name="OfferSnippets" DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="True"
+                        <CheckBox x:Name="OfferSnippets" DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding OfferTextSnippets, Mode=TwoWay}"
                                   AutomationProperties.Name="Offer my snippets as I type" Margin="6,0,0,0"
                                   Checked="OnOfferChanged" Unchecked="OnOfferChanged" />
                         <TextBlock Text="Offer my snippets as I type" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" />
@@ -73,6 +69,17 @@
                 </DockPanel>
             </Grid>
         </Border>
+        <TextBlock Margin="2,0,2,8" Foreground="{DynamicResource Orbit.Danger}" Text="{Binding TextSnippetsProblem}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Orbit.Text.Caption}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding TextSnippetsProblem}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
 
         <Border Style="{StaticResource SnippetsCard}">
             <StackPanel>
@@ -95,6 +102,8 @@
                                Style="{StaticResource Orbit.Text.Caption}" MaxWidth="430" TextAlignment="Center" />
                 </StackPanel>
                 <StackPanel x:Name="DraftRows" />
+                <TextBlock x:Name="SaveProblem" Visibility="Collapsed" Style="{StaticResource Orbit.Text.Caption}"
+                           Foreground="{DynamicResource Orbit.Danger}" Margin="2,6,0,0" />
                 <WrapPanel x:Name="SnippetIdeas" Margin="0,8,0,0" />
             </StackPanel>
         </Border>
@@ -102,7 +111,7 @@
         <Border Style="{StaticResource SnippetsCard}">
             <StackPanel>
                 <TextBlock Text="Snippets that fill themselves in" Style="{StaticResource Orbit.Text.BodyStrong}" AutomationProperties.HeadingLevel="Level2" />
-                <TextBlock Text="These fields are designed to fill in when you insert a snippet." Style="{StaticResource Orbit.Text.Caption}" Margin="0,3,0,9" />
+                <TextBlock Text="These fields fill in when you insert a snippet." Style="{StaticResource Orbit.Text.Caption}" Margin="0,3,0,9" />
                 <StackPanel x:Name="TokenExamples" />
                 <TextBlock x:Name="TokenExampleSentence" Style="{StaticResource Orbit.Text.Caption}" Margin="0,9,0,0" />
             </StackPanel>
@@ -127,12 +136,15 @@
                     AutomationProperties.Name="Clear practice text" Click="OnClearPractice" Margin="6,0,0,0" Visibility="Collapsed" />
             <Grid>
                 <TextBox x:Name="PracticeInput" Style="{StaticResource SnippetField}" AutomationProperties.Name="Snippet practice"
-                         TextChanged="OnPracticeChanged" />
+                         AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                         TextChanged="OnPracticeChanged" SelectionChanged="OnPracticeChanged" PreviewKeyDown="OnPracticeKeyDown" />
                 <TextBlock x:Name="PracticeHint" Style="{StaticResource Orbit.Text.Caption}" Margin="10,0"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" />
             </Grid>
         </DockPanel>
-        <TextBlock Text="This preview keeps drafts in this Settings window. Suggestions are only shown in the practice box and never insert text."
+        <TextBlock x:Name="PracticeProblem" Visibility="Collapsed" Style="{StaticResource Orbit.Text.Caption}"
+                   Foreground="{DynamicResource Orbit.Danger}" Margin="2,5,0,0" />
+        <TextBlock Text="Snippets are saved on this PC. {clipboard} uses the text you copied when you accept the suggestion. Suggestions are skipped in password fields and apps on your Sleep list."
                    Style="{StaticResource Orbit.Text.Caption}" Margin="2,7,0,0" />
     </StackPanel>
 </UserControl>

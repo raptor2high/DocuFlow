@@ -57,7 +57,7 @@ public sealed class SettingsStore
 
     private static void Migrate(AppSettings settings)
     {
-        // Schema 1 is the first public schema. Future steps go here, e.g.:
+        // Schema 2 adds snippets. Schema 1 files use the initializers for the new fields.
         // if (settings.SchemaVersion < 2) { …; settings.SchemaVersion = 2; }
         settings.SchemaVersion = AppSettings.CurrentSchemaVersion;
     }

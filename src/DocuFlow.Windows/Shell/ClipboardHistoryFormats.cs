@@ -33,6 +33,28 @@ internal static class ClipboardHistoryFormats
     private static bool IsPrivate() => Has(Private) || Has(Password) || Has(PasswordHint) ||
         (Has(NoHistory) && ReadFlag(NoHistory) is not 1);
 
+    internal static string? ReadSnippetText(int limit)
+    {
+        if (!OpenClipboard(IntPtr.Zero)) return null;
+        try
+        {
+            if (IsPrivate() || Has(FileDrop) || !Has(Unicode)) return null;
+            var source = GetClipboardData(Unicode);
+            nuint available = GlobalSize(source) / sizeof(char);
+            if (available == 0) return null;
+            IntPtr data = GlobalLock(source);
+            if (data == IntPtr.Zero) return null;
+            try
+            {
+                string contents = Marshal.PtrToStringUni(data, (int)Math.Min(available, (nuint)(limit + 1)))!;
+                int end = contents.IndexOf('\0');
+                return end is > 0 && end <= limit ? contents[..end] : null;
+            }
+            finally { GlobalUnlock(source); }
+        }
+        finally { CloseClipboard(); }
+    }
+
     private static ClipboardHistoryEntry? ReadOpenClipboard()
     {
         int remaining = MaxItemBytes;

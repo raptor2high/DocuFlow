@@ -216,6 +216,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         RegisterSavedMacros();
         ApplyPasteAsFileShortcut();
         ApplyPeekShortcut();
+        ApplyTextSnippets();
         ApplyRenameResort();
         ApplyContextMenu();
         _instance.ListenForActivation(() => Dispatcher.BeginInvoke(() => OpenSettings()));
@@ -324,14 +325,17 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         _onboarding.Activate();
     }
 
-    public void Quit()
+    public async void Quit()
     {
+        StopTextSnippets();
+        if (_snippetPaste is { } paste) await paste;
         Log.Info("Exiting");
         Shutdown(0);
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        StopTextSnippets();
         CloseScreenCorners();
         _foregroundApps?.Dispose();
         EndInputLock();
@@ -452,6 +456,8 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         if (before.PasteAsFile != _settings.PasteAsFile)
             ApplyPasteAsFileShortcut();
         if (before.PeekEnabled != _settings.PeekEnabled) ApplyPeekShortcut();
+        if (before.OfferTextSnippets != _settings.OfferTextSnippets || !before.TextSnippets.SequenceEqual(_settings.TextSnippets))
+            ApplyTextSnippets();
         if (before.ResortAfterRename != _settings.ResortAfterRename) ApplyRenameResort();
         if (before.ContextMenu != _settings.ContextMenu)
         {
@@ -573,6 +579,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         RetryScenesShortcut();
         ApplyPasteAsFileShortcut();
         ApplyPeekShortcut();
+        ApplyTextSnippets();
         ApplyRenameResort();
         ApplyContextMenu();
         ApplyAppearance();
@@ -652,7 +659,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
     private bool IsInUse()
     {
         if (_interaction?.IsActive == true || (_jobs?.ActiveJobs ?? 0) > 0 || _runningMacros.Count > 0 || SceneIsRunning ||
-            _restoreDeletedInProgress || _openingClosedTarget || _textDialogOpen || _textWheel is not null) return true;
+            _restoreDeletedInProgress || _openingClosedTarget || _textDialogOpen || _textWheel is not null || _snippetPaste is not null) return true;
         foreach (Window w in Windows)
             if (w.IsVisible && w is not ToastWindow && w is not RadialWheel) return true;
         return false;

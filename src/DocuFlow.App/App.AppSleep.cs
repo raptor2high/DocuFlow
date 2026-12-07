@@ -64,6 +64,7 @@ public partial class App
         if (InputsSuspended) ReleaseMacros();
         else RegisterSavedMacros();
         ApplyPeekShortcut();
+        ApplyTextSnippets();
         if (InputsSuspended)
         {
             EndInputLock();

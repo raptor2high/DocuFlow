@@ -12,7 +12,7 @@ public enum TriggerKey { Shift, Ctrl }
 /// </summary>
 public sealed class AppSettings
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
     public const int MaxRecentFolders = 4;
     public const int MaxLastUsed = 200;
 
@@ -61,6 +61,8 @@ public sealed class AppSettings
     public bool InputLockMouse { get; set; } = true;
     public string InputLockShortcut { get; set; } = KeyCombo.DefaultInputLock;
     public AppSleepRule[] SleepApps { get; set; } = [];
+    public bool OfferTextSnippets { get; set; } = true;
+    public TextSnippet[] TextSnippets { get; set; } = [];
     public bool ScreenCornersEnabled { get; set; }
     public Dictionary<ScreenCorner, CornerAssignment> ScreenCornerAssignments { get; set; } = [];
     public bool CornerAppEnabled { get; set; }
@@ -135,6 +137,7 @@ public sealed class AppSettings
         copy.CustomActions = CustomActions.Select(a => a.Clone()).ToArray();
         copy.ShortcutMacros = ShortcutMacros.Select(macro => macro with { StepIds = [.. macro.StepIds] }).ToArray();
         copy.SleepApps = [.. SleepApps];
+        copy.TextSnippets = [.. TextSnippets];
         copy.ScreenCornerAssignments = new(ScreenCornerAssignments);
         return copy;
     }
@@ -183,6 +186,8 @@ public sealed class AppSettings
             ? KeyCombo.Format(modifiers, key) : KeyCombo.DefaultInputLock;
         SleepApps = (SleepApps ?? []).Select(rule => rule?.Normalize()).OfType<AppSleepRule>()
             .DistinctBy(rule => rule.Identity, StringComparer.OrdinalIgnoreCase).ToArray();
+        TextSnippets = (TextSnippets ?? []).Select(snippet => snippet?.Normalize()).OfType<TextSnippet>()
+            .DistinctBy(snippet => snippet.Shortcut, StringComparer.OrdinalIgnoreCase).ToArray();
         ScreenCornerAssignments = (ScreenCornerAssignments ?? []).Where(p => Enum.IsDefined(p.Key) && p.Value is not null)
             .ToDictionary(p => p.Key, p => p.Value.Normalize());
         CornerApp = CornerApp?.Normalize() ?? CornerLaunchTarget.Default;

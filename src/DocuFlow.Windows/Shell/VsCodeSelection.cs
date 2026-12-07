@@ -119,6 +119,38 @@ public static class VsCodeSelection
         return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>()) == inputs.Length;
     }
 
+    /// <summary>Pastes a multiline snippet, restoring every original clipboard format if we still own the temporary value.</summary>
+    internal static async Task<bool> PasteSnippetAsync(IntPtr owner, string text, int shortcutLength, Func<bool> stillHere)
+    {
+        if (owner == IntPtr.Zero) return false;
+        using var backup = await Task.Run(() => Snapshot(owner));
+        if (backup is null || !stillHere() || ClipboardState.Current != backup.State) return false;
+
+        var formats = new ClipboardFormatBytes[] { new(CF_UNICODETEXT, Encoding.Unicode.GetBytes(text.ReplaceLineEndings("\r\n") + '\0')) };
+        var item = new ClipboardHistoryEntry(ClipboardItemKind.Text, "", "", formats);
+        var write = await Task.Run(() => ClipboardHistoryFormats.Restore(owner, item, backup.State.Sequence, CancellationToken.None));
+        if (write.Sequence == 0) return false;
+        var staged = new ClipboardState(write.Sequence, owner);
+        bool sent = false;
+        try
+        {
+            if (write.Result != ClipboardRestore.Restored || !stillHere() || ClipboardState.Current != staged) return false;
+            sent = SnippetTextTarget.PasteOverShortcut(shortcutLength);
+            // Browsers and Office can read the paste asynchronously. Keep the temporary value available briefly.
+            if (sent) await Task.Delay(400);
+            return sent;
+        }
+        finally
+        {
+            await Task.Run(() =>
+            {
+                if (!Open(owner)) return;
+                try { if (ClipboardState.Current == staged) backup.Restore(); }
+                finally { CloseClipboard(); }
+            });
+        }
+    }
+
     /// <summary>The paths in a copied file list. The caller holds the clipboard open.</summary>
     private static List<string>? ReadFileList()
     {

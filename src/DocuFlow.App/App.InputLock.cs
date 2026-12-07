@@ -69,6 +69,7 @@ public partial class App
         }
 
         _inputLock = session;
+        DismissSnippet();
         _inputLockBanner = banner;
         banner.Closed += (_, _) => { if (_inputLock == session) EndInputLock(closeBanner: false); };
         try

@@ -50,6 +50,19 @@ public static partial class ExplorerSelection
         return GetGUIThreadInfo(0, ref info) && info.Active == window ? info.Focus : IntPtr.Zero;
     }
 
+    internal static System.Windows.Point? FocusedCaret(IntPtr window, IntPtr focus)
+    {
+        var info = new GuiThreadInfo { Size = (uint)Marshal.SizeOf<GuiThreadInfo>() };
+        if (!GetGUIThreadInfo(0, ref info) || info.Active != window || info.Focus != focus || info.Caret == IntPtr.Zero)
+            return null;
+        var point = new Win32.POINT(info.CaretRect.Right, info.CaretRect.Bottom);
+        return ClientToScreen(info.Caret, ref point) ? new System.Windows.Point(point.X, point.Y) : null;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ClientToScreen(IntPtr window, ref Win32.POINT point);
+
     internal static bool IsExplorerListFocused(IntPtr window) =>
         GetFolderView(FocusedChild(window)) is { } view && view.Window == window && IsItemListFocused(view.ProcessId);
 

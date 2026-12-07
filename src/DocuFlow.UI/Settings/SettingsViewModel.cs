@@ -72,6 +72,12 @@ public interface ISettingsHost
     void OpenTextWheel() { }
     bool InputLockShortcutAvailable => false;
     bool InputLockActive => false;
+    string? TextSnippetsProblem => null;
+    bool TrySaveTextSnippets(TextSnippet[] snippets)
+    {
+        Update(settings => settings.TextSnippets = snippets);
+        return true;
+    }
     bool TrySetInputLockShortcut(string combo) => false;
     void RetryInputLockShortcut() { }
     void TryInputLock() { }
@@ -134,6 +140,21 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     private AppSettings S => _host.Settings;
+
+    public bool OfferTextSnippets
+    {
+        get => S.OfferTextSnippets;
+        set { if (value != S.OfferTextSnippets) Set(s => s.OfferTextSnippets = value, nameof(OfferTextSnippets)); }
+    }
+    public string? TextSnippetsProblem => _host.TextSnippetsProblem;
+    internal IReadOnlyList<TextSnippet> TextSnippets => S.TextSnippets;
+    internal bool TrySaveTextSnippets(TextSnippet[] snippets)
+    {
+        if (!_host.TrySaveTextSnippets(snippets)) return false;
+        Raise(nameof(TextSnippets));
+        return true;
+    }
+    public void RefreshTextSnippetsStatus() => Raise(nameof(TextSnippetsProblem));
 
     internal IReadOnlySet<string> ResetShortcutCycles(IReadOnlyList<string> pendingDefaults)
     {
