@@ -11,7 +11,7 @@
     <Product>DocuFlow</Product>
     <Company>DocuFlow contributors</Company>
     <Authors>DocuFlow contributors</Authors>
-    <Copyright>© 2026 Mohammed Essam and DocuFlow contributors · MIT License</Copyright>
+    <Copyright>© 2026 Syed Fawaz and DocuFlow contributors · MIT License</Copyright>
     <NeutralLanguage>en</NeutralLanguage>
     <!-- WPF Fluent ThemeMode is marked experimental in .NET 10; usage is isolated in ThemeManager. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>

@@ -29,6 +29,7 @@ internal partial class TextSnippetsPage : UserControl
     public TextSnippetsPage()
     {
         InitializeComponent();
+        SnippetPreviewSlot.Child = new LoopingDemo("Text snippets", "text-snippets-preview.mp4", 502, 246);
         _ready = true;
         AddTokenExamples(DateTime.Now);
         RefreshDrafts();

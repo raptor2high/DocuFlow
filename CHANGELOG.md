@@ -514,3 +514,7 @@ This log starts with the Settings redesign during MVP development. Add future en
 
 - Added the Text snippets guide, empty video area, inline draft editor, starter shortcuts, and examples for the date, time, day, and clipboard fields.
 - The practice box previews suggestions in Settings. Drafts stay in the current window. System-wide expansion and saving snippets are planned.
+
+## 087 — Add the Text snippets preview
+
+- The supplied demo loops while the Text snippets page is open. Removed the watermark from the bottom-left corner.
