@@ -543,3 +543,12 @@ This log starts with the Settings redesign during MVP development. Add future en
 ## 092 — Sharpen the Dock demo
 
 - Exported the Dock preview from the original recording at its full cropped resolution, with sharper text and icons.
+
+## 093 — Refresh the Scenes page
+
+- Added a Scenes setup overview, a centered space for the demo video, and a card for the Scenes key.
+- The page opens the existing scene editor and shows saved scenes under Manage Scenes. No new scene actions or trial rules were added.
+
+## 094 — Add the Scenes demo
+
+- Added a looping Scenes preview with a tighter crop, sharper labels, and DocuFlow’s blue colours. The watermark is outside the crop, and playback stops when you leave Scenes.

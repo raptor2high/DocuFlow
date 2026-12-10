@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.Windows.Threading;
 using DocuFlow.Infrastructure;
 using DocuFlow.UI.Launchers;
 using Microsoft.Win32;
@@ -44,17 +43,7 @@ public partial class SettingsWindow
         if (show) DockSetupPanel.BringIntoView();
     }
 
-    private void OnDockKey(object sender, RoutedEventArgs e)
-    {
-        ShowPage("Keys");
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
-        {
-            if (!Keys.IsVisible) return;
-            _dockKeyButton.BringIntoView();
-            if (_dockKeyButton.Focus())
-                OnWheelShortcutClick(_dockKeyButton, new RoutedEventArgs(Button.ClickEvent));
-        });
-    }
+    private void OnDockKey(object sender, RoutedEventArgs e) => OpenLauncherKeyEditor(_dockKeyButton);
 
     private void OnDockKeyToggle(object sender, RoutedEventArgs e)
     {

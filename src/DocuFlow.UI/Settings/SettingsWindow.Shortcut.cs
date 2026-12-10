@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using DocuFlow.Infrastructure;
 
 namespace DocuFlow.UI.Settings;
@@ -159,7 +160,23 @@ public partial class SettingsWindow
     private void OnWheelShortcutClick(object sender, RoutedEventArgs e)
     {
         var button = (Button)sender;
-        _shortcutPicker = _shortcutPicker == button ? null : button;
+        SetShortcutPicker(_shortcutPicker == button ? null : button);
+    }
+
+    private void OpenLauncherKeyEditor(Button button)
+    {
+        ShowPage("Keys");
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (!Keys.IsVisible) return;
+            button.BringIntoView();
+            if (button.Focus()) SetShortcutPicker(button);
+        });
+    }
+
+    private void SetShortcutPicker(Button? button)
+    {
+        _shortcutPicker = button;
         ShowShortcutProblem(null);
         ShowKeysResetStatus(null);
         RefreshWheelShortcut();

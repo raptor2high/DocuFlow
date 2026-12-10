@@ -23,6 +23,7 @@ ui-review/
 !src/DocuFlow.UI/Assets/screen-corners-preview.mp4
 !src/DocuFlow.UI/Assets/text-snippets-preview.mp4
 !src/DocuFlow.UI/Assets/dock-preview.mp4
+!src/DocuFlow.UI/Assets/scenes-preview.mp4
 
 # The website's own videos (our app renders and our film; nothing third-party)
 !website/assets/*.mp4

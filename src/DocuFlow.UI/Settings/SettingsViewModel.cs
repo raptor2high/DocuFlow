@@ -367,6 +367,12 @@ public sealed class SettingsViewModel : ObservableObject
     internal bool ScenesShortcutIsDefault => S.ScenesShortcut == KeyCombo.DefaultScenes;
     public bool ScenesShortcutReady => ScenesShortcutEnabled && !_host.Paused && _host.ScenesShortcutAvailable;
     public bool CanRetryScenesShortcut => ScenesShortcutEnabled && S.Scenes.Length > 0 && !_host.Paused && !ScenesShortcutReady;
+    public string ScenesStatusLabel => !ScenesShortcutEnabled ? "Shortcut off" : S.Scenes.Length == 0 ? "No scenes" :
+        _host.SceneIsRunning ? "Opening" : _host.Paused ? "Paused" : ScenesShortcutReady ? "Ready" : "Shortcut unavailable";
+    public string ScenesKeyLabel => ScenesShortcutEnabled ? ScenesShortcutText : "Off";
+    public string ScenesKeyDescription => ScenesShortcutEnabled
+        ? "Click it and press the keys you want, or a side button on your mouse. Turn it off if another app needs these keys."
+        : "Off: these keys are free for your other apps. Click to pick another key, or turn Scenes back on in Keys.";
     public string ScenesShortcutStatus => _host.SceneIsRunning ? "Opening a scene…"
         : S.Scenes.Length == 0 ? "Save a scene to activate its shortcut."
         : _host.Paused ? "Paused. Resume DocuFlow to open a scene."
@@ -396,6 +402,9 @@ public sealed class SettingsViewModel : ObservableObject
         Raise(nameof(ScenesShortcutReady));
         Raise(nameof(CanRetryScenesShortcut));
         Raise(nameof(ScenesShortcutStatus));
+        Raise(nameof(ScenesStatusLabel));
+        Raise(nameof(ScenesKeyLabel));
+        Raise(nameof(ScenesKeyDescription));
     }
 
     public bool CanOpenMediaWheel => !_host.Paused;

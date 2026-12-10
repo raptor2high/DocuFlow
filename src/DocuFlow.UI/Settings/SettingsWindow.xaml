@@ -474,7 +474,53 @@
                 </StackPanel>
                 <StackPanel x:Name="EditorPage" Style="{StaticResource Page}" />
                 <StackPanel x:Name="Wheels" Style="{StaticResource Page}" />
-                <StackPanel x:Name="Scenes" Style="{StaticResource Page}" />
+                <StackPanel x:Name="Scenes" Style="{StaticResource Page}">
+                    <DockPanel Margin="2,0,2,6">
+                        <Border DockPanel.Dock="Right" VerticalAlignment="Center" CornerRadius="6" Padding="10,4" Margin="10,0,0,0"
+                                Background="{DynamicResource Orbit.AccentSubtle}">
+                            <TextBlock Text="{Binding ScenesStatusLabel}" Style="{StaticResource Orbit.Text.Caption}"
+                                       Foreground="{DynamicResource Orbit.AccentText}" />
+                        </Border>
+                        <TextBlock Text="Scenes" Style="{StaticResource Orbit.Text.Subtitle}" AutomationProperties.HeadingLevel="Level1" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding ScenesShortcutStatus}" Style="{StaticResource Orbit.Text.Caption}" Margin="2,0,2,0" />
+
+                    <Border x:Name="ScenesPreviewSlot" HorizontalAlignment="Stretch" MaxWidth="630" Padding="4" Margin="0,30,0,0"
+                            Background="{DynamicResource Orbit.SurfaceAlt}" BorderBrush="{DynamicResource Orbit.Stroke}"
+                            BorderThickness="1" CornerRadius="14" AutomationProperties.Name="Scenes video preview area" />
+                    <TextBlock Text="Point at what you want" Style="{StaticResource Orbit.Text.BodyStrong}"
+                               HorizontalAlignment="Center" Margin="0,10,0,0" />
+
+                    <StackPanel HorizontalAlignment="Center" MaxWidth="600" Margin="16,26,16,28">
+                        <TextBlock Text="Set up your Scenes" Style="{StaticResource Orbit.Text.Title}" TextAlignment="Center"
+                                   AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock Text="One key sets up your workspace for what you're about to do. Gaming opens your game and tools. Work opens your mail and chat."
+                                   Style="{StaticResource Orbit.Text.Body}" Foreground="{DynamicResource Orbit.TextSecondary}"
+                                   TextAlignment="Center" Margin="0,6,0,18" />
+                        <Button x:Name="ScenesSetupButton" Content="Create your first Scene" HorizontalAlignment="Center"
+                                MinWidth="216" MinHeight="44" Click="OnScenesSetup" Style="{StaticResource Orbit.Button.Accent}" />
+                        <TextBlock Text="Free for 1 day, then part of the DocuFlow upgrade. One payment, no subscription."
+                                   Style="{StaticResource Orbit.Text.Caption}" TextAlignment="Center" Margin="0,12,0,0" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="ScenesSetupPanel" Visibility="Collapsed" Margin="0,0,0,16" />
+
+                    <Border Style="{StaticResource SettingsCard}" Padding="16,14" Margin="0">
+                        <DockPanel>
+                            <Button x:Name="ScenesPageKeyButton" DockPanel.Dock="Right" Content="{Binding ScenesKeyLabel}"
+                                    Style="{StaticResource Orbit.Button.Standard}" MinWidth="132" MinHeight="36"
+                                    VerticalAlignment="Center" Margin="8,0,0,0" Click="OnScenesKey"
+                                    AutomationProperties.Name="Change Scenes key" />
+                            <Button DockPanel.Dock="Right" Content="Turn off" Visibility="{Binding ScenesShortcutEnabled, Converter={StaticResource BoolToVis}}"
+                                    Style="{StaticResource Orbit.Button.Subtle}" VerticalAlignment="Center"
+                                    Margin="8,0,0,0" Click="OnScenesKeyToggle" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Scenes key" Style="{StaticResource Orbit.Text.BodyStrong}" />
+                                <TextBlock Text="{Binding ScenesKeyDescription}" Style="{StaticResource Orbit.Text.Caption}" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
                 <StackPanel x:Name="Snippets" Style="{StaticResource Page}" />
                 <StackPanel x:Name="Peek" Style="{StaticResource Page}" />
                 <StackPanel x:Name="ScreenCorners" Style="{StaticResource Page}" />

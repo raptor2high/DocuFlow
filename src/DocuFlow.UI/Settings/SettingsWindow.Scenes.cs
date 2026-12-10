@@ -13,28 +13,55 @@ public partial class SettingsWindow
 
     private void BuildScenesPage()
     {
-        AddWorkflowHeader(Scenes, "Scenes", "Save a group of apps, websites, and folders, then open the group together.");
+        ScenesPreviewSlot.Child = new LoopingDemo("Scenes", "scenes-preview.mp4", 620, 360, maxWidth: 620);
+
         var picker = WorkflowButton("Open scene picker");
         picker.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenScenes)));
         picker.Click += (_, _) => _vm.OpenScenesPicker();
-        AddWorkflowRow(Scenes, "\uE7FC", "Choose a scene", "", picker)
+        AddWorkflowRow(ScenesSetupPanel, "\uE7FC", "Choose a scene", "", picker)
             .SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.ScenesShortcutStatus)));
         var add = WorkflowButton("New scene");
         add.HorizontalAlignment = HorizontalAlignment.Left;
         add.Margin = new Thickness(0, 4, 0, 12);
         add.Click += (_, _) => EditScene(null);
-        Scenes.Children.Add(add);
+        ScenesSetupPanel.Children.Add(add);
         _scenesHost = new StackPanel();
-        Scenes.Children.Add(_scenesHost);
+        ScenesSetupPanel.Children.Add(_scenesHost);
         RefreshScenes();
     }
+
+    private void OnScenesSetup(object sender, RoutedEventArgs e)
+    {
+        if (_vm.SavedScenes.Count == 0)
+        {
+            EditScene(null);
+            if (_vm.SavedScenes.Count == 0) return;
+        }
+
+        bool show = ScenesSetupPanel.Visibility != Visibility.Visible;
+        ScenesSetupPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        RefreshScenesSetupLabel();
+        if (show) ScenesSetupPanel.BringIntoView();
+    }
+
+    private void OnScenesKey(object sender, RoutedEventArgs e) => OpenLauncherKeyEditor(_scenesKeyButton);
+
+    private void OnScenesKeyToggle(object sender, RoutedEventArgs e)
+    {
+        _vm.ScenesShortcutEnabled = false;
+        ScenesPageKeyButton.Focus();
+    }
+
+    private void RefreshScenesSetupLabel() => ScenesSetupButton.Content = ScenesSetupPanel.Visibility == Visibility.Visible
+        ? "Hide scene setup" : _vm.SavedScenes.Count == 0 ? "Create your first Scene" : "Manage Scenes";
 
     private void RefreshScenes()
     {
         _scenesHost.Children.Clear();
         var saved = _vm.SavedScenes;
         if (saved.Count == 0)
-            _scenesHost.Children.Add(WorkflowText("Create a scene and add the items you want it to open.", "RowHint"));
+            ScenesSetupPanel.Visibility = Visibility.Collapsed;
+        RefreshScenesSetupLabel();
         for (int index = 0; index < saved.Count; index++)
         {
             var scene = saved[index];

@@ -4,7 +4,7 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="Assets\peek-preview.mp4;Assets\screen-corners-preview.mp4;Assets\text-snippets-preview.mp4;Assets\dock-preview.mp4" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\peek-preview.mp4;Assets\screen-corners-preview.mp4;Assets\text-snippets-preview.mp4;Assets\dock-preview.mp4;Assets\scenes-preview.mp4" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Resource Include="Assets\**\*" Exclude="@(Content)" />
   </ItemGroup>
   <ItemGroup>
