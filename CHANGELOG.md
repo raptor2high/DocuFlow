@@ -529,3 +529,17 @@ This log starts with the Settings redesign during MVP development. Add future en
 
 - Save closes the snippet editor and activates the saved shortcut. Edit reopens the row, and Cancel keeps the previous version.
 - Suggestions now support more Windows text fields and retry when an app reports the caret late. Password fields and selected text are still skipped.
+
+## 090 — Refresh the Dock page
+
+- Added a centered space for the Dock demo video and a setup button that reveals the existing pin controls.
+- The Dock key card shows the current shortcut, lets you turn it off, and opens its editor in Keys.
+- Updated the caption, setup text, and shortcut descriptions to follow the reference wording with DocuFlow branding.
+
+## 091 — Add the Dock demo
+
+- Added a looping Dock video with a tighter crop, no watermark, and DocuFlow’s blue colours. The video stops when you leave Dock settings.
+
+## 092 — Sharpen the Dock demo
+
+- Exported the Dock preview from the original recording at its full cropped resolution, with sharper text and icons.

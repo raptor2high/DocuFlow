@@ -9,12 +9,13 @@ internal partial class LoopingDemo : UserControl
 {
     private readonly Uri _previewSource;
 
-    public LoopingDemo(string name, string fileName, int width, int height)
+    public LoopingDemo(string name, string fileName, int width, int height, int maxWidth = 570)
     {
         _previewSource = new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", fileName));
         InitializeComponent();
         Frame.Width = width;
         Frame.Height = height;
+        Viewport.MaxWidth = maxWidth;
         AutomationProperties.SetName(this, $"{name} demonstration");
         Unavailable.Text = $"The {name} preview couldn’t play.";
         Loaded += (_, _) => UpdatePlayback();

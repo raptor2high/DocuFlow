@@ -300,6 +300,12 @@ public sealed class SettingsViewModel : ObservableObject
     internal bool DockShortcutIsDefault => S.DockShortcut == KeyCombo.DefaultDock;
     public bool DockShortcutReady => DockShortcutEnabled && CanOpenDock && _host.DockShortcutAvailable;
     public bool CanRetryDockShortcut => DockShortcutEnabled && CanOpenDock && !DockShortcutReady;
+    public string DockStatusLabel => !DockShortcutEnabled ? "Shortcut off" : S.DockPins.Length == 0 ? "No pins" :
+        _host.Paused ? "Paused" : DockShortcutReady ? "Ready" : "Shortcut unavailable";
+    public string DockKeyLabel => DockShortcutEnabled ? DockShortcutText : "Off";
+    public string DockKeyDescription => DockShortcutEnabled
+        ? "Click it and press the keys you want, or a side button on your mouse. Turn it off if another app needs these keys."
+        : "Off: these keys are free for your other apps. Click to pick another key, or turn on One key for everything in Settings › Wheels.";
     public string DockShortcutStatus => !DockShortcutEnabled ? "Off. You can still open Dock from its settings page."
         : S.DockPins.Length == 0 ? "Pin an item in Dock to activate the shortcut."
         : _host.Paused ? "Paused. Resume DocuFlow to use this shortcut."
@@ -328,6 +334,9 @@ public sealed class SettingsViewModel : ObservableObject
         Raise(nameof(DockShortcutReady));
         Raise(nameof(CanRetryDockShortcut));
         Raise(nameof(DockShortcutStatus));
+        Raise(nameof(DockStatusLabel));
+        Raise(nameof(DockKeyLabel));
+        Raise(nameof(DockKeyDescription));
     }
 
     public IReadOnlyList<WorkspaceScene> SavedScenes => S.Scenes;

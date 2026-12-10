@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Threading;
 using DocuFlow.Infrastructure;
 using DocuFlow.UI.Launchers;
 using Microsoft.Win32;
@@ -14,12 +15,12 @@ public partial class SettingsWindow
 
     private void BuildDockPage()
     {
-        AddWorkflowHeader(DockPage, "Dock", "Pin the apps, websites, and folders you want to open quickly.");
+        DockPreviewSlot.Child = new LoopingDemo("Dock", "dock-preview.mp4", 620, 360, maxWidth: 620);
+
         var open = WorkflowButton("Open Dock");
         open.Click += (_, _) => _vm.OpenDock();
         open.SetBinding(IsEnabledProperty, new Binding(nameof(SettingsViewModel.CanOpenDock)));
-        var info = AddWorkflowRow(DockPage, "\uECA5", "Open your pins", "", open);
-        info.SetBinding(TextBlock.TextProperty, new Binding(nameof(SettingsViewModel.DockShortcutStatus)));
+        AddWorkflowRow(DockSetupPanel, "\uECA5", "Your Dock pins", "Add and arrange the items in your Dock.", open);
 
         var addButtons = new WrapPanel { Margin = new Thickness(0, 4, 0, 12) };
         foreach (var kind in Enum.GetValues<DockPinKind>())
@@ -29,13 +30,36 @@ public partial class SettingsWindow
             add.Click += (_, _) => EditDockPin(kind, null);
             addButtons.Children.Add(add);
         }
-        var keys = WorkflowButton("Change Dock shortcut");
-        keys.Click += (_, _) => ShowPage("Keys");
-        addButtons.Children.Add(keys);
-        DockPage.Children.Add(addButtons);
+        DockSetupPanel.Children.Add(addButtons);
         _dockPinsHost = new StackPanel();
-        DockPage.Children.Add(_dockPinsHost);
+        DockSetupPanel.Children.Add(_dockPinsHost);
         RefreshDockPins();
+    }
+
+    private void OnDockSetup(object sender, RoutedEventArgs e)
+    {
+        bool show = DockSetupPanel.Visibility != Visibility.Visible;
+        DockSetupPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        DockSetupButton.Content = show ? "Hide Dock setup" : "Set up your Dock";
+        if (show) DockSetupPanel.BringIntoView();
+    }
+
+    private void OnDockKey(object sender, RoutedEventArgs e)
+    {
+        ShowPage("Keys");
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (!Keys.IsVisible) return;
+            _dockKeyButton.BringIntoView();
+            if (_dockKeyButton.Focus())
+                OnWheelShortcutClick(_dockKeyButton, new RoutedEventArgs(Button.ClickEvent));
+        });
+    }
+
+    private void OnDockKeyToggle(object sender, RoutedEventArgs e)
+    {
+        _vm.DockShortcutEnabled = false;
+        DockPageKeyButton.Focus();
     }
 
     private void RefreshDockPins()

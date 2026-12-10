@@ -1,7 +1,7 @@
 <UserControl x:Class="DocuFlow.UI.Settings.LoopingDemo" x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Viewbox MaxWidth="570" StretchDirection="DownOnly" HorizontalAlignment="Center">
+    <Viewbox x:Name="Viewport" StretchDirection="DownOnly" HorizontalAlignment="Center">
         <Grid x:Name="Frame">
             <MediaElement x:Name="Video" LoadedBehavior="Manual" UnloadedBehavior="Close" Stretch="Uniform"
                           MediaEnded="OnMediaEnded" MediaFailed="OnMediaFailed" IsHitTestVisible="False" />
