@@ -8,7 +8,7 @@ public sealed record WorkspaceScene(Guid Id, string Name, DockPin[] Items)
         if (Id == Guid.Empty || string.IsNullOrWhiteSpace(name) || name.Length > 80) return null;
 
         var items = new List<DockPin>();
-        foreach (var item in (Items ?? []).Select(item => item?.Normalize()).OfType<DockPin>())
+        foreach (var item in (Items ?? []).Select(item => item?.Normalize(allowGroup: false)).OfType<DockPin>())
             if (!items.Any(saved => saved.Id == item.Id || saved.SameTarget(item)))
                 items.Add(item);
         if (items.Count == 0) return null;

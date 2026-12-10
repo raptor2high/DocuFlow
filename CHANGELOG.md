@@ -552,3 +552,9 @@ This log starts with the Settings redesign during MVP development. Add future en
 ## 094 — Add the Scenes demo
 
 - Added a looping Scenes preview with a tighter crop, sharper labels, and DocuFlow’s blue colours. The watermark is outside the crop, and playback stops when you leave Scenes.
+
+## 095 — Build the Dock workflow
+
+- Added guided setup for apps, websites, folders, and a shortcut, followed by a chance to try the saved Dock.
+- Dock opens as a wheel at the pointer. Manage pins from the wheel in Settings, drag to reorder them, and collect related pins under a group.
+- Added installed-app search, browser selection for website pins, and a shortcut editor on the Dock page.

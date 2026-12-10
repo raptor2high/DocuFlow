@@ -19,6 +19,7 @@ public partial class SettingsWindow
     /// <summary>Handles the active shortcut when Windows delivers it to the app during recording.</summary>
     public bool HandleRegisteredShortcut(string combo)
     {
+        if (CaptureDockSetupShortcut(combo)) return true;
         if (_shortcutPicker?.IsKeyboardFocusWithin != true) return false;
         if (KeyCombo.TryParseWheelShortcut(combo, out uint modifiers, out uint key))
             PickWheelShortcut(modifiers, key);
@@ -29,6 +30,7 @@ public partial class SettingsWindow
     {
         WheelShortcutButton.Content = _keysWheelButton.Content = _vm.WheelShortcutText;
         _dockKeyButton.Content = _vm.DockShortcutText;
+        DockPageKeyButton.Content = _vm.DockKeyLabel;
         _scenesKeyButton.Content = _vm.ScenesShortcutText;
         _mediaKeyButton.Content = _vm.MediaWheelShortcutText;
         _quickTogglesKeyButton.Content = _vm.QuickTogglesShortcutText;
@@ -58,6 +60,7 @@ public partial class SettingsWindow
     private void ShowShortcutProblem(string? text)
     {
         bool dock = _shortcutPicker == _dockKeyButton;
+        bool dockPage = _shortcutPicker == DockPageKeyButton;
         bool scenes = _shortcutPicker == _scenesKeyButton;
         bool media = _shortcutPicker == _mediaKeyButton;
         bool quickToggles = _shortcutPicker == _quickTogglesKeyButton;
@@ -69,6 +72,8 @@ public partial class SettingsWindow
         bool inputLock = _shortcutPicker == _inputLockKeyButton;
         _dockKeyProblem.Text = dock ? text ?? "" : "";
         _dockKeyProblem.Visibility = dock && text is not null ? Visibility.Visible : Visibility.Collapsed;
+        DockPageKeyProblem.Text = dockPage ? text ?? "" : "";
+        DockPageKeyProblem.Visibility = dockPage && text is not null ? Visibility.Visible : Visibility.Collapsed;
         _scenesKeyProblem.Text = scenes ? text ?? "" : "";
         _scenesKeyProblem.Visibility = scenes && text is not null ? Visibility.Visible : Visibility.Collapsed;
         _mediaKeyProblem.Text = media ? text ?? "" : "";
@@ -103,7 +108,7 @@ public partial class SettingsWindow
         _inputLockKeyProblem.Visibility = inputLock && text is not null ? Visibility.Visible : Visibility.Collapsed;
         if (inputLock && text is not null && _inputLockKeyProblem.IsVisible)
             UIElementAutomationPeer.CreatePeerForElement(_inputLockKeyProblem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
-        if (dock || scenes || media || quickToggles || clipboardWheel || recentFiles || justDeleted || justClosed || textWheel || inputLock) text = null;
+        if (dock || dockPage || scenes || media || quickToggles || clipboardWheel || recentFiles || justDeleted || justClosed || textWheel || inputLock) text = null;
         WheelShortcutProblem.Text = text ?? "";
         WheelShortcutProblem.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
         _keysWheelProblem.Text = WheelShortcutProblem.Text;
@@ -207,7 +212,7 @@ public partial class SettingsWindow
         if (key == Key.Escape) { FinishPickingShortcut(); return; }
         if (key == Key.Back)
         {
-            if (_shortcutPicker == _dockKeyButton) UseDockShortcut(KeyCombo.DefaultDock);
+            if (_shortcutPicker == _dockKeyButton || _shortcutPicker == DockPageKeyButton) UseDockShortcut(KeyCombo.DefaultDock);
             else if (_shortcutPicker == _scenesKeyButton) UseScenesShortcut(KeyCombo.DefaultScenes);
             else if (_shortcutPicker == _mediaKeyButton) UseMediaWheelShortcut(KeyCombo.DefaultMediaWheel);
             else if (_shortcutPicker == _quickTogglesKeyButton) UseQuickTogglesShortcut(KeyCombo.DefaultQuickToggles);
@@ -235,7 +240,7 @@ public partial class SettingsWindow
         }
         string? problem = KeyCombo.WheelShortcutConflict(modifiers, vk);
         if (problem is not null) { ShowShortcutProblem(problem); return; }
-        if (_shortcutPicker == _dockKeyButton) { UseDockShortcut(combo); return; }
+        if (_shortcutPicker == _dockKeyButton || _shortcutPicker == DockPageKeyButton) { UseDockShortcut(combo); return; }
         if (_shortcutPicker == _scenesKeyButton) { UseScenesShortcut(combo); return; }
         if (_shortcutPicker == _mediaKeyButton) { UseMediaWheelShortcut(combo); return; }
         if (_shortcutPicker == _quickTogglesKeyButton) { UseQuickTogglesShortcut(combo); return; }
@@ -264,6 +269,28 @@ public partial class SettingsWindow
 
     private void UseDockShortcut(string combo)
     {
+        if (_shortcutPicker == DockPageKeyButton && !_vm.DockShortcutEnabled)
+        {
+            if (_vm.DockPins.Count > 0)
+            {
+                if (_vm.SaveDockSetup(_vm.DockPins.ToArray(), combo) is { } problem)
+                {
+                    ShowShortcutProblem(problem);
+                    return;
+                }
+            }
+            else
+            {
+                if (!_vm.TrySetDockShortcut(combo))
+                {
+                    ShowShortcutProblem("That shortcut is unavailable. Choose a different key.");
+                    return;
+                }
+                _vm.DockShortcutEnabled = true;
+            }
+            FinishPickingShortcut();
+            return;
+        }
         UseLauncherShortcut(combo, _vm.TrySetDockShortcut, _vm.DockShortcutReady, _vm.DockShortcutText, "Dock");
     }
 

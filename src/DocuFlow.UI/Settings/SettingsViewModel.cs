@@ -35,6 +35,8 @@ public interface ISettingsHost
     void RetryDockShortcut() { }
     bool TrySetDockShortcut(string combo) => false;
     void OpenDock() { }
+    void LaunchDockPin(DockPin pin) { }
+    string? SaveDockSetup(DockPin[] pins, string? shortcut) => "Dock settings are unavailable.";
     bool ScenesShortcutAvailable => false;
     bool SceneIsRunning => false;
     bool TrySetScenesShortcut(string combo) => false;
@@ -277,6 +279,20 @@ public sealed class SettingsViewModel : ObservableObject
     public IReadOnlyList<DockPin> DockPins => S.DockPins;
     public bool CanOpenDock => S.DockPins.Length != 0 && !_host.Paused;
     internal void OpenDock() => _host.OpenDock();
+    internal void LaunchDockPin(DockPin pin) => _host.LaunchDockPin(pin);
+    internal string? SaveDockSetup(DockPin[] pins, string? shortcut)
+    {
+        var problem = _host.SaveDockSetup(pins, shortcut);
+        if (problem is not null) return problem;
+        Raise(nameof(DockPins));
+        Raise(nameof(DockShortcutEnabled));
+        Raise(nameof(DockShortcutText));
+        RefreshDockShortcut();
+        RefreshScenesShortcut();
+        RefreshMediaWheelShortcut();
+        return null;
+    }
+    internal string SavedDockShortcut => S.DockShortcut;
     internal void SetDockPins(DockPin[] pins)
     {
         Set(s => s.DockPins = pins, nameof(DockPins));
@@ -303,9 +319,10 @@ public sealed class SettingsViewModel : ObservableObject
     public string DockStatusLabel => !DockShortcutEnabled ? "Shortcut off" : S.DockPins.Length == 0 ? "No pins" :
         _host.Paused ? "Paused" : DockShortcutReady ? "Ready" : "Shortcut unavailable";
     public string DockKeyLabel => DockShortcutEnabled ? DockShortcutText : "Off";
+    public string DockKeyAction => DockShortcutEnabled ? "Turn off" : "Turn on";
     public string DockKeyDescription => DockShortcutEnabled
         ? "Click it and press the keys you want, or a side button on your mouse. Turn it off if another app needs these keys."
-        : "Off: these keys are free for your other apps. Click to pick another key, or turn on One key for everything in Settings › Wheels.";
+        : "Off: these keys are free for your other apps. Choose a new key or turn Dock back on.";
     public string DockShortcutStatus => !DockShortcutEnabled ? "Off. You can still open Dock from its settings page."
         : S.DockPins.Length == 0 ? "Pin an item in Dock to activate the shortcut."
         : _host.Paused ? "Paused. Resume DocuFlow to use this shortcut."
@@ -336,6 +353,7 @@ public sealed class SettingsViewModel : ObservableObject
         Raise(nameof(DockShortcutStatus));
         Raise(nameof(DockStatusLabel));
         Raise(nameof(DockKeyLabel));
+        Raise(nameof(DockKeyAction));
         Raise(nameof(DockKeyDescription));
     }
 

@@ -118,7 +118,7 @@ public partial class SettingsWindow
         var list = new StackPanel();
         var warning = WorkflowText("", "RowHint");
         var add = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
-        foreach (var kind in Enum.GetValues<DockPinKind>())
+        foreach (var kind in new[] { DockPinKind.App, DockPinKind.Website, DockPinKind.Folder })
             AddSceneAction(add, $"Add {kind.ToString().ToLowerInvariant()}", $"Add {kind} to scene", () => EditItem(kind, null));
         header.Children.Add(add);
 

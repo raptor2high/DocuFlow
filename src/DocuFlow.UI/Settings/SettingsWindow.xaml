@@ -436,6 +436,7 @@
                     </DockPanel>
                     <TextBlock Text="{Binding DockShortcutStatus}" Style="{StaticResource Orbit.Text.Caption}" Margin="2,0,2,0" />
 
+                    <StackPanel x:Name="DockOverview">
                     <Border x:Name="DockPreviewSlot" HorizontalAlignment="Stretch" MaxWidth="630" Padding="4" Margin="0,30,0,0"
                             Background="{DynamicResource Orbit.SurfaceAlt}" BorderBrush="{DynamicResource Orbit.Stroke}"
                             BorderThickness="1" CornerRadius="14" AutomationProperties.Name="Dock video preview area" />
@@ -452,22 +453,26 @@
                         <TextBlock Text="Free for 1 day, then part of the DocuFlow upgrade. One payment, no subscription."
                                    Style="{StaticResource Orbit.Text.Caption}" TextAlignment="Center" Margin="0,12,0,0" />
                     </StackPanel>
+                    </StackPanel>
 
+                    <StackPanel x:Name="DockWizardPanel" Visibility="Collapsed" Margin="0,18,0,16" />
                     <StackPanel x:Name="DockSetupPanel" Visibility="Collapsed" Margin="0,0,0,16" />
 
                     <Border Style="{StaticResource SettingsCard}" Padding="16,14" Margin="0">
                         <DockPanel>
-                            <Button x:Name="DockPageKeyButton" DockPanel.Dock="Right" Content="{Binding DockKeyLabel}"
+                            <Button x:Name="DockPageKeyButton" DockPanel.Dock="Right" ContentTemplate="{StaticResource WheelShortcutLabel}"
                                     Style="{StaticResource Orbit.Button.Standard}" MinWidth="132" MinHeight="36"
                                     VerticalAlignment="Center" Margin="8,0,0,0" Click="OnDockKey"
                                     AutomationProperties.Name="Change Dock key" />
-                            <Button DockPanel.Dock="Right" Content="Turn off" Visibility="{Binding DockShortcutEnabled, Converter={StaticResource BoolToVis}}"
+                            <Button DockPanel.Dock="Right" Content="{Binding DockKeyAction}"
                                     Style="{StaticResource Orbit.Button.Subtle}" VerticalAlignment="Center"
                                     Margin="8,0,0,0" Click="OnDockKeyToggle" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Dock key" Style="{StaticResource Orbit.Text.BodyStrong}" />
                                 <TextBlock Text="{Binding DockKeyDescription}"
                                            Style="{StaticResource Orbit.Text.Caption}" Margin="0,3,0,0" />
+                                <TextBlock x:Name="DockPageKeyProblem" Visibility="Collapsed" Style="{StaticResource Orbit.Text.Caption}"
+                                           Foreground="{DynamicResource Orbit.Danger}" AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
                         </DockPanel>
                     </Border>

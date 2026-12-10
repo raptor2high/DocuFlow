@@ -5,6 +5,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using DocuFlow.Core;
+using DocuFlow.Infrastructure;
+using DocuFlow.UI.Peek;
 
 namespace DocuFlow.UI.Settings;
 
@@ -114,8 +116,11 @@ public static class AppCatalog
     /// <summary>The program's own icon (32 px), or null when it has none to give (Store apps' shortcuts, commands).</summary>
     public static ImageSource? IconOf(string? program)
     {
-        if (string.IsNullOrWhiteSpace(program) || !Path.IsPathRooted(program) || !File.Exists(program)) return null;
+        if (string.IsNullOrWhiteSpace(program)) return null;
         if (Icons.TryGetValue(program, out var known)) return known;
+        if (program.StartsWith(DockPin.AppFolder, StringComparison.OrdinalIgnoreCase))
+            return Icons[program] = PeekIcons.Get(program, systemItem: true);
+        if (!Path.IsPathRooted(program) || !File.Exists(program)) return null;
         ImageSource? icon = null;
         try
         {
