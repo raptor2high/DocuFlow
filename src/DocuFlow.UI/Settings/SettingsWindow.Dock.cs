@@ -48,20 +48,13 @@ public partial class SettingsWindow
     }
 
     private void OnDockSetup(object sender, RoutedEventArgs e) => StartDockSetup();
-    private void OnDockKey(object sender, RoutedEventArgs e) => OnWheelShortcutClick(sender, e);
-
-    private void OnDockKeyToggle(object sender, RoutedEventArgs e)
-    {
-        _vm.DockShortcutEnabled = !_vm.DockShortcutEnabled;
-        DockPageKeyButton.Focus();
-    }
-
     private void RefreshDockPageState()
     {
         bool configuring = _dockStep >= 0;
         DockWizardPanel.Visibility = configuring ? Visibility.Visible : Visibility.Collapsed;
         DockOverview.Visibility = !configuring && _vm.DockPins.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         DockSetupPanel.Visibility = !configuring && _vm.DockPins.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DockKeyCard.Visibility = configuring ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void RefreshDockPins()

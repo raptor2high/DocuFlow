@@ -40,6 +40,7 @@ public interface ISettingsHost
     bool ScenesShortcutAvailable => false;
     bool SceneIsRunning => false;
     bool TrySetScenesShortcut(string combo) => false;
+    string? SaveScenesSetup(WorkspaceScene[] scenes, bool changeKey, string? shortcut) => "Scenes settings are unavailable.";
     void RetryScenesShortcut() { }
     void OpenScenesPicker() { }
     void RunScene(Guid id) { }
@@ -320,9 +321,7 @@ public sealed class SettingsViewModel : ObservableObject
         _host.Paused ? "Paused" : DockShortcutReady ? "Ready" : "Shortcut unavailable";
     public string DockKeyLabel => DockShortcutEnabled ? DockShortcutText : "Off";
     public string DockKeyAction => DockShortcutEnabled ? "Turn off" : "Turn on";
-    public string DockKeyDescription => DockShortcutEnabled
-        ? "Click it and press the keys you want, or a side button on your mouse. Turn it off if another app needs these keys."
-        : "Off: these keys are free for your other apps. Choose a new key or turn Dock back on.";
+    public string DockKeyDescription => LauncherKeyDescription(DockShortcutEnabled);
     public string DockShortcutStatus => !DockShortcutEnabled ? "Off. You can still open Dock from its settings page."
         : S.DockPins.Length == 0 ? "Pin an item in Dock to activate the shortcut."
         : _host.Paused ? "Paused. Resume DocuFlow to use this shortcut."
@@ -361,12 +360,25 @@ public sealed class SettingsViewModel : ObservableObject
     public bool CanOpenScenes => S.Scenes.Length > 0 && !_host.Paused && !_host.SceneIsRunning;
     internal void OpenScenesPicker() => _host.OpenScenesPicker();
     internal void RunScene(Guid id) => _host.RunScene(id);
-    internal void SetScenes(WorkspaceScene[] scenes)
+    internal string SavedScenesShortcut => S.ScenesShortcut;
+    internal string? SaveScenesSetup(WorkspaceScene[] scenes, bool changeKey = false, string? shortcut = null)
     {
-        Set(s => s.Scenes = scenes, nameof(SavedScenes));
+        var problem = _host.SaveScenesSetup(scenes, changeKey, shortcut);
+        if (problem is not null) return problem;
+        Raise(nameof(SavedScenes));
+        Raise(nameof(ScenesShortcutEnabled));
+        Raise(nameof(ScenesShortcutText));
         RefreshScenesShortcut();
         RefreshDockShortcut();
         RefreshMediaWheelShortcut();
+        RefreshQuickTogglesShortcut();
+        RefreshClipboardWheelShortcut();
+        RefreshRecentFilesShortcut();
+        RefreshJustDeletedShortcut();
+        RefreshJustClosedShortcut();
+        RefreshTextWheelShortcut();
+        RefreshInputLockShortcut();
+        return null;
     }
 
     public bool ScenesShortcutEnabled
@@ -388,9 +400,13 @@ public sealed class SettingsViewModel : ObservableObject
     public string ScenesStatusLabel => !ScenesShortcutEnabled ? "Shortcut off" : S.Scenes.Length == 0 ? "No scenes" :
         _host.SceneIsRunning ? "Opening" : _host.Paused ? "Paused" : ScenesShortcutReady ? "Ready" : "Shortcut unavailable";
     public string ScenesKeyLabel => ScenesShortcutEnabled ? ScenesShortcutText : "Off";
-    public string ScenesKeyDescription => ScenesShortcutEnabled
-        ? "Click it and press the keys you want, or a side button on your mouse. Turn it off if another app needs these keys."
-        : "Off: these keys are free for your other apps. Click to pick another key, or turn Scenes back on in Keys.";
+    public string ScenesKeyAction => ScenesShortcutEnabled ? "Turn off" : "Turn on";
+    public string ScenesKeyDescription => LauncherKeyDescription(ScenesShortcutEnabled);
+
+    private static string LauncherKeyDescription(bool enabled) => enabled
+        ? "Click the shortcut to change it. Use a key combination or a mouse side button."
+        : "Click Turn on to use the saved shortcut, or click Off to choose a new one.";
+
     public string ScenesShortcutStatus => _host.SceneIsRunning ? "Opening a scene…"
         : S.Scenes.Length == 0 ? "Save a scene to activate its shortcut."
         : _host.Paused ? "Paused. Resume DocuFlow to open a scene."
@@ -422,6 +438,7 @@ public sealed class SettingsViewModel : ObservableObject
         Raise(nameof(ScenesShortcutStatus));
         Raise(nameof(ScenesStatusLabel));
         Raise(nameof(ScenesKeyLabel));
+        Raise(nameof(ScenesKeyAction));
         Raise(nameof(ScenesKeyDescription));
     }
 

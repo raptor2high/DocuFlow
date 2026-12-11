@@ -149,7 +149,8 @@ public partial class SettingsWindow
         }
     }
 
-    private void DrawAppPicker(Panel host, Func<DockPin, bool> choose, Func<DockPin, bool> selected, bool browse, bool preferred = false)
+    private Action DrawAppPicker(Panel host, Func<DockPin, bool> choose, Func<DockPin, bool> selected, bool browse,
+        bool preferred = false, bool revealOnSearch = false)
     {
         var results = new WrapPanel();
         var search = new TextBox { Margin = new Thickness(0, 6, 0, 10), Padding = new Thickness(8, 5, 8, 5) };
@@ -169,11 +170,21 @@ public partial class SettingsWindow
         }));
         search.TextChanged += (_, _) => Render();
         Render();
+        return () =>
+        {
+            foreach (Button button in results.Children)
+                ApplySelection(button, (DockPin)button.Tag);
+        };
 
         void Render()
         {
             results.Children.Clear();
             string query = search.Text.Trim();
+            if (revealOnSearch && query.Length == 0)
+            {
+                noResults.Visibility = Visibility.Collapsed;
+                return;
+            }
             var apps = DockApps().Where(pin => query.Length > 0
                 ? pin.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
                 : !preferred || IsSuggestedApp(pin.Name)).ToArray();
@@ -183,8 +194,9 @@ public partial class SettingsWindow
             foreach (var pin in apps)
             {
                 var button = WorkflowButton("");
+                button.Tag = pin;
                 button.Margin = new Thickness(0, 0, 8, 6);
-                button.Click += (_, _) => { if (choose(pin)) ApplySelection(); };
+                button.Click += (_, _) => { if (choose(pin)) ApplySelection(button, pin); };
                 AutomationProperties.SetName(button, pin.Name);
                 var line = new StackPanel { Orientation = Orientation.Horizontal };
                 var icon = DockWheelView.PinIcon(pin, 18);
@@ -192,16 +204,16 @@ public partial class SettingsWindow
                 line.Children.Add(icon);
                 line.Children.Add(WorkflowText(pin.Name, "Orbit.Text.Body"));
                 button.Content = line;
-                ApplySelection();
+                ApplySelection(button, pin);
                 results.Children.Add(button);
-
-                void ApplySelection()
-                {
-                    bool picked = selected(pin);
-                    button.Style = (Style)FindResource(picked ? "Orbit.Button.Accent" : "Orbit.Button.Standard");
-                    AutomationProperties.SetItemStatus(button, picked ? "Picked" : "Available");
-                }
             }
+        }
+
+        void ApplySelection(Button button, DockPin pin)
+        {
+            bool picked = selected(pin);
+            button.Style = (Style)FindResource(picked ? "Orbit.Button.Accent" : "Orbit.Button.Standard");
+            AutomationProperties.SetItemStatus(button, picked ? "Picked" : "Available");
         }
     }
 

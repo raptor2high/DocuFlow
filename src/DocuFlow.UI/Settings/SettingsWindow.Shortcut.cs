@@ -19,7 +19,7 @@ public partial class SettingsWindow
     /// <summary>Handles the active shortcut when Windows delivers it to the app during recording.</summary>
     public bool HandleRegisteredShortcut(string combo)
     {
-        if (CaptureDockSetupShortcut(combo)) return true;
+        if (CaptureDockSetupShortcut(combo) || CaptureScenesSetupShortcut(combo)) return true;
         if (_shortcutPicker?.IsKeyboardFocusWithin != true) return false;
         if (KeyCombo.TryParseWheelShortcut(combo, out uint modifiers, out uint key))
             PickWheelShortcut(modifiers, key);
@@ -32,6 +32,7 @@ public partial class SettingsWindow
         _dockKeyButton.Content = _vm.DockShortcutText;
         DockPageKeyButton.Content = _vm.DockKeyLabel;
         _scenesKeyButton.Content = _vm.ScenesShortcutText;
+        ScenesPageKeyButton.Content = _vm.ScenesKeyLabel;
         _mediaKeyButton.Content = _vm.MediaWheelShortcutText;
         _quickTogglesKeyButton.Content = _vm.QuickTogglesShortcutText;
         _clipboardWheelKeyButton.Content = _vm.ClipboardWheelShortcutText;
@@ -62,6 +63,7 @@ public partial class SettingsWindow
         bool dock = _shortcutPicker == _dockKeyButton;
         bool dockPage = _shortcutPicker == DockPageKeyButton;
         bool scenes = _shortcutPicker == _scenesKeyButton;
+        bool scenesPage = _shortcutPicker == ScenesPageKeyButton;
         bool media = _shortcutPicker == _mediaKeyButton;
         bool quickToggles = _shortcutPicker == _quickTogglesKeyButton;
         bool clipboardWheel = _shortcutPicker == _clipboardWheelKeyButton;
@@ -76,6 +78,8 @@ public partial class SettingsWindow
         DockPageKeyProblem.Visibility = dockPage && text is not null ? Visibility.Visible : Visibility.Collapsed;
         _scenesKeyProblem.Text = scenes ? text ?? "" : "";
         _scenesKeyProblem.Visibility = scenes && text is not null ? Visibility.Visible : Visibility.Collapsed;
+        ScenesPageKeyProblem.Text = scenesPage ? text ?? "" : "";
+        ScenesPageKeyProblem.Visibility = scenesPage && text is not null ? Visibility.Visible : Visibility.Collapsed;
         _mediaKeyProblem.Text = media ? text ?? "" : "";
         _mediaKeyProblem.Visibility = media && text is not null ? Visibility.Visible : Visibility.Collapsed;
         if (media && text is not null && _mediaKeyProblem.IsVisible)
@@ -108,7 +112,7 @@ public partial class SettingsWindow
         _inputLockKeyProblem.Visibility = inputLock && text is not null ? Visibility.Visible : Visibility.Collapsed;
         if (inputLock && text is not null && _inputLockKeyProblem.IsVisible)
             UIElementAutomationPeer.CreatePeerForElement(_inputLockKeyProblem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
-        if (dock || dockPage || scenes || media || quickToggles || clipboardWheel || recentFiles || justDeleted || justClosed || textWheel || inputLock) text = null;
+        if (dock || dockPage || scenes || scenesPage || media || quickToggles || clipboardWheel || recentFiles || justDeleted || justClosed || textWheel || inputLock) text = null;
         WheelShortcutProblem.Text = text ?? "";
         WheelShortcutProblem.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
         _keysWheelProblem.Text = WheelShortcutProblem.Text;
@@ -168,15 +172,32 @@ public partial class SettingsWindow
         SetShortcutPicker(_shortcutPicker == button ? null : button);
     }
 
-    private void OpenLauncherKeyEditor(Button button)
+    private void OnLauncherKeyToggle(object sender, RoutedEventArgs e)
     {
-        ShowPage("Keys");
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        bool isDock = ReferenceEquals(sender, DockPageKeyToggle);
+        string? problem = null;
+        if (isDock)
         {
-            if (!Keys.IsVisible) return;
-            button.BringIntoView();
-            if (button.Focus()) SetShortcutPicker(button);
-        });
+            bool enable = !_vm.DockShortcutEnabled;
+            if (enable && _vm.DockPins.Count > 0)
+                problem = _vm.SaveDockSetup(_vm.DockPins.ToArray(), _vm.SavedDockShortcut);
+            else
+                _vm.DockShortcutEnabled = enable;
+        }
+        else
+        {
+            bool enable = !_vm.ScenesShortcutEnabled;
+            if (_vm.SavedScenes.Count > 0)
+                problem = _vm.SaveScenesSetup(_vm.SavedScenes.ToArray(), changeKey: true, enable ? _vm.SavedScenesShortcut : null);
+            else
+                _vm.ScenesShortcutEnabled = enable;
+        }
+
+        var issue = isDock ? DockPageKeyProblem : ScenesPageKeyProblem;
+        issue.Text = problem ?? "";
+        issue.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
+        if (problem is not null && issue.IsVisible)
+            UIElementAutomationPeer.CreatePeerForElement(issue)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
     private void SetShortcutPicker(Button? button)
@@ -213,7 +234,7 @@ public partial class SettingsWindow
         if (key == Key.Back)
         {
             if (_shortcutPicker == _dockKeyButton || _shortcutPicker == DockPageKeyButton) UseDockShortcut(KeyCombo.DefaultDock);
-            else if (_shortcutPicker == _scenesKeyButton) UseScenesShortcut(KeyCombo.DefaultScenes);
+            else if (_shortcutPicker == _scenesKeyButton || _shortcutPicker == ScenesPageKeyButton) UseScenesShortcut(KeyCombo.DefaultScenes);
             else if (_shortcutPicker == _mediaKeyButton) UseMediaWheelShortcut(KeyCombo.DefaultMediaWheel);
             else if (_shortcutPicker == _quickTogglesKeyButton) UseQuickTogglesShortcut(KeyCombo.DefaultQuickToggles);
             else if (_shortcutPicker == _clipboardWheelKeyButton) UseClipboardWheelShortcut(KeyCombo.DefaultClipboardWheel);
@@ -241,7 +262,7 @@ public partial class SettingsWindow
         string? problem = KeyCombo.WheelShortcutConflict(modifiers, vk);
         if (problem is not null) { ShowShortcutProblem(problem); return; }
         if (_shortcutPicker == _dockKeyButton || _shortcutPicker == DockPageKeyButton) { UseDockShortcut(combo); return; }
-        if (_shortcutPicker == _scenesKeyButton) { UseScenesShortcut(combo); return; }
+        if (_shortcutPicker == _scenesKeyButton || _shortcutPicker == ScenesPageKeyButton) { UseScenesShortcut(combo); return; }
         if (_shortcutPicker == _mediaKeyButton) { UseMediaWheelShortcut(combo); return; }
         if (_shortcutPicker == _quickTogglesKeyButton) { UseQuickTogglesShortcut(combo); return; }
         if (_shortcutPicker == _clipboardWheelKeyButton) { UseClipboardWheelShortcut(combo); return; }
@@ -294,8 +315,18 @@ public partial class SettingsWindow
         UseLauncherShortcut(combo, _vm.TrySetDockShortcut, _vm.DockShortcutReady, _vm.DockShortcutText, "Dock");
     }
 
-    private void UseScenesShortcut(string combo) =>
+    private void UseScenesShortcut(string combo)
+    {
+        if (_shortcutPicker == ScenesPageKeyButton)
+        {
+            if (_vm.SaveScenesSetup(_vm.SavedScenes.ToArray(), changeKey: true, combo) is { } problem)
+                ShowShortcutProblem(problem);
+            else
+                FinishPickingShortcut();
+            return;
+        }
         UseLauncherShortcut(combo, _vm.TrySetScenesShortcut, _vm.ScenesShortcutReady, _vm.ScenesShortcutText, "Scenes");
+    }
 
     private void UseMediaWheelShortcut(string combo) =>
         UseLauncherShortcut(combo, _vm.TrySetMediaWheelShortcut, _vm.MediaWheelShortcutReady, _vm.MediaWheelShortcutText, "the Media wheel");

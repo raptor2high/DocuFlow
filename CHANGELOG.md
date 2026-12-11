@@ -558,3 +558,23 @@ This log starts with the Settings redesign during MVP development. Add future en
 - Added guided setup for apps, websites, folders, and a shortcut, followed by a chance to try the saved Dock.
 - Dock opens as a wheel at the pointer. Manage pins from the wheel in Settings, drag to reorder them, and collect related pins under a group.
 - Added installed-app search, browser selection for website pins, and a shortcut editor on the Dock page.
+
+## 096 — Build the Scenes workflow
+
+- Added guided setup for Gaming, Work, Study, Chill, and custom scenes. Choose what opens, which app windows close first, and whether to use Best performance or Xbox Game Bar.
+- Pick a Scenes shortcut and try it from setup. The shortcut opens a wheel at the pointer. Click a slice to run its scene.
+- Select a scene in Settings to see what it does, try it, edit it, move it around the wheel, or remove it.
+- Apps close the same way they do when you click their window’s Close button. Scene actions that could not finish are reported, and failed launches can be retried.
+- Checked first-time setup, shortcut conflicts, wheel selection, editing, reordering, and retrying a failed launch on Windows. Also checked that an app can decline a close request and keep running.
+
+## 097 — Restore the Dock preview
+
+- The original Dock overview and looping video stay visible after you save pins. Scroll down to manage your saved Dock.
+
+## 098 — Show the preview when Dock is empty
+
+- A saved Dock opens straight to the pin manager. The original setup screen and looping video appear before the first pin is saved and return when all pins are removed.
+
+## 099 — Match Dock and Scenes shortcut controls
+
+- Dock and Scenes now use the same shortcut controls and descriptions. **Turn off** frees the shortcut, and **Turn on** brings back the saved key. Both pages show a message if the saved key is already in use.

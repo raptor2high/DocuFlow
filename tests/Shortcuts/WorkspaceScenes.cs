@@ -20,6 +20,15 @@ Check(settings.Scenes.Select(scene => scene.Name).SequenceEqual(["Work", "Study"
 Check(settings.Scenes[0].Items.SequenceEqual([folder, website, app]), "Valid items retain their order and repeated targets appear once");
 Check(settings.Scenes[0].HasSameItems(settings.Scenes[0] with { Items = [.. settings.Scenes[0].Items] }), "Reloaded items match the original scene");
 Check(!settings.Scenes[0].HasSameItems(settings.Scenes[0] with { Items = [website, folder, app] }), "Edited items invalidate an earlier retry");
+var configured = new WorkspaceScene(Guid.NewGuid(), "Gaming", [])
+{
+    Purpose = ScenePurpose.Gaming, BestPerformance = true, OpenGameBar = true,
+    CloseApps = [app, folder, app with { Id = Guid.NewGuid() }, app with { Id = Guid.NewGuid(), Target = @"C:\Apps\editor.lnk" }],
+};
+var actions = configured.Normalize() ?? throw new InvalidOperationException("Scenes can perform actions without opening items.");
+Check(actions.CloseApps.SequenceEqual([app]), "Close targets accept distinct app identities and reject folders and shortcuts");
+Check(!actions.HasSameItems(actions with { BestPerformance = false }) &&
+      !actions.HasSameItems(actions with { CloseApps = [] }), "Changing scene actions invalidates an earlier retry");
 
 string path = Path.Combine(Path.GetTempPath(), $"docuflow-scenes-{Guid.NewGuid():N}.json");
 var store = new SettingsStore(path);
@@ -37,6 +46,14 @@ try
     Check(saved.ScenesShortcut == "Ctrl+Alt+F23" && !saved.ScenesShortcutEnabled, "Custom shortcut and Off setting survive reload");
     Check(saved.Scenes.Length == 2 && saved.Scenes[0].HasSameItems(settings.Scenes[0]) && saved.Scenes[1].HasSameItems(study),
         "Scene IDs, names, items, and order survive reload");
+    File.WriteAllText(path, $$"""{"scenes":[{"id":"{{study.Id}}","name":"Study","items":[{"id":"{{website.Id}}","kind":1,"name":"Reference","target":"https://example.invalid/"}]}]}""");
+    var legacyScene = store.Load().Scenes.Single();
+    Check(legacyScene.Purpose == ScenePurpose.Custom && !legacyScene.BestPerformance && !legacyScene.OpenGameBar &&
+          legacyScene.CloseApps.Length == 0 && legacyScene.Items.Single() == website, "Existing scenes keep their launch-only behavior");
+    settings.Scenes = [actions];
+    store.Save(settings);
+    var reloaded = store.Load().Scenes.Single();
+    Check(reloaded.Purpose == ScenePurpose.Gaming && reloaded.HasSameItems(actions), "Scene purpose and Windows actions survive reload");
 }
 finally
 {

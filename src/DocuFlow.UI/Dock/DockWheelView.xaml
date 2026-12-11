@@ -45,10 +45,11 @@
                     </ControlTemplate>
                 </Button.Template>
                 <StackPanel MaxWidth="94" IsHitTestVisible="False">
-                    <TextBlock Text="DOCK" TextAlignment="Center" Style="{StaticResource Orbit.Text.Caption}" FontSize="10" />
+                    <TextBlock x:Name="HubCategory" Text="DOCK" TextAlignment="Center" Style="{StaticResource Orbit.Text.Caption}" FontSize="10" />
                     <TextBlock x:Name="HubTitle" TextAlignment="Center" Style="{StaticResource Orbit.Text.BodyStrong}"
                                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="HubHint" TextAlignment="Center" Style="{StaticResource Orbit.Text.Caption}" FontSize="10" />
+                    <TextBlock x:Name="HubHint" TextAlignment="Center" Style="{StaticResource Orbit.Text.Caption}" FontSize="10"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Button>
         </Grid>

@@ -17,6 +17,7 @@ public partial class DockWheelView : UserControl
     private Button[] _buttons = [];
     private int _page;
     private string _title = "Dock", _hint = "Point and click";
+    private Dictionary<Guid, WorkspaceScene>? _scenes;
     public event Action<DockPin>? ItemClicked;
     public event Action<Guid, Guid>? MoveRequested;
     public event Action? CentreClicked;
@@ -30,11 +31,26 @@ public partial class DockWheelView : UserControl
 
     public void SetPins(IReadOnlyList<DockPin> pins, string title, string hint, Guid? selected = null)
     {
+        _scenes = null;
+        SetItems(pins, title, hint, selected);
+    }
+
+    public void SetScenes(IReadOnlyList<WorkspaceScene> scenes, Guid? selected = null)
+    {
+        _scenes = scenes.ToDictionary(scene => scene.Id);
+        SetItems(scenes.Select(scene => new DockPin(scene.Id, DockPinKind.App, scene.Name, "")).ToArray(),
+            "Scenes", MoveRequested is null ? "Click to close" : "Drag to reorder", selected);
+    }
+
+    private void SetItems(IReadOnlyList<DockPin> pins, string title, string hint, Guid? selected)
+    {
         _page = 0;
         _pins = pins;
         _selected = selected;
         _title = title;
         _hint = hint;
+        HubCategory.Text = _scenes is null ? "DOCK" : "SCENES";
+        AutomationProperties.SetName(Hub, _scenes is null ? "Dock centre" : "Scenes centre");
         if (selected is { } id)
         {
             int index = pins.ToList().FindIndex(pin => pin.Id == id);
@@ -79,8 +95,17 @@ public partial class DockWheelView : UserControl
         };
         button.SetResourceReference(Control.BackgroundProperty, pin.Id == _selected ? "Orbit.AccentSubtle" : "Orbit.CardFillHover");
         AutomationProperties.SetName(button, pin.Name);
-        var stack = new StackPanel { Width = count >= 7 ? 54 : 72 };
-        stack.Children.Add(PinIcon(pin, count >= 7 ? 20 : 25));
+        WorkspaceScene? scene = _scenes?.GetValueOrDefault(pin.Id);
+        double labelWidth = scene is not null && count <= 4 ? 105 : count >= 7 ? 54 : 72;
+        var stack = new StackPanel { Width = labelWidth };
+        if (scene is null)
+            stack.Children.Add(PinIcon(pin, count >= 7 ? 20 : 25));
+        else
+        {
+            var glyph = SceneIcon(scene.Purpose, count >= 7 ? 16 : 21);
+            glyph.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding(nameof(Button.Foreground)) { Source = button });
+            stack.Children.Add(glyph);
+        }
         var label = new TextBlock
         {
             Text = pin.Name, FontSize = 10, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center,
@@ -88,9 +113,22 @@ public partial class DockWheelView : UserControl
         };
         label.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding(nameof(Button.Foreground)) { Source = button });
         stack.Children.Add(label);
+        if (scene is { Items.Length: > 0 })
+        {
+            var icons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
+            foreach (var item in scene.Items.Take(3))
+            {
+                var icon = PinIcon(item, 13);
+                icon.Margin = new Thickness(1, 0, 1, 0);
+                if (icon is TextBlock text)
+                    text.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding(nameof(Button.Foreground)) { Source = button });
+                icons.Children.Add(icon);
+            }
+            stack.Children.Add(icons);
+        }
         double rad = Math.PI * angle / 180;
         Canvas.SetLeft(stack, WheelGeometry.Extent / 2 + WheelGeometry.LabelR * Math.Cos(rad) - stack.Width / 2);
-        Canvas.SetTop(stack, WheelGeometry.Extent / 2 + WheelGeometry.LabelR * Math.Sin(rad) - 21);
+        Canvas.SetTop(stack, WheelGeometry.Extent / 2 + WheelGeometry.LabelR * Math.Sin(rad) - (scene is { Items.Length: > 0 } ? 25 : 21));
         button.Content = new Canvas { Children = { stack } };
         button.MouseEnter += (_, _) => SetHub(pin);
         button.MouseLeave += (_, _) => SetHub(_pins.FirstOrDefault(item => item.Id == _selected));
@@ -99,6 +137,17 @@ public partial class DockWheelView : UserControl
         if (MoveRequested is not null) AttachDrag(button, pin.Id);
         return button;
     }
+
+    internal static TextBlock SceneIcon(ScenePurpose purpose, int size) => new()
+    {
+        Text = purpose switch
+        {
+            ScenePurpose.Gaming => "\uE7FC", ScenePurpose.Work => "\uE821", ScenePurpose.Study => "\uE7BE",
+            ScenePurpose.Chill => "\uE708", _ => "\uE734",
+        },
+        Style = (Style)Application.Current.FindResource("Orbit.Glyph"), FontSize = size,
+        HorizontalAlignment = HorizontalAlignment.Center,
+    };
 
     internal static FrameworkElement PinIcon(DockPin pin, int size)
     {
@@ -144,6 +193,9 @@ public partial class DockWheelView : UserControl
         HubTitle.Text = pin?.Name ?? _title;
         HubHint.Text = pin is not null ? (MoveRequested is null ? (pin.Kind == DockPinKind.Group ? "Open group" : "Click to open") : "Click to edit")
             : PageCount > 1 ? $"Page {_page + 1} of {PageCount} · next" : _hint;
+        if (pin is not null && _scenes?.GetValueOrDefault(pin.Id) is { } scene)
+            HubHint.Text = MoveRequested is not null ? (_pins.Count > 1 ? "Drag to reorder" : "Click to select")
+                : scene.CloseApps.Length > 0 ? $"Closes {scene.CloseApps[0].Name}" + (scene.CloseApps.Length > 1 ? "…" : "") : "Click to run";
         Hub.Focusable = PageCount > 1 || CentreClicked is not null;
         Hub.IsHitTestVisible = Hub.Focusable;
     }

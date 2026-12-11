@@ -11,24 +11,14 @@ namespace DocuFlow.UI.Launchers;
 public sealed class DockRadialWindow : Window
 {
     private readonly DockWheelView _wheel = new();
-    private readonly IReadOnlyList<DockPin> _pins;
+    private readonly IReadOnlyList<DockPin> _pins = [];
     private DockPin? _group;
     private bool _closed;
 
     public DockRadialWindow(IReadOnlyList<DockPin> pins, WheelSize size, Action<DockPin> launch)
+        : this(size, "Dock")
     {
         _pins = pins;
-        Title = "DocuFlow Dock";
-        WindowStyle = WindowStyle.None;
-        ResizeMode = ResizeMode.NoResize;
-        AllowsTransparency = true;
-        Background = Brushes.Transparent;
-        ShowInTaskbar = false;
-        Topmost = true;
-        SizeToContent = SizeToContent.WidthAndHeight;
-        KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Cycle);
-        _wheel.Width = _wheel.Height = WheelGeometry.Extent * WheelGeometry.SizeFactor(size);
-        Content = _wheel;
         _wheel.ItemClicked += pin =>
         {
             if (pin.Items is { Length: > 0 } children && pin.Kind == DockPinKind.Group)
@@ -40,8 +30,30 @@ public sealed class DockRadialWindow : Window
             Dismiss();
             launch(pin);
         };
-        _wheel.CentreClicked += BackOrClose;
         _wheel.SetPins(pins, "Dock", "Point and click");
+    }
+
+    public DockRadialWindow(IReadOnlyList<WorkspaceScene> scenes, WheelSize size, Action<Guid> run)
+        : this(size, "Scenes")
+    {
+        _wheel.ItemClicked += pin => { Dismiss(); run(pin.Id); };
+        _wheel.SetScenes(scenes);
+    }
+
+    private DockRadialWindow(WheelSize size, string title)
+    {
+        Title = $"DocuFlow {title}";
+        WindowStyle = WindowStyle.None;
+        ResizeMode = ResizeMode.NoResize;
+        AllowsTransparency = true;
+        Background = Brushes.Transparent;
+        ShowInTaskbar = false;
+        Topmost = true;
+        SizeToContent = SizeToContent.WidthAndHeight;
+        KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Cycle);
+        _wheel.Width = _wheel.Height = WheelGeometry.Extent * WheelGeometry.SizeFactor(size);
+        Content = _wheel;
+        _wheel.CentreClicked += BackOrClose;
         Closed += (_, _) => _closed = true;
         Deactivated += (_, _) => Dismiss();
     }
