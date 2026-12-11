@@ -35,7 +35,7 @@ internal partial class TextSnippetsPage : UserControl
         _settings = settings;
         InitializeComponent();
         DataContext = settings;
-        SnippetPreviewSlot.Child = new LoopingDemo("Text snippets", "text-snippets-preview.mp4", 502, 246);
+        SnippetPreviewSlot.Child = new LoopingDemo("Text snippets", "text-snippets-preview.mp4", 1004, 492, maxWidth: 502);
         AddTokenExamples(DateTime.Now);
         LoadSavedSnippets();
         Loaded += (_, _) => _settings.PropertyChanged += OnSettingsChanged;

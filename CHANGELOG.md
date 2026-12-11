@@ -578,3 +578,11 @@ This log starts with the Settings redesign during MVP development. Add future en
 ## 099 — Match Dock and Scenes shortcut controls
 
 - Dock and Scenes now use the same shortcut controls and descriptions. **Turn off** frees the shortcut, and **Turn on** brings back the saved key. Both pages show a message if the saved key is already in use.
+
+## 100 — Sharpen the Screen corners preview
+
+- Recolored the original Screen corners animation in DocuFlow navy and cyan. Used a higher-resolution copy and made the preview a little wider so the labels are easier to read.
+
+## 101 — Sharpen the Text snippets preview
+
+- Re-rendered the email and address examples at twice the resolution. The demo uses DocuFlow navy and cyan, larger readable text, and the DocuFlow name in the caption.

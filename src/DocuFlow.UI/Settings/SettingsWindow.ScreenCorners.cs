@@ -27,7 +27,7 @@ public partial class SettingsWindow
     {
         ScreenCorners.Children.Clear();
         AddWorkflowHeader(ScreenCorners, "Screen corners", "Drag files to a screen corner to copy or move them, or open Print or Share.");
-        ScreenCorners.Children.Add(new LoopingDemo("Screen corners", "screen-corners-preview.mp4", 706, 350)
+        ScreenCorners.Children.Add(new LoopingDemo("Screen corners", "screen-corners-preview.mp4", 1128, 560, maxWidth: 650)
         {
             Margin = new Thickness(0, 0, 0, 22),
         });
