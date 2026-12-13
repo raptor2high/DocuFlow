@@ -498,7 +498,21 @@
                         </DockPanel>
                     </Border>
                 </StackPanel>
-                <StackPanel x:Name="EditorPage" Style="{StaticResource Page}" />
+                <StackPanel x:Name="EditorPage" Style="{StaticResource Page}">
+                    <TextBlock Text="Editor" Style="{StaticResource Orbit.Text.Subtitle}" Margin="2,0,2,5"
+                               AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock Text="Crop and adjust pictures, mark them up, and trim videos on your PC."
+                               Style="{StaticResource Orbit.Text.Caption}" Margin="2,0,2,16" />
+
+                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,0,0,18">
+                        <Border x:Name="EditorPreviewSlot" Width="650" Height="320" CornerRadius="12"
+                                Background="{DynamicResource Orbit.SurfaceAlt}" BorderBrush="{DynamicResource Orbit.Stroke}"
+                                BorderThickness="1" AutomationProperties.Name="Editor video preview" />
+                    </Viewbox>
+
+                    <Button Content="Open the Editor" Style="{StaticResource Orbit.Button.Accent}" HorizontalAlignment="Left"
+                            MinWidth="154" MinHeight="42" Click="OnOpenEditor" />
+                </StackPanel>
                 <StackPanel x:Name="Wheels" Style="{StaticResource Page}" />
                 <StackPanel x:Name="Scenes" Style="{StaticResource Page}">
                     <DockPanel Margin="2,0,2,6">

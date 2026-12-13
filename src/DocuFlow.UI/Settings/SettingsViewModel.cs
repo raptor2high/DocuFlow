@@ -20,6 +20,7 @@ public interface ISettingsHost
     string LogsPath { get; }
     string? LicensePath { get; }
     void PreviewWheel();
+    void OpenEditor() { }
     void ShowOnboarding();
     void OpenPath(string path);
     void ResetSettings();
@@ -974,6 +975,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Adding past the free actions: the upgrade guide, saying so.</summary>
     public void ShowActionsUpgrade() => _host.ShowActionsUpgrade();
     public void OpenSupport(string topic, string from, string? details = null) => _host.OpenSupport(topic, from, details);
+    public void OpenEditor() => _host.OpenEditor();
     public string SupportDetails() => _host.SupportDetails();
     public void SwitchToStore() => _host.SwitchToStore();
     public string SettingsPath => _host.SettingsPath;

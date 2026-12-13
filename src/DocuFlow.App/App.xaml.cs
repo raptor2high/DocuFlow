@@ -13,6 +13,7 @@ using DocuFlow.Jobs;
 using DocuFlow.Tools;
 using DocuFlow.Tools.Metadata;
 using DocuFlow.UI;
+using DocuFlow.UI.Editor;
 using DocuFlow.UI.Onboarding;
 using DocuFlow.UI.Settings;
 using DocuFlow.UI.Toasts;
@@ -41,6 +42,7 @@ public partial class App : Application, ISettingsHost, ITrayCommands
     private ShellIntegration _shell = null!;
     private ToastManager _toasts = null!;
     private SettingsWindow? _settingsWindow;
+    private EditorWorkspaceWindow? _editorWorkspace;
     private OnboardingWindow? _onboarding;
     private DispatcherTimer? _saveDebounce;
     private UpdateManager? _updates;
@@ -304,6 +306,21 @@ public partial class App : Application, ISettingsHost, ITrayCommands
         if (page is not null) _settingsWindow.ShowPage(page);
         if (_settingsWindow.WindowState == WindowState.Minimized) _settingsWindow.WindowState = WindowState.Normal;
         _settingsWindow.Activate();
+    }
+
+    public void OpenEditor()
+    {
+        if (_editorWorkspace is { } existing)
+        {
+            if (existing.WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(existing);
+            existing.Activate();
+            return;
+        }
+
+        var workspace = new EditorWorkspaceWindow(() => OpenSupport("feature", "editor"));
+        workspace.Closed += (_, _) => _editorWorkspace = null;
+        _editorWorkspace = workspace;
+        ShowInFront(workspace);
     }
 
     public void ShowOnboarding()

@@ -2,8 +2,6 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 
 namespace DocuFlow.UI.Settings;
 
@@ -14,7 +12,7 @@ public partial class SettingsWindow
         BuildKeysPage();
         BuildDockPage();
         BuildWheelsPreview();
-        BuildEditorPreview();
+        BuildEditorPage();
         BuildScenesPage();
         Snippets.Children.Add(new TextSnippetsPage(_vm));
         BuildPeekPage();
@@ -129,35 +127,58 @@ public partial class SettingsWindow
         Wheels.Children.Add(card);
     }
 
-    private void BuildEditorPreview()
+    private void BuildEditorPage()
     {
-        AddWorkflowHeader(EditorPage, "Editor", "Find the tools available through the file wheel and preview the standalone editor.");
-        var example = new Image
+        AddNumberedWorkflowList(EditorPage, "Three ways in",
+        [
+            "In File Explorer, right-click a picture or video, choose Open in DocuFlow, then pick Edit or Trim from the wheel.",
+            "Drag a file and tap the wheel key (Shift by default). Choose Edit for a picture or Trim for a video.",
+            "Open the Editor here to browse the new workspace. Opening a file directly in this workspace is planned.",
+        ]);
+        AddNumberedWorkflowList(EditorPage, "What it does",
+        [
+            "Pictures · Crop, adjust light and colour, and add text, arrows, boxes or pen strokes. Straightening, Looks, circles, numbered steps, blur and spotlight are planned.",
+            "Drawings · Use Undo before saving. Moving, resizing and deleting individual marks are planned.",
+            "Pixel art · Adjustable opacity, fill and a colour picker are planned.",
+            "On-device AI · Background removal, magic eraser, upscaling and colourising old photos are planned for the Editor.",
+            "Videos · Trim and save a selected range. Cutting out a section, mute, 2× speed, rotation, Reel 9:16, GIF, subtitles and still frames are planned for the Editor.",
+            "Export · Save an edited copy and keep your original. An export size estimate is planned.",
+        ]);
+    }
+
+    private void OnOpenEditor(object sender, RoutedEventArgs e) => _vm.OpenEditor();
+
+    private void AddNumberedWorkflowList(Panel page, string title, string[] descriptions)
+    {
+        var heading = WorkflowText(title.ToUpperInvariant(), "Orbit.Text.Caption");
+        heading.FontWeight = FontWeights.SemiBold;
+        heading.Margin = new Thickness(2, 16, 0, 9);
+        AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level2);
+        page.Children.Add(heading);
+
+        var items = new StackPanel();
+        for (int i = 0; i < descriptions.Length; i++)
         {
-            Source = new BitmapImage(new Uri("pack://application:,,,/DocuFlow.UI;component/Assets/editor-preview.jpg")),
-            MaxHeight = 300,
-            Stretch = Stretch.Uniform,
-        };
-        AutomationProperties.SetName(example, "DocuFlow photo editor showing a crop grid");
-        ToolTipService.SetToolTip(example, "Preview of the current DocuFlow photo editor");
-        EditorPage.Children.Add(WorkflowCard(example));
-
-        AddWorkflowSection(EditorPage, "Ways to open the editor");
-        AddWorkflowRow(EditorPage, "\uE70F", "Open the standalone editor", "Open a file or drop it into the editor.", WorkflowButton("Open Editor", planned: true));
-        AddWorkflowRow(EditorPage, "\uE8B7", "Edit from File Explorer", "Open the editor from the right-click menu.", WorkflowButton("Planned", planned: true));
-        AddWorkflowRow(EditorPage, "\uE7F4", "Edit from the file wheel", "Drag a supported image, tap Shift to open the wheel, then choose Edit from Tools.");
-
-        AddWorkflowSection(EditorPage, "Available from the file wheel");
-        AddWorkflowRow(EditorPage, "\uE91B", "Crop and adjust photos", "Choose Edit on the image wheel to crop or change brightness, contrast, saturation, or warmth.");
-        AddWorkflowRow(EditorPage, "\uE76D", "Mark up images", "Add text, arrows, boxes, or freehand lines. Cover or pixelate private areas.");
-        AddWorkflowRow(EditorPage, "\uE8B2", "Trim video and audio", "Choose Trim on the file wheel to save a selected section.");
-
-        AddWorkflowSection(EditorPage, "Planned editing tools");
-        AddWorkflowRow(EditorPage, "\uE790", "Straighten and use Looks", "Level a photo and apply preset adjustments.");
-        AddWorkflowRow(EditorPage, "\uE70F", "More markup tools", "Add circles and numbered steps, blur an area, or spotlight part of the image. Move, resize, or delete existing marks.");
-        AddWorkflowRow(EditorPage, "\uE91F", "Remove the background", "Isolate the subject from the rest of the image.");
-        AddWorkflowRow(EditorPage, "\uE2B1", "Draw pixel art", "Paint with adjustable opacity from 0–100%, fill areas, and pick colours from the image.");
-        AddWorkflowRow(EditorPage, "\uE8C6", "Cut sections from a video", "Remove a section from within a clip.");
+            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+            var number = WorkflowText((i + 1).ToString(), "Orbit.Text.BodyStrong");
+            number.FontSize = 12;
+            number.HorizontalAlignment = HorizontalAlignment.Center;
+            number.VerticalAlignment = VerticalAlignment.Center;
+            var badge = new Border
+            {
+                Width = 24, Height = 24, CornerRadius = new CornerRadius(12),
+                Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Top, Child = number,
+            };
+            badge.SetResourceReference(Border.BackgroundProperty, "Orbit.SurfaceAlt");
+            row.Children.Add(badge);
+            var text = WorkflowText(descriptions[i], "Orbit.Text.Body");
+            text.VerticalAlignment = VerticalAlignment.Center;
+            row.Children.Add(text);
+            items.Children.Add(row);
+        }
+        var card = WorkflowCard(items);
+        card.Padding = new Thickness(18, 13, 18, 13);
+        page.Children.Add(card);
     }
 
     private void AddWorkflowHeader(Panel page, string title, string description)

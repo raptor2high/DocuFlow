@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
+using DocuFlow.UI.Common;
 
 namespace DocuFlow.UI.Settings;
 
@@ -160,25 +160,7 @@ public partial class SettingsWindow
         AnimatePageEntrance(animate);
     }
 
-    private void AnimatePageEntrance(bool animate)
-    {
-        Pages.BeginAnimation(OpacityProperty, null);
-        _pageOffset.BeginAnimation(TranslateTransform.YProperty, null);
-        if (!animate || ThemeManager.Current.HighContrast || ThemeManager.Current.AnimationsSuppressed) return;
-
-        var duration = TimeSpan.FromMilliseconds(300);
-        var easeOut = new QuadraticEase { EasingMode = EasingMode.EaseOut };
-        Pages.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration)
-        {
-            EasingFunction = easeOut,
-            FillBehavior = FillBehavior.Stop,
-        });
-        _pageOffset.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(26, 0, duration)
-        {
-            EasingFunction = easeOut,
-            FillBehavior = FillBehavior.Stop,
-        });
-    }
+    private void AnimatePageEntrance(bool animate) => PageEntrance.Apply(Pages, _pageOffset, animate);
 
     private void OnSearchChanged(object sender, TextChangedEventArgs e)
     {

@@ -586,3 +586,41 @@ This log starts with the Settings redesign during MVP development. Add future en
 ## 101 — Sharpen the Text snippets preview
 
 - Re-rendered the email and address examples at twice the resolution. The demo uses DocuFlow navy and cyan, larger readable text, and the DocuFlow name in the caption.
+
+## 102 — Refresh the Editor settings page
+
+- Replaced the still image with an empty space for the Editor video. Added the **Open the Editor** button and numbered **Three ways in** and **What it does** sections.
+- The page explains how to reach the current tools through the file wheel and labels the standalone editor and other planned tools.
+
+## 103 — Open the standalone Editor
+
+- **Settings → Editor → Open the Editor** opens an independent window with a brief loading screen. Launching it again brings the open window forward.
+- Added Home with eight canvas presets, an empty Recent page, searchable Help, a keyboard shortcut reference, and eight menus. The Editor follows DocuFlow’s light and dark themes.
+- Editing commands, saving, and recording saved edits in Recent remain planned for the standalone workspace. The Settings video slot stays empty for the upcoming clip.
+- Checked the Release build and verified launch, reopening, navigation, help search, menu visibility, resizing, and live theme changes on Windows.
+
+## 104 — Maximize the Editor on launch
+
+- The Editor opens maximized with the standard Windows title bar. Restore Down and Maximize still work during the session.
+
+## 105 — Animate Editor page changes
+
+- Editor pages fade in and glide up together with the same timing as Settings. The transition follows Windows animation and high contrast preferences.
+
+## 106 — Animate Editor startup
+
+- The DocuFlow logo fades and rotates into place. A progress line leads into a crossfade that reveals the menu and side panels, then brings in Home and its canvas presets in sequence.
+- The startup animation follows Windows animation and high contrast preferences.
+- Checked the animation at each stage on Windows, including opening with animations disabled and closing during startup.
+
+## 107 — Refine the Editor workspace
+
+- Refined Home with clearer file controls, canvas preset previews, and a dedicated empty state for Recent.
+- Anchored feedback and planned tools in the navigation pane and improved the spacing of help links and shortcut keys. At narrower sizes the preset grid reflows and the help pages remain available from the navigation.
+- Checked the maximized and restored layouts, light and dark themes, startup, and Help navigation on Windows.
+
+## 108 — Align Editor Home with the reference layout
+
+- Rebuilt the Editor home screen around a centred drop area, compact menu, fixed sidebars and eight canvas presets.
+- Restored the greeting, shortcut labels, help summaries and offline notes. Removed the bottom status strip so the whole second row fits when maximized at 1920 × 1080 and 125% scaling.
+- The import, editing and upgrade controls remain visual placeholders.
