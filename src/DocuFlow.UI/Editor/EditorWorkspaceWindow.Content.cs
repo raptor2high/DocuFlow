@@ -23,8 +23,8 @@ public partial class EditorWorkspaceWindow
     [
         new("Getting started",
         [
-            new("\uE8E5", "Open a picture", "Open, paste or drop one",
-                "The standalone Editor will accept files from the Open button, the clipboard, or a drop from File Explorer.", 1),
+            new("\uE8E5", "Open a picture", "Browse or drop a picture",
+                "Choose Open a picture or drop one from File Explorer to preview it in its own tab.", 1),
             new("\uE8A7", "Start from a size", "Pick a preset or set the dimensions",
                 "The Home presets show common sizes for posts, thumbnails, and print. Custom size will let you set the width and height."),
             new("\uE71E", "Zoom and move around", "Get a closer look at the canvas",
@@ -68,7 +68,7 @@ public partial class EditorWorkspaceWindow
             new("\uE72E", "Where edits happen", "Processing on your PC",
                 "The new Editor is designed to process your photos and videos on your device."),
             new("\uE734", "Tool availability", "What this preview includes",
-                "Home, Recent, Help, and the shortcut reference are ready to browse. Editing controls in the standalone workspace are placeholders."),
+                "Open a picture or try the bundled sample to explore the canvas, tools and export options. Editing and saving are planned."),
         ]),
         new("Video",
         [
@@ -113,7 +113,7 @@ public partial class EditorWorkspaceWindow
         ]),
     ];
 
-    private enum MenuAction { Home, Help, Shortcuts, Feedback, Close }
+    private enum MenuAction { Home, Help, Shortcuts, Feedback, Close, OpenPicture, ClosePicture }
     private sealed record EditorMenuItem(string Label, string? Keys = null, MenuAction? Action = null);
     private sealed record EditorMenu(string Title, EditorMenuItem?[] Commands);
 
@@ -123,7 +123,7 @@ public partial class EditorWorkspaceWindow
         [
             new("Home", "Ctrl + Shift + N", MenuAction.Home),
             new("New canvas…", "Ctrl + N"),
-            new("Open…", "Ctrl + O"),
+            new("Open…", "Ctrl + O", MenuAction.OpenPicture),
             new("Paste as new picture", "Ctrl + Shift + V"),
             null,
             new("Save a copy", "Ctrl + S"),
@@ -131,7 +131,7 @@ public partial class EditorWorkspaceWindow
             new("Copy picture", "Ctrl + Shift + C"),
             new("Show in folder"),
             null,
-            new("Close tab", "Ctrl + W"),
+            new("Close tab", "Ctrl + W", MenuAction.ClosePicture),
             new("Close Editor", "Alt + F4", MenuAction.Close),
         ]),
         new("_Edit",
@@ -173,13 +173,17 @@ public partial class EditorWorkspaceWindow
         [
             new("Vivid"), new("Warm"), new("Cool"), new("Golden hour"),
             new("Teal and orange"), new("Fade"), new("Moody"), new("Film 98"),
-            new("Instant"), new("Sepia"), new("Black-and-white cinema"), new("High contrast"),
+            new("Instant"), new("Sepia"), new("Mono"), new("Black-and-white cinema"),
+            null,
+            new("Show Looks panel"),
         ]),
         new("_AI",
         [
             new("Remove background"), new("White background"), new("Blur background"), new("Make a sticker"),
             null,
             new("Magic eraser"), new("Upscale 2×"), new("Upscale 4×"), new("Blur faces"), new("Colourise a photo"),
+            null,
+            new("Show AI tools"),
         ]),
         new("_View",
         [

@@ -70,7 +70,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Padding="{TemplateBinding Padding}" CornerRadius="{TemplateBinding Border.CornerRadius}"
+                        <Border x:Name="Chrome" Padding="{TemplateBinding Padding}" CornerRadius="{TemplateBinding Border.CornerRadius}"
                                 Background="{TemplateBinding Background}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="ActionIcon" Style="{StaticResource Orbit.Glyph}" Foreground="{TemplateBinding Foreground}"
@@ -80,6 +80,13 @@
                             </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsEnabled" Value="True" />
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.88" />
+                            </MultiTrigger>
                             <Trigger Property="MinHeight" Value="41.6">
                                 <Setter TargetName="ActionIcon" Property="FontSize" Value="15" />
                                 <Setter TargetName="ActionIcon" Property="Margin" Value="0,0,11,0" />
@@ -93,6 +100,14 @@
             <Setter Property="Background" Value="{DynamicResource Orbit.Accent}" />
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="Foreground" Value="{DynamicResource Orbit.OnAccent}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Orbit.AccentHover}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Orbit.AccentPressed}" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
         <Style x:Key="DropAction" TargetType="Button" BasedOn="{StaticResource WorkspacePlaceholder}">
             <Setter Property="Margin" Value="5,0" />
@@ -136,14 +151,36 @@
         <DockPanel x:Name="Workspace" Visibility="Hidden">
             <Border x:Name="MenuBar" DockPanel.Dock="Top" Background="{DynamicResource Orbit.Surface}"
                     BorderBrush="{DynamicResource Orbit.Stroke}" BorderThickness="0,0,0,1">
-                <DockPanel Margin="14,0,10,0" MinHeight="40">
+                <DockPanel Margin="14,0,7.2,0" MinHeight="40">
                     <Image DockPanel.Dock="Left" Source="../Assets/docuflow-logo-32.png" Width="20" Height="20"
                            Margin="0,0,10.4,0" />
+                    <Button x:Name="PictureExport" DockPanel.Dock="Right" Visibility="Collapsed" Click="OnPictureExport"
+                            Style="{StaticResource Orbit.Button.Accent}" VerticalAlignment="Center" Width="73.6" Padding="0" Content="Export" ToolTip="Export picture (Ctrl + Shift + S)" />
                     <Menu x:Name="WorkspaceMenu" Background="Transparent" Foreground="{DynamicResource Orbit.TextPrimary}"
                           VerticalAlignment="Stretch" AutomationProperties.Name="Editor menu" />
                 </DockPanel>
             </Border>
+            <Border x:Name="PictureTabs" DockPanel.Dock="Top" Visibility="Collapsed" MinHeight="36.8"
+                    Background="{DynamicResource Orbit.Surface}" BorderBrush="{DynamicResource Orbit.Stroke}" BorderThickness="0,0,0,1">
+                <DockPanel>
+                    <Button DockPanel.Dock="Left" Click="OnHome" Style="{StaticResource Orbit.Button.Subtle}"
+                            Width="84.8" Padding="0" Foreground="{DynamicResource Orbit.TextSecondary}" AutomationProperties.Name="Editor home">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE80F;" Style="{StaticResource Orbit.Glyph}" FontSize="12" Margin="0,0,8,0"
+                                       Foreground="{DynamicResource Orbit.TextSecondary}" />
+                            <TextBlock Text="Home" FontSize="13.6" />
+                        </StackPanel>
+                    </Button>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                  Focusable="False">
+                        <StackPanel x:Name="PictureTabItems" Orientation="Horizontal" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
             <Grid>
+                <ContentControl x:Name="PictureWorkspace" Visibility="Collapsed"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                <Grid x:Name="HomeWorkspace">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="256" />
                     <ColumnDefinition Width="*" />
@@ -160,7 +197,8 @@
                             </Grid.RowDefinitions>
                             <StackPanel Margin="0,17.6,0,0">
                                 <Button Content="Open a picture" Tag="&#xE8E5;" Style="{StaticResource WorkspacePrimaryPlaceholder}"
-                                        Margin="4,0" MinHeight="41.6" FontSize="14" />
+                                        Margin="4,0" MinHeight="41.6" FontSize="14" IsEnabled="True" Click="OnOpenPicture"
+                                        ToolTip="Open a picture for preview" AutomationProperties.HelpText="Opens an image in the preview workspace." />
                                 <Button Content="Paste from clipboard" Tag="&#xE77F;" Style="{StaticResource WorkspacePlaceholder}"
                                         Margin="4,8,4,0" MinHeight="41.6" FontSize="13.6" />
                                 <Border Margin="4,18,4,20" Height="1" Background="{DynamicResource Orbit.Stroke}" />
@@ -219,21 +257,24 @@
                                            Style="{StaticResource Orbit.Text.Body}" Foreground="{DynamicResource Orbit.TextSecondary}"
                                            Margin="0,4,0,24.8" />
                             </StackPanel>
-                            <Grid x:Name="DropArea" MinHeight="268">
+                            <Grid x:Name="DropArea" MinHeight="268" AllowDrop="True" DragOver="OnPictureDragOver" Drop="OnPictureDrop">
                                 <Rectangle RadiusX="15" RadiusY="15" Fill="{DynamicResource Orbit.CardFill}"
                                            Stroke="{DynamicResource Orbit.Stroke}" StrokeThickness="1.5" StrokeDashArray="5,4" />
                                 <StackPanel VerticalAlignment="Center" Margin="16,26.4,16,24">
                                     <Image Source="../Assets/docuflow-logo-256.png" Width="52" Height="52" RenderOptions.BitmapScalingMode="HighQuality" />
-                                    <TextBlock Text="Drop a picture or a video here" Style="{StaticResource Orbit.Text.Subtitle}"
+                                    <TextBlock Text="Drop a picture here" Style="{StaticResource Orbit.Text.Subtitle}"
                                                FontSize="18" FontFamily="{StaticResource Orbit.Font.Text}" LineHeight="25" TextWrapping="Wrap" TextAlignment="Center" Margin="0,11,0,4" />
-                                    <TextBlock Text="JPG, PNG, WebP, GIF · MP4, MOV, MKV · or a screenshot with Ctrl + V"
+                                    <TextBlock Text="Open a picture to explore the Editor controls"
                                                Style="{StaticResource Orbit.Text.Caption}" FontSize="12.5" LineHeight="18" TextAlignment="Center" />
                                     <Viewbox StretchDirection="DownOnly" Margin="0,17.6,0,0">
                                         <StackPanel Orientation="Horizontal">
                                             <Button Content="Open a picture" Tag="&#xE8E5;" Style="{StaticResource WorkspacePrimaryPlaceholder}"
-                                                    Margin="5,0" Border.CornerRadius="18" FontSize="14" />
+                                                    Margin="5,0" Border.CornerRadius="18" FontSize="14" IsEnabled="True" Click="OnOpenPicture"
+                                                    ToolTip="Open a picture for preview" AutomationProperties.HelpText="Opens an image in the preview workspace." />
                                             <Button Content="Paste" Tag="&#xE77F;" Style="{StaticResource DropAction}" />
-                                            <Button Content="Try a sample photo" Tag="&#xEB9F;" Style="{StaticResource DropAction}" />
+                                            <Button Content="Try a sample photo" Tag="&#xEB9F;" Style="{StaticResource DropAction}"
+                                                    IsEnabled="True" Click="OnOpenSamplePicture" ToolTip="Preview the Editor with a sample photo"
+                                                    AutomationProperties.HelpText="Opens the bundled sample in the preview workspace." />
                                         </StackPanel>
                                     </Viewbox>
                                 </StackPanel>
@@ -340,6 +381,7 @@
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
+                </Grid>
             </Grid>
         </DockPanel>
         <Grid x:Name="LoadingScreen" Background="{DynamicResource Orbit.SurfaceBase}">

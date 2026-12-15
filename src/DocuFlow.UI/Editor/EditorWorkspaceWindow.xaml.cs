@@ -50,6 +50,7 @@ public partial class EditorWorkspaceWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _isClosed = true;
         StopStartupAnimation();
         ThemeManager.Current.Changed -= OnThemeChanged;
         base.OnClosed(e);
@@ -79,6 +80,7 @@ public partial class EditorWorkspaceWindow : Window
 
     private void Navigate(Page page)
     {
+        if (_activePicture is not null) ShowPicture(null);
         Navigation.SelectedIndex = (int)page;
     }
 
@@ -150,7 +152,7 @@ public partial class EditorWorkspaceWindow : Window
                 {
                     Header = command.Label,
                     InputGestureText = command.Keys ?? "",
-                    IsEnabled = command.Action is not null,
+                    IsEnabled = command.Action is not null || ImageWorkspace.IsWorkspaceCommand(command.Label),
                 };
                 switch (command.Action)
                 {
@@ -159,8 +161,15 @@ public partial class EditorWorkspaceWindow : Window
                     case MenuAction.Shortcuts: item.Click += OnShortcuts; break;
                     case MenuAction.Feedback: item.Click += OnFeedback; break;
                     case MenuAction.Close: item.Click += (_, _) => Close(); break;
+                    case MenuAction.OpenPicture: item.Click += OnOpenPicture; break;
+                    case MenuAction.ClosePicture: item.Click += (_, _) => CloseActivePicture(); break;
                     default:
-                        AutomationProperties.SetHelpText(item, "Available in a future Editor update.");
+                        if (ImageWorkspace.IsWorkspaceCommand(command.Label))
+                        {
+                            root.SubmenuOpened += (_, _) => item.IsEnabled = _activePicture is not null;
+                            item.Click += (_, _) => _activePicture?.NavigateTo(command.Label);
+                        }
+                        else AutomationProperties.SetHelpText(item, "Available in a future Editor update.");
                         break;
                 }
                 root.Items.Add(item);
@@ -168,6 +177,10 @@ public partial class EditorWorkspaceWindow : Window
             WorkspaceMenu.Items.Add(root);
         }
         InputBindings.Add(new KeyBinding(new NavigationCommand(() => Navigate(Page.Home)), Key.N,
+            ModifierKeys.Control | ModifierKeys.Shift));
+        InputBindings.Add(new KeyBinding(new NavigationCommand(OpenPicture), Key.O, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new NavigationCommand(CloseActivePicture), Key.W, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new NavigationCommand(() => _activePicture?.NavigateTo("Export as…")), Key.S,
             ModifierKeys.Control | ModifierKeys.Shift));
     }
 

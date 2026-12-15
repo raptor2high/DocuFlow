@@ -133,7 +133,7 @@ public partial class SettingsWindow
         [
             "In File Explorer, right-click a picture or video, choose Open in DocuFlow, then pick Edit or Trim from the wheel.",
             "Drag a file and tap the wheel key (Shift by default). Choose Edit for a picture or Trim for a video.",
-            "Open the Editor here to browse the new workspace. Opening a file directly in this workspace is planned.",
+            "Open the Editor here and choose a picture or the bundled sample to preview the workspace.",
         ]);
         AddNumberedWorkflowList(EditorPage, "What it does",
         [
