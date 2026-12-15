@@ -67,6 +67,9 @@ public partial class ImageWorkspace
                 break;
             case Inspector.Layers:
                 Section("Layers", "The original picture is the base layer.");
+                foreach (var label in CurrentAnnotations.Reverse())
+                    InspectorContent.Children.Add(ToolCard(label.Kind, label.Text, label.Appearance is null ? LabelGlyph : TextGlyph,
+                        () => SelectAnnotationLayer(label)));
                 InspectorContent.Children.Add(ToolCard("Original picture", Dimensions, "\uEB9F"));
                 break;
             case Inspector.History:
@@ -74,9 +77,8 @@ public partial class ImageWorkspace
                 InspectorContent.Children.Add(ToolCard("Opened for preview", DocumentName, "\uE81C"));
                 for (int i = 0; i < _revisionIndex; i++)
                 {
-                    var crop = _revisions[i].Crop;
-                    InspectorContent.Children.Add(ToolCard("Cropped picture",
-                        $"{crop.Bounds.Width:N0} × {crop.Bounds.Height:N0} px", "\uE7A8"));
+                    var edit = _revisions[i];
+                    InspectorContent.Children.Add(ToolCard(edit.Description, edit.Detail, edit.Crop is null ? LabelGlyph : "\uE7A8"));
                 }
                 break;
         }

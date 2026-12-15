@@ -15,13 +15,15 @@ public partial class ImageWorkspace
         {
             "Move" => moveHint,
             "Crop" => CropHint,
+            "Text" => "Drag a box and type · Enter to place · Drag to move · Use handles to resize · Double-click to edit",
+            "Label" => "Click to type · Enter to place · Drag to move · Double-click to edit",
             _ => _tool,
         };
         var title = Label(_tool == "Move" ? "Move around" : _tool, "Orbit.Text.BodyStrong");
         title.FontSize = 13.44;
         title.Margin = new Thickness(0, 0, 12, 0);
         title.VerticalAlignment = VerticalAlignment.Center;
-        if (_tool is not ("Move" or "Crop")) ToolOptions.Children.Add(title);
+        if (_tool is not ("Move" or "Crop" or "Text" or "Label")) ToolOptions.Children.Add(title);
 
         switch (_tool)
         {
@@ -54,8 +56,8 @@ public partial class ImageWorkspace
                 AddOpacity();
                 break;
             case "Text":
-                AddPicker("Text size", ["16 pt", "24 pt", "32 pt", "48 pt"]);
-                AddSwatches();
+            case "Label":
+                RenderAnnotationOptions(title);
                 break;
             case "Arrow":
                 AddPicker("Arrow style", ["Arrow", "Double arrow", "Line"]);

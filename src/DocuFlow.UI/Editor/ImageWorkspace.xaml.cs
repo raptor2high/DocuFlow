@@ -96,10 +96,11 @@ public partial class ImageWorkspace : UserControl
                         _quickTool = null;
                         if (_inspector == Inspector.Simple) RenderInspector();
                     }
-                    UpdateTool(label);
+                    UpdateTool(label == "Text" ? _annotationMode : label);
                 }
                 if (button.IsLoaded) button.BringIntoView();
             };
+            if (label == "Text") WireAnnotationPicker(button);
             _tools.Add(label, button);
             ToolButtons.Children.Add(button);
         }
@@ -144,6 +145,8 @@ public partial class ImageWorkspace : UserControl
 
     private void UpdateTool(string tool)
     {
+        FinishPendingAnnotation();
+        CancelAnnotationDrag();
         ShowBefore(false);
         if (_tool == "Crop" && tool != "Crop") ResetCrop();
         if (_panStart is not null && Mouse.Captured == CanvasViewport) CanvasViewport.ReleaseMouseCapture();
@@ -151,6 +154,7 @@ public partial class ImageWorkspace : UserControl
         BeforeButton.IsEnabled = _revisionIndex > 0 && tool != "Crop";
         RenderToolOptions();
         UpdateCropGuide();
+        RefreshAnnotationOverlay();
     }
 
     private double FitZoom()
@@ -171,6 +175,7 @@ public partial class ImageWorkspace : UserControl
         CanvasPicture.Height = Math.Max(1, Math.Round(_pixelHeight * zoom) / dpi.DpiScaleY);
         ZoomLabel.Text = $"{zoom:P0}";
         UpdateCropGuide();
+        RefreshAnnotationOverlay();
     }
 
     private void SetZoom(double? zoom)
@@ -197,7 +202,7 @@ public partial class ImageWorkspace : UserControl
     private void OnCanvasMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
-        if (_cropDrag is not null) { e.Handled = true; return; }
+        if (_cropDrag is not null || HasAnnotationGesture) { e.Handled = true; return; }
         ZoomBy(e.Delta > 0 ? 1.25 : 0.8);
         e.Handled = true;
     }

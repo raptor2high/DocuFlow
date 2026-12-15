@@ -3,6 +3,109 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="{StaticResource Orbit.Font.Text}">
     <UserControl.Resources>
+        <Style x:Key="AnnotationSwatch" TargetType="RadioButton">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Margin" Value="0.8,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Orbit.FocusVisual}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent">
+                            <Ellipse x:Name="SelectionRing" Width="26" Height="26" Stroke="Transparent" StrokeThickness="1.6" />
+                            <Ellipse Width="21" Height="21" Fill="{TemplateBinding Background}"
+                                     Stroke="{DynamicResource Orbit.StrokeStrong}" StrokeThickness="0.6" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SelectionRing" Property="Stroke" Value="{DynamicResource Orbit.StrokeStrong}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="SelectionRing" Property="Stroke" Value="{DynamicResource Orbit.Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="AnnotationChoice" TargetType="RadioButton" BasedOn="{StaticResource Orbit.Segment}">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Padding" Value="9,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Chip" Background="Transparent" BorderBrush="{DynamicResource Orbit.Stroke}"
+                                BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Orbit.SubtleFill}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Orbit.Accent}" />
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Orbit.Accent}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Orbit.OnAccent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="AnnotationEffect" TargetType="ToggleButton">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Foreground" Value="{DynamicResource Orbit.TextPrimary}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Orbit.FocusVisual}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Chip" Background="Transparent" BorderBrush="{DynamicResource Orbit.Stroke}"
+                                BorderThickness="1" CornerRadius="5" Padding="9,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Orbit.SubtleFill}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Orbit.Accent}" />
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Orbit.Accent}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Orbit.OnAccent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="AnnotationSampleChoice" TargetType="RadioButton" BasedOn="{StaticResource Orbit.Segment}">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Margin" Value="3,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Chip" Background="{DynamicResource Orbit.SurfaceAlt}" BorderBrush="{DynamicResource Orbit.Stroke}"
+                                BorderThickness="1" CornerRadius="6" Padding="2">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Orbit.CardFillHover}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Orbit.Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="PreviewControl" TargetType="Button" BasedOn="{StaticResource Orbit.Button.Subtle}">
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Template">
@@ -187,12 +290,18 @@
                             <RotateTransform x:Name="CropRotation" />
                         </Image.RenderTransform>
                     </Image>
+                    <Image x:Name="AnnotationArtwork" IsHitTestVisible="False" Stretch="Fill" RenderTransformOrigin="0.5,0.5">
+                        <Image.RenderTransform>
+                            <RotateTransform x:Name="AnnotationRotation" />
+                        </Image.RenderTransform>
+                    </Image>
                     <Canvas x:Name="CropOverlay" Visibility="Collapsed" IsHitTestVisible="False">
                         <Path x:Name="CropShade" Fill="#88000000" />
                         <Path x:Name="CropGrid" Stroke="#B3FFFFFF" StrokeThickness="1" />
                         <Path x:Name="CropFrame" Stroke="White" StrokeThickness="1.5" />
                         <Path x:Name="CropHandles" Stroke="White" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Canvas>
+                    <Canvas x:Name="AnnotationInputLayer" />
                 </Grid>
             </ScrollViewer>
         </DockPanel>

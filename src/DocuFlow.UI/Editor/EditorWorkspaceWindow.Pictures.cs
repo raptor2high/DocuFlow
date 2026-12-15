@@ -155,6 +155,7 @@ public partial class EditorWorkspaceWindow
     private void ShowPicture(ImageWorkspace? picture)
     {
         if (_startupAnimation is not null) FinishStartup();
+        _activePicture?.FinishPendingAnnotation();
         _activePicture?.ShowBefore(false);
         _activePicture = picture;
         PictureWorkspace.Content = picture;
@@ -232,6 +233,7 @@ public partial class EditorWorkspaceWindow
     {
         int index = _openPictures.IndexOf(picture);
         if (index < 0) return;
+        picture.FinishPendingAnnotation();
         if (picture.HasUnsavedChanges && MessageBox.Show(this,
                 $"Close {picture.DocumentName} without saving its edits?", "Unsaved picture",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;

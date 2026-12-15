@@ -38,6 +38,7 @@ public partial class ImageWorkspace
         _requestedCropBox = Rect.Empty;
         _cropRatio = null;
         CropRotation.Angle = 0;
+        AnnotationRotation.Angle = 0;
         CropOverlay.Visibility = Visibility.Collapsed;
         _cropPresets.Clear();
         _cropApply = null;
@@ -74,6 +75,7 @@ public partial class ImageWorkspace
     private void SetCropAngle(double angle)
     {
         CropRotation.Angle = angle;
+        AnnotationRotation.Angle = angle;
         if (!_requestedCropBox.IsEmpty)
         {
             var center = CropCenter;
@@ -204,10 +206,15 @@ public partial class ImageWorkspace
     private void OnCanvasDown(object sender, MouseButtonEventArgs e)
     {
         for (var element = e.OriginalSource as Visual; element is not null; element = VisualTreeHelper.GetParent(element) as Visual)
-            if (element is ScrollBar) return;
+            if (element is ScrollBar || element == _annotationInput) return;
         if (_showBefore || CanvasPicture.Width <= 0 || CanvasPicture.Height <= 0) return;
         var canvas = e.GetPosition(ImageSurface);
         var point = ToImagePoint(canvas);
+        if (HandleAnnotationPointerDown(point, e))
+        {
+            e.Handled = true;
+            return;
+        }
         if (_tool == "Crop")
         {
             var handle = HitCropHandle(canvas);
@@ -238,8 +245,13 @@ public partial class ImageWorkspace
             CanvasViewport.Cursor = Cursors.SizeAll;
             return;
         }
-        if (_tool != "Crop" || _showBefore || CanvasPicture.Width <= 0 || CanvasPicture.Height <= 0) return;
+        if (_showBefore || CanvasPicture.Width <= 0 || CanvasPicture.Height <= 0) return;
         var canvas = e.GetPosition(ImageSurface);
+        if (_tool != "Crop")
+        {
+            UpdateAnnotationPointer(ToImagePoint(canvas));
+            return;
+        }
         if (_cropDrag is CropDrag drag)
         {
             if (drag.Handle == CropHandle.Draw && !_dragThresholdReached)
@@ -263,6 +275,11 @@ public partial class ImageWorkspace
 
     private void OnCanvasUp(object sender, MouseButtonEventArgs e)
     {
+        if (HasAnnotationGesture && FinishAnnotationDrag(ToImagePoint(e.GetPosition(ImageSurface))))
+        {
+            e.Handled = true;
+            return;
+        }
         if (_cropDrag is null && _panStart is null) return;
         OnCanvasMove(sender, e);
         CanvasViewport.ReleaseMouseCapture();
@@ -272,6 +289,7 @@ public partial class ImageWorkspace
 
     private void OnCanvasLostCapture(object sender, MouseEventArgs e)
     {
+        if (HasAnnotationGesture && !CanvasViewport.IsMouseCaptured) CancelAnnotationDrag();
         if (_cropDrag is CropDrag drag && !CanCrop) _requestedCropBox = _cropBox = drag.StartingBox;
         _cropDrag = null;
         _panStart = null;

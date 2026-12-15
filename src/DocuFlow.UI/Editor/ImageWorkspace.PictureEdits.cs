@@ -6,7 +6,8 @@ namespace DocuFlow.UI.Editor;
 
 public partial class ImageWorkspace
 {
-    private sealed record PictureRevision(BitmapSource Preview, CropEdit Crop);
+    private sealed record PictureRevision(BitmapSource Preview, int Width, int Height, CropEdit? Crop,
+        IReadOnlyList<PictureAnnotation> Annotations, string Description, string Detail);
     private readonly List<PictureRevision> _revisions = [];
     private int _revisionIndex;
     private PictureRevision? _savedRevision;
@@ -18,6 +19,7 @@ public partial class ImageWorkspace
     internal event Action? PictureStateChanged;
     private PictureRevision? CurrentRevision => _revisionIndex == 0 ? null : _revisions[_revisionIndex - 1];
     private BitmapSource CurrentPreview => CurrentRevision?.Preview ?? _picture;
+    private IReadOnlyList<PictureAnnotation> CurrentAnnotations => CurrentRevision?.Annotations ?? [];
     internal bool HasUnsavedChanges => !ReferenceEquals(CurrentRevision, _savedRevision) &&
         (_revisionIndex != 0 || _savedRevision is not null);
 
@@ -32,9 +34,10 @@ public partial class ImageWorkspace
             return;
         }
 
-        if (_revisionIndex < _revisions.Count) _revisions.RemoveRange(_revisionIndex, _revisions.Count - _revisionIndex);
-        _revisions.Add(new PictureRevision(preview, edit));
-        _revisionIndex++;
+        var labels = CropAnnotations(CurrentAnnotations, edit);
+        AddRevision(new PictureRevision(preview, edit.Bounds.Width, edit.Bounds.Height, edit, labels,
+            "Cropped picture", $"{edit.Bounds.Width:N0} × {edit.Bounds.Height:N0} px"));
+        _selectedAnnotation = null;
         bool keepCropPanel = _quickTool == QuickTool.Crop;
         CloseQuickTool();
         if (keepCropPanel) _quickTool = QuickTool.Crop;
@@ -44,11 +47,18 @@ public partial class ImageWorkspace
         CanvasViewport.Focus();
     }
 
+    private void AddRevision(PictureRevision revision)
+    {
+        if (_revisionIndex < _revisions.Count) _revisions.RemoveRange(_revisionIndex, _revisions.Count - _revisionIndex);
+        _revisions.Add(revision);
+        _revisionIndex++;
+    }
+
     private void RefreshPicture()
     {
         CanvasPicture.Source = _showBefore ? _picture : CurrentPreview;
-        _pixelWidth = _showBefore ? _originalWidth : CurrentRevision?.Crop.Bounds.Width ?? _originalWidth;
-        _pixelHeight = _showBefore ? _originalHeight : CurrentRevision?.Crop.Bounds.Height ?? _originalHeight;
+        _pixelWidth = _showBefore ? _originalWidth : CurrentRevision?.Width ?? _originalWidth;
+        _pixelHeight = _showBefore ? _originalHeight : CurrentRevision?.Height ?? _originalHeight;
         PictureDimensions.Text = Dimensions;
         ArrangePicture();
         UndoButton.IsEnabled = _revisionIndex > 0;
@@ -60,10 +70,13 @@ public partial class ImageWorkspace
 
     private void ChangeRevision(int step)
     {
+        FinishPendingAnnotation();
+        CancelAnnotationDrag();
         int next = _revisionIndex + step;
         if (next < 0 || next > _revisions.Count) return;
         if (_tool == "Crop") CloseQuickTool();
         _showBefore = false;
+        _selectedAnnotation = null;
         _revisionIndex = next;
         RefreshPicture();
     }
@@ -73,12 +86,17 @@ public partial class ImageWorkspace
 
     internal void ShowBefore(bool show)
     {
+        if (show)
+        {
+            FinishPendingAnnotation();
+            CancelAnnotationDrag();
+        }
         if (show && (_tool == "Crop" || _revisionIndex == 0)) return;
         if (_showBefore == show) return;
         _showBefore = show;
         CanvasPicture.Source = show ? _picture : CurrentPreview;
-        _pixelWidth = show ? _originalWidth : CurrentRevision?.Crop.Bounds.Width ?? _originalWidth;
-        _pixelHeight = show ? _originalHeight : CurrentRevision?.Crop.Bounds.Height ?? _originalHeight;
+        _pixelWidth = show ? _originalWidth : CurrentRevision?.Width ?? _originalWidth;
+        _pixelHeight = show ? _originalHeight : CurrentRevision?.Height ?? _originalHeight;
         PictureDimensions.Text = Dimensions;
         ArrangePicture();
     }
@@ -117,17 +135,21 @@ public partial class ImageWorkspace
 
     private void OpenExport(bool saveCopy)
     {
+        FinishPendingAnnotation();
         ShowBefore(false);
         var revision = CurrentRevision;
-        var edits = _revisions.Take(_revisionIndex).Select(item => item.Crop).ToArray();
+        var edits = _revisions.Take(_revisionIndex).Select(item => item.Crop).OfType<CropEdit>().ToArray();
+        var labels = CurrentAnnotations;
+        int width = _pixelWidth, height = _pixelHeight;
         BitmapSource RenderFullImage()
         {
             var image = _loadOriginal();
             foreach (var crop in edits) image = RenderCrop(image, crop, preview: false);
-            return image;
+            return CompositeAnnotations(image, labels, width, height);
         }
 
-        var dialog = new ImageExportPreviewWindow(DocumentName, CurrentPreview, _pixelWidth, _pixelHeight,
+        var preview = CompositeAnnotations(CurrentPreview, labels, width, height);
+        var dialog = new ImageExportPreviewWindow(DocumentName, preview, width, height,
             FilePath, RenderFullImage)
         {
             Owner = Window.GetWindow(this),
