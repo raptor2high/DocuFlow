@@ -9,6 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../DocuFlow.Core/DocuFlow.Core.csproj" />
+    <ProjectReference Include="../DocuFlow.Conversion/DocuFlow.Conversion.csproj" />
     <ProjectReference Include="../DocuFlow.Infrastructure/DocuFlow.Infrastructure.csproj" />
     <ProjectReference Include="../DocuFlow.Jobs/DocuFlow.Jobs.csproj" />
     <ProjectReference Include="../DocuFlow.Windows/DocuFlow.Windows.csproj" />

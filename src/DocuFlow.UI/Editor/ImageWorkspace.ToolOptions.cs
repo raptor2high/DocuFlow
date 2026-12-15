@@ -11,12 +11,17 @@ public partial class ImageWorkspace
     {
         ToolOptions.Children.Clear();
         const string moveHint = "Drag to move around the picture · Ctrl + wheel to zoom";
-        CanvasStatus.Text = _tool == "Move" ? moveHint : _tool;
+        CanvasStatus.Text = _tool switch
+        {
+            "Move" => moveHint,
+            "Crop" => CropHint,
+            _ => _tool,
+        };
         var title = Label(_tool == "Move" ? "Move around" : _tool, "Orbit.Text.BodyStrong");
         title.FontSize = 13.44;
         title.Margin = new Thickness(0, 0, 12, 0);
         title.VerticalAlignment = VerticalAlignment.Center;
-        if (_tool != "Move") ToolOptions.Children.Add(title);
+        if (_tool is not ("Move" or "Crop")) ToolOptions.Children.Add(title);
 
         switch (_tool)
         {
@@ -37,8 +42,7 @@ public partial class ImageWorkspace
                 ToolOptions.Children.Add(instructions);
                 break;
             case "Crop":
-                ToolOptions.Children.Add(ActionButton("Apply crop"));
-                ToolOptions.Children.Add(ActionButton("Cancel", CloseQuickTool));
+                RenderCropOptions(title);
                 break;
             case "Red eye removal":
                 ToolOptions.Children.Add(ActionButton("Done", CloseQuickTool));
@@ -77,26 +81,93 @@ public partial class ImageWorkspace
         }
     }
 
-    private void AddCropChoices(Panel target)
+    private void RenderCropOptions(TextBlock title)
     {
-        var options = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
-        foreach (var (label, ratio) in new (string, double?)[]
+        var presets = new StackPanel
         {
-            ("Free", null), ("1:1", 1), ("4:5", 4d / 5), ("16:9", 16d / 9),
-            ("9:16", 9d / 16), ("4:3", 4d / 3), ("3:2", 3d / 2),
-        })
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 2, 14, 2),
+        };
+        var icon = Label("\uE7A8", "Orbit.Glyph");
+        icon.Margin = new Thickness(0, 0, 8, 0);
+        icon.SetResourceReference(ForegroundProperty, "Orbit.AccentText");
+        presets.Children.Add(icon);
+        presets.Children.Add(title);
+        var options = BuildCropPresets();
+        var host = new Border { Style = (Style)FindResource("Orbit.SegmentHost"), Child = options };
+        presets.Children.Add(host);
+        ToolOptions.Children.Add(presets);
+
+        var straightening = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 2, 14, 2),
+        };
+        var straighten = Label("Straighten");
+        straighten.VerticalAlignment = VerticalAlignment.Center;
+        straightening.Children.Add(straighten);
+        var slider = new Slider
+        {
+            Minimum = -45, Maximum = 45, TickFrequency = 0.5, IsSnapToTickEnabled = true,
+            IsMoveToPointEnabled = true, SmallChange = 0.5, LargeChange = 5, Width = 140,
+            Value = CropRotation.Angle, VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 8, 0),
+        };
+        AutomationProperties.SetName(slider, "Straighten angle");
+        straightening.Children.Add(slider);
+        var angle = Label($"{slider.Value:+0.#;-0.#;0}°", "Orbit.Text.BodyStrong");
+        angle.MinWidth = 45;
+        angle.VerticalAlignment = VerticalAlignment.Center;
+        straightening.Children.Add(angle);
+        slider.ValueChanged += (_, e) =>
+        {
+            SetCropAngle(e.NewValue);
+            angle.Text = $"{e.NewValue:+0.#;-0.#;0}°";
+        };
+        ToolOptions.Children.Add(straightening);
+
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 2, 0, 2),
+        };
+        _cropApply = ActionButton("Crop it", ApplyCrop, primary: true);
+        _cropApply.Margin = new Thickness(0, 0, 6, 0);
+        actions.Children.Add(_cropApply);
+        var cancel = new Button
+        {
+            Content = "Cancel",
+            Style = (Style)FindResource("Orbit.Button.Subtle"),
+        };
+        cancel.Click += (_, _) => { CloseQuickTool(); CanvasViewport.Focus(); };
+        actions.Children.Add(cancel);
+        ToolOptions.Children.Add(actions);
+    }
+
+    private Panel BuildCropPresets(bool compact = false)
+    {
+        Panel options = compact ? new WrapPanel() : new StackPanel { Orientation = Orientation.Horizontal };
+        var choices = compact
+            ? new (string Label, double? Ratio)[] { ("Any shape", null), ("Square", 1), ("4:3", 4d / 3), ("16:9", 16d / 9) }
+            : [("Free", null), ("Square", 1), ("4:5", 4d / 5), ("16:9", 16d / 9),
+               ("9:16", 9d / 16), ("4:3", 4d / 3), ("3:2", 3d / 2)];
+        string group = compact ? "InspectorCropRatio" : "ToolbarCropRatio";
+        foreach (var (label, ratio) in choices)
         {
             var item = new RadioButton
             {
+                GroupName = group,
                 Content = label,
                 IsChecked = _cropRatio == ratio,
                 Style = (Style)FindResource("Orbit.Segment"),
-                Padding = new Thickness(8, 4, 8, 4),
             };
             item.Checked += (_, _) => SetCropRatio(ratio);
             options.Children.Add(item);
+            _cropPresets.Add((item, ratio));
         }
-        target.Children.Add(options);
+        return options;
     }
 
     private void AddOptionNote(string note)

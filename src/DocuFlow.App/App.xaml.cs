@@ -344,6 +344,17 @@ public partial class App : Application, ISettingsHost, ITrayCommands
 
     public async void Quit()
     {
+        if (_editorWorkspace is { } editor)
+        {
+            var export = editor.OwnedWindows.OfType<ImageExportPreviewWindow>().FirstOrDefault();
+            if (export is not null)
+            {
+                export.Activate();
+                return;
+            }
+            editor.Close();
+            if (_editorWorkspace is not null) return;
+        }
         StopTextSnippets();
         if (_snippetPaste is { } paste) await paste;
         Log.Info("Exiting");

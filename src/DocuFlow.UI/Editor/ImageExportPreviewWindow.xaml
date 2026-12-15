@@ -29,11 +29,11 @@
                                 Minimum="1" Maximum="100" Value="90" SmallChange="1" AutomationProperties.Name="Export quality" />
                     </DockPanel>
                     <TextBlock x:Name="OutputSize" Style="{StaticResource Orbit.Text.BodyStrong}" Margin="0,8,0,0" />
-                    <TextBlock Text="File size estimates and saving will be available when export is enabled."
+                    <TextBlock x:Name="OutputStatus"
                                Style="{StaticResource Orbit.Text.Caption}" Margin="0,0,0,8" />
                     <WrapPanel HorizontalAlignment="Right">
-                        <Button Content="Save next to the original" IsEnabled="False" Style="{StaticResource Orbit.Button.Accent}" Margin="0,0,6,4" />
-                        <Button Content="Save as…" IsEnabled="False" Style="{StaticResource Orbit.Button.Standard}" Margin="0,0,6,4" />
+                        <Button x:Name="SaveNextButton" Content="Save next to the original" Click="OnSaveNext" Style="{StaticResource Orbit.Button.Accent}" Margin="0,0,6,4" />
+                        <Button x:Name="SaveAsButton" Content="Save as…" Click="OnSaveAs" Style="{StaticResource Orbit.Button.Standard}" Margin="0,0,6,4" />
                         <Button Content="Close" IsCancel="True" Style="{StaticResource Orbit.Button.Standard}" Margin="0,0,0,4" />
                     </WrapPanel>
                 </StackPanel>

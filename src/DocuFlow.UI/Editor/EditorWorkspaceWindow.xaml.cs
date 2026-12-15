@@ -56,6 +56,42 @@ public partial class EditorWorkspaceWindow : Window
         base.OnClosed(e);
     }
 
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!e.Cancel && _openPictures.Any(picture => picture.HasUnsavedChanges))
+            e.Cancel = MessageBox.Show(this, "Close the Editor without saving your picture edits?",
+                "Unsaved pictures", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                MessageBoxResult.No) != MessageBoxResult.Yes;
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Handled || _activePicture is null || Keyboard.Modifiers != ModifierKeys.None ||
+            Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase) return;
+        if (_activePicture.HandleCropKey(e.Key)) e.Handled = true;
+        else if (e.Key == Key.C)
+            e.Handled = _activePicture.NavigateTo("Crop");
+        else if (e.Key == Key.OemBackslash)
+        {
+            _activePicture.ShowBefore(true);
+            e.Handled = true;
+        }
+    }
+
+    protected override void OnPreviewKeyUp(KeyEventArgs e)
+    {
+        base.OnPreviewKeyUp(e);
+        if (e.Key == Key.OemBackslash) _activePicture?.ShowBefore(false);
+    }
+
+    protected override void OnDeactivated(EventArgs e)
+    {
+        _activePicture?.ShowBefore(false);
+        base.OnDeactivated(e);
+    }
+
     private void OnWorkspaceSizeChanged(object sender, SizeChangedEventArgs e)
     {
         ReferencePane.Visibility = e.NewSize.Width >= 1200 ? Visibility.Visible : Visibility.Collapsed;
@@ -180,6 +216,11 @@ public partial class EditorWorkspaceWindow : Window
             ModifierKeys.Control | ModifierKeys.Shift));
         InputBindings.Add(new KeyBinding(new NavigationCommand(OpenPicture), Key.O, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(new NavigationCommand(CloseActivePicture), Key.W, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new NavigationCommand(() => _activePicture?.NavigateTo("Undo")), Key.Z, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new NavigationCommand(() => _activePicture?.NavigateTo("Redo")), Key.Y, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new NavigationCommand(() => _activePicture?.NavigateTo("Redo")), Key.Z,
+            ModifierKeys.Control | ModifierKeys.Shift));
+        InputBindings.Add(new KeyBinding(new NavigationCommand(() => _activePicture?.NavigateTo("Save a copy")), Key.S, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(new NavigationCommand(() => _activePicture?.NavigateTo("Export as…")), Key.S,
             ModifierKeys.Control | ModifierKeys.Shift));
     }

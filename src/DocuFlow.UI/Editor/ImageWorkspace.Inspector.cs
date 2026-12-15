@@ -51,6 +51,8 @@ public partial class ImageWorkspace
 
     private void RenderInspector()
     {
+        _cropPresets.RemoveAll(item => item.Button.GroupName == "InspectorCropRatio");
+        _inspectorCropApply = null;
         InspectorContent.Children.Clear();
         InspectorScroll.ScrollToTop();
         switch (_inspector)
@@ -68,8 +70,14 @@ public partial class ImageWorkspace
                 InspectorContent.Children.Add(ToolCard("Original picture", Dimensions, "\uEB9F"));
                 break;
             case Inspector.History:
-                Section("History", "Edits will appear here when editing is available.");
+                Section("History", "Use Undo and Redo to step through the edits on this picture.");
                 InspectorContent.Children.Add(ToolCard("Opened for preview", DocumentName, "\uE81C"));
+                for (int i = 0; i < _revisionIndex; i++)
+                {
+                    var crop = _revisions[i].Crop;
+                    InspectorContent.Children.Add(ToolCard("Cropped picture",
+                        $"{crop.Bounds.Width:N0} × {crop.Bounds.Height:N0} px", "\uE7A8"));
+                }
                 break;
         }
     }
@@ -113,11 +121,14 @@ public partial class ImageWorkspace
                 AddAdjustmentActions();
                 break;
             case QuickTool.Crop:
-                Section("Crop", "Choose an aspect ratio to preview the crop guide.");
-                AddCropChoices(InspectorContent);
-                AddSlider(InspectorContent, "Straighten", minimum: -45, maximum: 45);
-                InspectorContent.Children.Add(ActionButton("Apply crop"));
+                Section("Crop", "Drag over the part you want to keep. Adjust the sides or corners, then press Enter or choose Crop it.");
+                var presets = BuildCropPresets(compact: true);
+                presets.Margin = new Thickness(0, 0, 0, 8);
+                InspectorContent.Children.Add(presets);
+                _inspectorCropApply = ActionButton("Crop it", ApplyCrop, primary: true, glyph: "\uE7A8");
+                InspectorContent.Children.Add(_inspectorCropApply);
                 InspectorContent.Children.Add(ActionButton("Cancel", CloseQuickTool));
+                SyncCropControls();
                 break;
             case QuickTool.Rotate:
                 Section("Rotate and flip", "Preview the orientation commands.");
@@ -144,15 +155,18 @@ public partial class ImageWorkspace
 
     private void OpenQuickTool(QuickTool tool)
     {
-        if (tool == QuickTool.Crop && _tools["Crop"].IsChecked != true)
+        if (tool == QuickTool.Crop)
         {
-            _tools["Crop"].IsChecked = true;
+            _quickTool = QuickTool.Crop;
+            if (_tools["Crop"].IsChecked != true)
+                _tools["Crop"].IsChecked = true;
+            SelectInspector(Inspector.Simple);
             return;
         }
         if (tool == QuickTool.RedEye && _tools.TryGetValue(_tool, out var selected))
             selected.IsChecked = false;
-        if (tool is QuickTool.Crop or QuickTool.RedEye)
-            UpdateTool(tool == QuickTool.Crop ? "Crop" : "Red eye removal");
+        if (tool == QuickTool.RedEye)
+            UpdateTool("Red eye removal");
         else
             _tools["Move"].IsChecked = true;
         _quickTool = tool;
@@ -162,9 +176,8 @@ public partial class ImageWorkspace
     private void CloseQuickTool()
     {
         _quickTool = null;
-        _cropRatio = null;
         _tools["Move"].IsChecked = true;
-        UpdateTool("Move");
+        if (_tool != "Move") UpdateTool("Move");
         RenderInspector();
     }
 
@@ -179,8 +192,10 @@ public partial class ImageWorkspace
         var rule = new Border { Height = 0.8, Margin = new Thickness(0, 9.6, 0, 14.4) };
         rule.SetResourceReference(BackgroundProperty, "Orbit.Stroke");
         InspectorContent.Children.Add(rule);
-        InspectorContent.Children.Add(ActionButton("Undo", glyph: "\uE7A7"));
-        InspectorContent.Children.Add(ActionButton("Save a copy", primary: true, glyph: "\uE74E"));
+        var undo = ActionButton("Undo", () => ChangeRevision(-1), glyph: "\uE7A7");
+        undo.IsEnabled = _revisionIndex > 0;
+        InspectorContent.Children.Add(undo);
+        InspectorContent.Children.Add(ActionButton("Save a copy", () => OpenExport(saveCopy: true), primary: true, glyph: "\uE74E"));
         var note = Label("Save a copy keeps your original and saves the new one next to it, with \"(edited)\" in its name.");
         note.SetResourceReference(ForegroundProperty, "Orbit.TextTertiary");
         note.Margin = new Thickness(0, 1.6, 0, 0);
@@ -373,7 +388,7 @@ public partial class ImageWorkspace
             content.Children.Add(new TextBlock { Text = label });
             button.Content = content;
             button.HorizontalContentAlignment = HorizontalAlignment.Center;
-            button.Style = (Style)FindResource("PreviewControl");
+            button.Style = (Style)FindResource(primary ? "Orbit.Button.Accent" : "Orbit.Button.Standard");
             button.SetResourceReference(BackgroundProperty, primary ? "Orbit.Accent" : "Orbit.CardFillHover");
             button.SetResourceReference(ForegroundProperty, primary ? "Orbit.OnAccent" : "Orbit.TextPrimary");
             button.FontWeight = FontWeights.SemiBold;

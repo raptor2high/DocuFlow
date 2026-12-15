@@ -26,6 +26,11 @@ public static class WebpCodec
     public static BitmapSource? TryDecode(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        return TryDecode(stream);
+    }
+
+    public static BitmapSource? TryDecode(Stream stream)
+    {
         using var codec = SKCodec.Create(stream);
         if (codec is null) return null;
         var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul);

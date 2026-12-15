@@ -10,8 +10,8 @@ namespace DocuFlow.UI.Editor;
 public partial class ImageWorkspace : UserControl
 {
     private readonly BitmapSource _picture;
-    private readonly int _pixelWidth;
-    private readonly int _pixelHeight;
+    private int _pixelWidth;
+    private int _pixelHeight;
     private readonly Dictionary<Inspector, RadioButton> _inspectorTabs = new();
     private readonly Dictionary<string, RadioButton> _tools = new();
     private Inspector _inspector;
@@ -26,13 +26,15 @@ public partial class ImageWorkspace : UserControl
     public string DocumentName { get; }
     public string? FilePath { get; }
 
-    internal ImageWorkspace(string name, BitmapSource picture, int width, int height, string? filePath = null)
+    internal ImageWorkspace(string name, BitmapSource picture, int width, int height, string? filePath = null,
+        Func<BitmapSource>? loadOriginal = null)
     {
         DocumentName = name;
         FilePath = filePath;
         _picture = picture;
-        _pixelWidth = width;
-        _pixelHeight = height;
+        _originalWidth = _pixelWidth = width;
+        _originalHeight = _pixelHeight = height;
+        _loadOriginal = loadOriginal ?? (() => picture);
         InitializeComponent();
         CanvasPicture.Source = picture;
         PictureDimensions.Text = Dimensions;
@@ -81,7 +83,12 @@ public partial class ImageWorkspace : UserControl
             AutomationProperties.SetName(button, label);
             button.Checked += (_, _) =>
             {
-                if (label == "Crop") OpenQuickTool(QuickTool.Crop);
+                if (label == "Crop")
+                {
+                    if (_quickTool != QuickTool.Crop) _quickTool = null;
+                    UpdateTool("Crop");
+                    if (_inspector == Inspector.Simple) RenderInspector();
+                }
                 else
                 {
                     if (_quickTool is QuickTool.Crop or QuickTool.RedEye)
@@ -112,6 +119,9 @@ public partial class ImageWorkspace : UserControl
         switch (command)
         {
             case "Crop": _tools["Crop"].IsChecked = true; break;
+            case "Undo": ChangeRevision(-1); break;
+            case "Redo": ChangeRevision(1); break;
+            case "Save a copy": OpenExport(saveCopy: true); break;
             case "Resize…": OpenQuickTool(QuickTool.Resize); break;
             case "Light and colour": SelectInspector(Inspector.Adjust); break;
             case "Simple picture mode": SelectInspector(Inspector.Simple); break;
@@ -129,39 +139,18 @@ public partial class ImageWorkspace : UserControl
     }
 
     internal static bool IsWorkspaceCommand(string label) => label is
-        "Crop" or "Resize…" or "Light and colour" or "Simple picture mode" or "Adjustments panel" or
+        "Crop" or "Undo" or "Redo" or "Save a copy" or "Resize…" or "Light and colour" or "Simple picture mode" or "Adjustments panel" or
         "Show Looks panel" or "Show AI tools" or "Zoom in" or "Zoom out" or "Fit on screen" or "Actual size" or "Export as…";
 
     private void UpdateTool(string tool)
     {
+        ShowBefore(false);
+        if (_tool == "Crop" && tool != "Crop") ResetCrop();
+        if (_panStart is not null && Mouse.Captured == CanvasViewport) CanvasViewport.ReleaseMouseCapture();
         _tool = tool;
-        CropOverlay.Visibility = tool == "Crop" ? Visibility.Visible : Visibility.Collapsed;
+        BeforeButton.IsEnabled = _revisionIndex > 0 && tool != "Crop";
         RenderToolOptions();
         UpdateCropGuide();
-    }
-
-    private void SetCropRatio(double? ratio)
-    {
-        _cropRatio = ratio;
-        UpdateCropGuide();
-    }
-
-    private void UpdateCropGuide()
-    {
-        if (_tool != "Crop" || CanvasPicture.Width <= 0 || CanvasPicture.Height <= 0) return;
-        double width = CanvasPicture.Width * 0.74, height = CanvasPicture.Height * 0.74;
-        if (_cropRatio is double ratio)
-        {
-            width = Math.Min(width, height * ratio);
-            height = width / ratio;
-        }
-        CropGuide.Width = width;
-        CropGuide.Height = height;
-        double outerWidth = CanvasPicture.Width;
-        double outerHeight = CanvasPicture.Height;
-        var outer = new RectangleGeometry(new Rect(0, 0, outerWidth, outerHeight));
-        var inner = new RectangleGeometry(new Rect((outerWidth - width) / 2, (outerHeight - height) / 2, width, height));
-        CropShade.Data = new CombinedGeometry(GeometryCombineMode.Exclude, outer, inner);
     }
 
     private double FitZoom()
@@ -170,7 +159,7 @@ public partial class ImageWorkspace : UserControl
         const double inset = 30;
         double width = Math.Max(1, CanvasViewport.ViewportWidth - 2 * inset) * dpi.DpiScaleX;
         double height = Math.Max(1, CanvasViewport.ViewportHeight - 2 * inset) * dpi.DpiScaleY;
-        return Math.Min(1, Math.Min(width / _pixelWidth, height / _pixelHeight));
+        return Math.Min(8, Math.Min(width / _pixelWidth, height / _pixelHeight));
     }
 
     private void ArrangePicture()
@@ -208,18 +197,12 @@ public partial class ImageWorkspace : UserControl
     private void OnCanvasMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+        if (_cropDrag is not null) { e.Handled = true; return; }
         ZoomBy(e.Delta > 0 ? 1.25 : 0.8);
         e.Handled = true;
     }
 
-    internal void ShowExport()
-    {
-        var dialog = new ImageExportPreviewWindow(DocumentName, _picture, _pixelWidth, _pixelHeight)
-        {
-            Owner = Window.GetWindow(this),
-        };
-        dialog.ShowDialog();
-    }
+    internal void ShowExport() => OpenExport(saveCopy: false);
 
     private TextBlock Label(string text, string style = "Orbit.Text.Caption") =>
         new() { Text = text, Style = (Style)FindResource(style) };

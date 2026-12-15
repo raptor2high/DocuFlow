@@ -5,6 +5,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
+using DocuFlow.Conversion.Imaging;
 
 namespace DocuFlow.UI.Editor;
 
@@ -69,22 +70,16 @@ public partial class EditorWorkspaceWindow
 
         _isLoadingPicture = true;
         string name = path is null ? "Bicycle · sample.jpg" : Path.GetFileName(path);
-        BitmapSource image;
-        int width;
-        int height;
+        PictureInput input;
         try
         {
-            (image, width, height) = path is null
+            input = path is null
                 ? ReadSample()
-                : await Task.Run(() =>
-                {
-                    using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                    return ReadPreview(stream);
-                });
+                : await Task.Run(() => ReadPreview(File.ReadAllBytes(path)));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or
                                       NotSupportedException or COMException or ArgumentException or
-                                      FormatException or InvalidOperationException)
+                                      FormatException or InvalidOperationException or OutOfMemoryException)
         {
             if (!_isClosed)
                 MessageBox.Show(this, $"DocuFlow couldn't preview {name}. Choose an image that Windows can open.",
@@ -97,40 +92,70 @@ public partial class EditorWorkspaceWindow
         }
 
         if (_isClosed) return;
-        var picture = new ImageWorkspace(name, image, width, height, path);
+        var picture = new ImageWorkspace(name, input.Preview, input.Width, input.Height, path, input.LoadOriginal);
+        picture.PictureStateChanged += RebuildPictureTabs;
         _openPictures.Add(picture);
         ShowPicture(picture);
     }
 
-    private static (BitmapSource Picture, int Width, int Height) ReadSample()
+    private sealed record PictureInput(BitmapSource Preview, int Width, int Height, Func<BitmapSource> LoadOriginal);
+
+    private static PictureInput ReadSample()
     {
         var uri = new Uri("pack://application:,,,/DocuFlow.UI;component/Assets/editor-sample-bicycle.jpg");
         using var stream = Application.GetResourceStream(uri)?.Stream ?? throw new FileNotFoundException("Editor sample photo.");
-        return ReadPreview(stream);
+        using var bytes = new MemoryStream();
+        stream.CopyTo(bytes);
+        return ReadPreview(bytes.ToArray());
     }
 
-    private static (BitmapSource Picture, int Width, int Height) ReadPreview(Stream stream)
+    private static PictureInput ReadPreview(byte[] encoded)
     {
         const int maxPreviewEdge = 1800;
+        using var stream = new MemoryStream(encoded, writable: false);
+        if (encoded.Length >= 12 && encoded.AsSpan(0, 4).SequenceEqual("RIFF"u8) &&
+            encoded.AsSpan(8, 4).SequenceEqual("WEBP"u8))
+        {
+            BitmapSource DecodeWebp()
+            {
+                using var source = new MemoryStream(encoded, writable: false);
+                return WebpCodec.TryDecode(source) ?? throw new InvalidDataException("Could not decode the WebP picture.");
+            }
+            var original = DecodeWebp();
+            var dimensions = WicImageCodec.FitLongSide(original.PixelWidth, original.PixelHeight, maxPreviewEdge);
+            return dimensions is { } size
+                ? new PictureInput(WicImageCodec.Resize(original, size.W, size.H), original.PixelWidth, original.PixelHeight, DecodeWebp)
+                : new PictureInput(original, original.PixelWidth, original.PixelHeight, () => original);
+        }
         var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
         int width = frame.PixelWidth;
         int height = frame.PixelHeight;
-        stream.Position = 0;
-
-        var image = new BitmapImage();
-        image.BeginInit();
-        image.StreamSource = stream;
-        image.CacheOption = BitmapCacheOption.OnLoad;
-        if (width >= height && width > maxPreviewEdge) image.DecodePixelWidth = maxPreviewEdge;
-        if (height > width && height > maxPreviewEdge) image.DecodePixelHeight = maxPreviewEdge;
-        image.EndInit();
-        image.Freeze();
-        return (image, width, height);
+        int orientation = WicImageCodec.Orientation(frame);
+        BitmapSource Decode(int maxEdge)
+        {
+            using var source = new MemoryStream(encoded, writable: false);
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.StreamSource = source;
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            if (width >= height && width > maxEdge) image.DecodePixelWidth = maxEdge;
+            if (height > width && height > maxEdge) image.DecodePixelHeight = maxEdge;
+            image.EndInit();
+            BitmapSource upright = WicImageCodec.OrientationTransform(orientation) is { } transform
+                ? new TransformedBitmap(image, transform) : image;
+            upright.Freeze();
+            return upright;
+        }
+        var preview = Decode(maxPreviewEdge);
+        // Keep the encoded source for export so changes made to the file on disk cannot alter the crop.
+        return new PictureInput(preview, orientation >= 5 ? height : width, orientation >= 5 ? width : height,
+            width > maxPreviewEdge || height > maxPreviewEdge ? () => Decode(int.MaxValue) : () => preview);
     }
 
     private void ShowPicture(ImageWorkspace? picture)
     {
         if (_startupAnimation is not null) FinishStartup();
+        _activePicture?.ShowBefore(false);
         _activePicture = picture;
         PictureWorkspace.Content = picture;
         HomeWorkspace.Visibility = picture is null ? Visibility.Visible : Visibility.Collapsed;
@@ -163,7 +188,11 @@ public partial class EditorWorkspaceWindow
             }
             var select = new Button
             {
-                Content = new TextBlock { Text = picture.DocumentName, TextTrimming = TextTrimming.CharacterEllipsis },
+                Content = new TextBlock
+                {
+                    Text = picture.HasUnsavedChanges ? $"{picture.DocumentName}  •" : picture.DocumentName,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                },
                 Style = (Style)FindResource("Orbit.Button.Subtle"), FontSize = 13.6,
                 MaxWidth = 185, Padding = new Thickness(14.4, 0, 3.2, 0),
                 ToolTip = picture.DocumentName,
@@ -203,6 +232,10 @@ public partial class EditorWorkspaceWindow
     {
         int index = _openPictures.IndexOf(picture);
         if (index < 0) return;
+        if (picture.HasUnsavedChanges && MessageBox.Show(this,
+                $"Close {picture.DocumentName} without saving its edits?", "Unsaved picture",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        picture.PictureStateChanged -= RebuildPictureTabs;
         _openPictures.RemoveAt(index);
         if (ReferenceEquals(_activePicture, picture))
             ShowPicture(_openPictures.Count > 0 ? _openPictures[Math.Min(index, _openPictures.Count - 1)] : null);

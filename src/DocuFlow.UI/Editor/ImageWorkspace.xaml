@@ -113,7 +113,9 @@
                 BorderBrush="{DynamicResource Orbit.Stroke}" BorderThickness="0,1,0,0">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button IsEnabled="False" Style="{StaticResource PreviewControl}" Padding="8,3"
+                    <Button x:Name="BeforeButton" IsEnabled="False" Style="{StaticResource PreviewControl}" Padding="8,3"
+                            PreviewMouseLeftButtonDown="OnBeforeDown" PreviewMouseLeftButtonUp="OnBeforeUp"
+                            LostMouseCapture="OnBeforeLostCapture"
                             ToolTip="Compare with original" ToolTipService.ShowOnDisabled="True">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE890;" Style="{StaticResource Orbit.Glyph}" FontSize="13" Margin="0,0,7,0" />
@@ -141,11 +143,13 @@
                     BorderBrush="{DynamicResource Orbit.Stroke}" BorderThickness="0,0,0,1" Padding="12,5,8,5">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource PreviewControl}" IsEnabled="False" Padding="8,4"
+                        <Button x:Name="UndoButton" Style="{StaticResource Orbit.Button.Subtle}" IsEnabled="False" Padding="8,4"
+                                Click="OnUndo"
                                 ToolTip="Undo" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Undo">
                             <TextBlock Text="&#xE7A7;" Style="{StaticResource Orbit.Glyph}" />
                         </Button>
-                        <Button Style="{StaticResource PreviewControl}" IsEnabled="False" Padding="8,4"
+                        <Button x:Name="RedoButton" Style="{StaticResource Orbit.Button.Subtle}" IsEnabled="False" Padding="8,4"
+                                Click="OnRedo"
                                 ToolTip="Redo" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Redo">
                             <TextBlock Text="&#xE7A6;" Style="{StaticResource Orbit.Glyph}" />
                         </Button>
@@ -173,31 +177,22 @@
                 </ScrollViewer>
             </Border>
             <ScrollViewer x:Name="CanvasViewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                          PreviewMouseWheel="OnCanvasMouseWheel" ScrollChanged="OnViewportChanged">
-                <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Image x:Name="CanvasPicture" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
-                    <Grid x:Name="CropOverlay" Visibility="Collapsed" IsHitTestVisible="False" ClipToBounds="True">
-                        <Border x:Name="CropGuide" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                BorderBrush="White" BorderThickness="1.6">
-                            <Grid>
-                                <UniformGrid Rows="1" Columns="3">
-                                    <Border BorderBrush="#ACFFFFFF" BorderThickness="0,0,1,0" />
-                                    <Border BorderBrush="#ACFFFFFF" BorderThickness="0,0,1,0" />
-                                    <Border />
-                                </UniformGrid>
-                                <UniformGrid Rows="3" Columns="1">
-                                    <Border BorderBrush="#ACFFFFFF" BorderThickness="0,0,0,1" />
-                                    <Border BorderBrush="#ACFFFFFF" BorderThickness="0,0,0,1" />
-                                    <Border />
-                                </UniformGrid>
-                                <Rectangle Fill="White" Width="9" Height="9" HorizontalAlignment="Left" VerticalAlignment="Top" />
-                                <Rectangle Fill="White" Width="9" Height="9" HorizontalAlignment="Right" VerticalAlignment="Top" />
-                                <Rectangle Fill="White" Width="9" Height="9" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
-                                <Rectangle Fill="White" Width="9" Height="9" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
-                            </Grid>
-                        </Border>
-                        <Path x:Name="CropShade" Fill="#88000000" Panel.ZIndex="-1" />
-                    </Grid>
+                          PreviewMouseWheel="OnCanvasMouseWheel" ScrollChanged="OnViewportChanged"
+                          PreviewMouseLeftButtonDown="OnCanvasDown" PreviewMouseLeftButtonUp="OnCanvasUp"
+                          MouseMove="OnCanvasMove" MouseLeave="OnCanvasLeave" LostMouseCapture="OnCanvasLostCapture">
+                <Grid x:Name="ImageSurface" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Image x:Name="CanvasPicture" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"
+                           RenderTransformOrigin="0.5,0.5">
+                        <Image.RenderTransform>
+                            <RotateTransform x:Name="CropRotation" />
+                        </Image.RenderTransform>
+                    </Image>
+                    <Canvas x:Name="CropOverlay" Visibility="Collapsed" IsHitTestVisible="False">
+                        <Path x:Name="CropShade" Fill="#88000000" />
+                        <Path x:Name="CropGrid" Stroke="#B3FFFFFF" StrokeThickness="1" />
+                        <Path x:Name="CropFrame" Stroke="White" StrokeThickness="1.5" />
+                        <Path x:Name="CropHandles" Stroke="White" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Canvas>
                 </Grid>
             </ScrollViewer>
         </DockPanel>

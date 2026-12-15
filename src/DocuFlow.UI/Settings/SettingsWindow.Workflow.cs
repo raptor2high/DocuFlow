@@ -133,16 +133,16 @@ public partial class SettingsWindow
         [
             "In File Explorer, right-click a picture or video, choose Open in DocuFlow, then pick Edit or Trim from the wheel.",
             "Drag a file and tap the wheel key (Shift by default). Choose Edit for a picture or Trim for a video.",
-            "Open the Editor here and choose a picture or the bundled sample to preview the workspace.",
+            "Open the Editor here and choose a picture or the bundled sample to crop and straighten it.",
         ]);
         AddNumberedWorkflowList(EditorPage, "What it does",
         [
-            "Pictures · Crop, adjust light and colour, and add text, arrows, boxes or pen strokes. Straightening, Looks, circles, numbered steps, blur and spotlight are planned.",
+            "Pictures · Crop and straighten in the Editor. Use Edit on the file wheel to adjust light and colour or add text, arrows, boxes and pen strokes.",
             "Drawings · Use Undo before saving. Moving, resizing and deleting individual marks are planned.",
             "Pixel art · Adjustable opacity, fill and a colour picker are planned.",
             "On-device AI · Background removal, magic eraser, upscaling and colourising old photos are planned for the Editor.",
             "Videos · Trim and save a selected range. Cutting out a section, mute, 2× speed, rotation, Reel 9:16, GIF, subtitles and still frames are planned for the Editor.",
-            "Export · Save an edited copy and keep your original. An export size estimate is planned.",
+            "Export · Preview an estimate of the file size and save an edited copy. Your original stays intact.",
         ]);
     }
 
