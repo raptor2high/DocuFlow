@@ -266,8 +266,8 @@ public partial class ImageWorkspace
             if (kind == TextBackground.Filled)
             {
                 sample.Background = colour;
-                letters.Foreground = TextOn(colour.Color);
-                colour.Changed += (_, _) => letters.Foreground = TextOn(colour.Color);
+                letters.Foreground = FilledAnnotationInk(colour.Color);
+                colour.Changed += (_, _) => letters.Foreground = FilledAnnotationInk(colour.Color);
             }
             else if (kind == TextBackground.Contrast)
             {
@@ -390,6 +390,4 @@ public partial class ImageWorkspace
     }
 
     private static Color AnnotationColor(uint rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
-    private static Brush TextOn(Color colour) =>
-        (.2126 * colour.ScR + .7152 * colour.ScG + .0722 * colour.ScB) > .179 ? Brushes.Black : Brushes.White;
 }

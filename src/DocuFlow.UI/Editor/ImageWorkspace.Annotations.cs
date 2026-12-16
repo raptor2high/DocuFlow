@@ -63,6 +63,7 @@ public partial class ImageWorkspace
             BorderThickness = textMode ? new Thickness(1) : new Thickness(0, 0, 0, 1),
             VerticalContentAlignment = textMode ? VerticalAlignment.Top : VerticalAlignment.Center,
         };
+        if (textMode) input.Style = (Style)FindResource("AnnotationTextInput");
         input.SetResourceReference(BorderBrushProperty, "Orbit.Accent");
         ScrollViewer.SetVerticalScrollBarVisibility(input, ScrollBarVisibility.Auto);
         AutomationProperties.SetName(input, textMode ? "Text box contents" : "Label text");
@@ -107,12 +108,13 @@ public partial class ImageWorkspace
         if (label.Appearance is { } style)
         {
             var face = AnnotationTypeface(label);
-            var colour = AnnotationColor(label.Rgb);
+            var (ink, backing) = AnnotationPaint(label.Rgb, style.Background);
             input.FontFamily = face.FontFamily;
             input.FontWeight = face.Weight;
-            input.Background = style.Background == TextBackground.Filled ? new SolidColorBrush(colour) : TextPlate(colour);
-            input.Foreground = style.Background == TextBackground.Filled ? TextOn(colour) : new SolidColorBrush(colour);
-            input.CaretBrush = input.Foreground;
+            input.Background = backing ?? Brushes.Transparent;
+            input.BorderThickness = backing is null ? new Thickness(0, 0, 0, 1) : new Thickness(0);
+            input.Foreground = ink;
+            input.CaretBrush = ink;
             inputWidth = Math.Max(inputWidth, label.LineWidth + 2 * AnnotationPadding(label));
         }
         input.Width = Math.Clamp(inputWidth * AnnotationScale + 7, Math.Min(32, CanvasPicture.Width), CanvasPicture.Width);

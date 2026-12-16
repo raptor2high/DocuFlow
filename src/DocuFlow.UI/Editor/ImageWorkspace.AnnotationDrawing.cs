@@ -49,24 +49,27 @@ public partial class ImageWorkspace
     private static Rect AnnotationBounds(PictureAnnotation label) =>
         new MatrixTransform(AnnotationMatrix(label)).TransformBounds(AnnotationRect(label, FormatAnnotation(label, Brushes.Black)));
 
+    private static (Brush Foreground, Brush? Background) AnnotationPaint(uint rgb, TextBackground? background)
+    {
+        var colour = AnnotationColor(rgb);
+        var accent = new SolidColorBrush(colour);
+        return background switch
+        {
+            TextBackground.Plain => (accent, null),
+            TextBackground.Contrast => (accent, TextPlate(colour)),
+            _ => (FilledAnnotationInk(colour), accent),
+        };
+    }
+
     private static void DrawAnnotation(DrawingContext drawing, PictureAnnotation label, double grip = 0)
     {
-        var colour = AnnotationColor(label.Rgb);
-        double luminance = AnnotationLuminance(colour);
-        var accent = new SolidColorBrush(colour);
         var appearance = label.Appearance;
-        // Filled annotations use a contrasting foreground. Plain text and the neutral backing retain the chosen ink.
-        Brush ink = appearance is { Background: not TextBackground.Filled }
-            ? accent : luminance > .3 ? Brushes.Black : Brushes.White;
+        var (ink, backing) = AnnotationPaint(label.Rgb, appearance?.Background);
         var text = FormatAnnotation(label, ink);
         var bounds = AnnotationRect(label, text);
         double padding = AnnotationPadding(label);
         drawing.PushTransform(new MatrixTransform(AnnotationMatrix(label)));
-        if (appearance is not { Background: TextBackground.Plain })
-        {
-            var fill = appearance is { Background: TextBackground.Contrast } ? TextPlate(colour) : accent;
-            drawing.DrawRoundedRectangle(fill, null, bounds, padding, padding);
-        }
+        if (backing is not null) drawing.DrawRoundedRectangle(backing, null, bounds, padding, padding);
         var origin = new Point(padding, padding / 2);
         if (appearance is { Shadow: true } or { Outline: true })
         {
@@ -105,6 +108,9 @@ public partial class ImageWorkspace
     }
 
     private static double AnnotationLuminance(Color colour) => .2126 * colour.ScR + .7152 * colour.ScG + .0722 * colour.ScB;
+
+    private static SolidColorBrush FilledAnnotationInk(Color colour) =>
+        AnnotationLuminance(colour) > .3 ? Brushes.Black : Brushes.White;
 
     private static SolidColorBrush TextPlate(Color ink) => AnnotationLuminance(ink) > .33
         ? new SolidColorBrush(Color.FromArgb(225, 17, 27, 44))
