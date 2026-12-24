@@ -207,7 +207,7 @@ public partial class ImageWorkspace
             CanvasViewport.Focus();
             return true;
         }
-        if (key == Key.Escape && (_textBoxStart is not null || _strokeDrag is not null || _shapeDrag is not null))
+        if (key == Key.Escape && (_textBoxStart is not null || _strokeDrag is not null || _shapeDrag is not null || _inkGesture is not null))
         {
             CancelAnnotationDrag();
             return true;
@@ -237,6 +237,11 @@ public partial class ImageWorkspace
         for (int i = CurrentAnnotations.Count - 1; i >= 0; i--)
         {
             var mark = CurrentAnnotations[i];
+            if (mark is PictureInk ink)
+            {
+                if (_tool == "Move" && HitInk(ink, point)) return ink;
+                continue;
+            }
             if (mark is PictureStroke stroke)
             {
                 if (_tool == "Move" && HitStroke(stroke, point)) return stroke;
@@ -280,6 +285,7 @@ public partial class ImageWorkspace
     {
         if (IsStrokeTool(_tool)) return BeginStroke(point);
         if (IsShapeTool(_tool)) return BeginShape(point);
+        if (IsInkTool(_tool)) return BeginInk(point);
         if (_tool is not ("Move" or "Text" or "Label")) return false;
         var inputWasOpen = _annotationInput is not null;
         FinishPendingAnnotation();
@@ -287,7 +293,18 @@ public partial class ImageWorkspace
         var grip = selected is PictureAnnotation selectedLabel ? AnnotationGrip(selectedLabel, point) : null;
         var strokeGrip = _tool == "Move" && selected is PictureStroke selectedStroke ? StrokeGrip(selectedStroke, point) : null;
         var shapeGrip = _tool == "Move" && selected is PictureShape selectedShape ? ShapeGrip(selectedShape, point) : null;
-        var mark = grip is not null || strokeGrip is not null || shapeGrip is not null ? selected : HitAnnotation(point);
+        var inkGrip = _tool == "Move" && selected is PictureInk selectedInk ? InkGrip(selectedInk, point) : null;
+        var mark = grip is not null || strokeGrip is not null || shapeGrip is not null || inkGrip is not null
+            ? selected : HitAnnotation(point);
+        if (mark is PictureInk ink)
+        {
+            _selectedAnnotation = ink.Id;
+            if (CanvasViewport.CaptureMouse())
+                _inkGesture = new InkGesture(ink, point, ink, Grip: inkGrip);
+            CanvasViewport.Focus();
+            RefreshAnnotationOverlay();
+            return true;
+        }
         if (mark is PictureShape shape)
         {
             _selectedAnnotation = shape.Id;
@@ -365,6 +382,11 @@ public partial class ImageWorkspace
 
     private bool UpdateAnnotationPointer(Point point)
     {
+        if (_inkGesture is { } ink)
+        {
+            UpdateInkGesture(ink, point);
+            return true;
+        }
         if (_shapeDrag is { } shape)
         {
             UpdateShapeDrag(shape, point);
@@ -421,7 +443,7 @@ public partial class ImageWorkspace
             return true;
         }
 
-        if (IsStrokeTool(_tool) || IsShapeTool(_tool))
+        if (IsStrokeTool(_tool) || IsShapeTool(_tool) || IsInkTool(_tool))
         {
             CanvasViewport.Cursor = InsidePicture(point) ? Cursors.Cross : null;
             return false;
@@ -437,6 +459,9 @@ public partial class ImageWorkspace
             CanvasViewport.Cursor = Cursors.Cross;
         else if (_tool == "Move" && selected is PictureShape selectedShape && ShapeGrip(selectedShape, point) is { } shapeGrip)
             CanvasViewport.Cursor = (shapeGrip.At.X == selectedShape.Frame.Left) == (shapeGrip.At.Y == selectedShape.Frame.Top)
+                ? Cursors.SizeNWSE : Cursors.SizeNESW;
+        else if (_tool == "Move" && selected is PictureInk selectedInk && InkGrip(selectedInk, point) is { } inkGrip)
+            CanvasViewport.Cursor = (inkGrip.At.X == selectedInk.Outline.Bounds.Left) == (inkGrip.At.Y == selectedInk.Outline.Bounds.Top)
                 ? Cursors.SizeNWSE : Cursors.SizeNESW;
         else if (HitAnnotation(point) is not null) CanvasViewport.Cursor = Cursors.SizeAll;
         else
@@ -454,7 +479,7 @@ public partial class ImageWorkspace
 
     private bool FinishAnnotationDrag(Point point)
     {
-        if (FinishStrokeDrag(point) || FinishShapeDrag(point)) return true;
+        if (FinishStrokeDrag(point) || FinishShapeDrag(point) || FinishInkGesture(point)) return true;
         if (_textBoxStart is Point start)
         {
             UpdateAnnotationPointer(point);
@@ -485,6 +510,7 @@ public partial class ImageWorkspace
         if (!HasAnnotationGesture) return;
         _strokeDrag = null;
         _shapeDrag = null;
+        _inkGesture = null;
         _annotationDrag = null;
         _textBoxStart = null;
         _textBoxFrame = null;
@@ -493,5 +519,6 @@ public partial class ImageWorkspace
     }
 
     private bool HasAnnotationGesture =>
-        _annotationDrag is not null || _strokeDrag is not null || _shapeDrag is not null || _textBoxStart.HasValue;
+        _annotationDrag is not null || _strokeDrag is not null || _shapeDrag is not null ||
+        _inkGesture is not null || _textBoxStart.HasValue;
 }

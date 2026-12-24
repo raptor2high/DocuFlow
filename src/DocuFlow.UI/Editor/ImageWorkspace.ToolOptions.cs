@@ -9,6 +9,8 @@ public partial class ImageWorkspace
 {
     private const string ArrowGlyph = "\uE72A";
     private const string BoxGlyph = "\uE003";
+    private const string PenGlyph = "\uE70F";
+    private const string HighlighterPenTool = "Highlighter pen";
     private const uint DrawingRed = 0xE8453C;
     private static readonly ToolVariant[] ArrowVariants =
     [
@@ -24,6 +26,11 @@ public partial class ImageWorkspace
         new("Filled box", "\uEA3B", "Drag: a solid box in the colour you pick"),
         new(StepsTool, "\uE8FD", "Click to drop 1, 2, 3... one after another", "N"),
     ];
+    private static readonly ToolVariant[] PenVariants =
+    [
+        new("Pen", PenGlyph, "Draw freely", "P"),
+        new(HighlighterPenTool, "\uED63", "Draw freely with a see-through marker", "M"),
+    ];
     private static readonly (string Name, uint Rgb)[] DrawingPalette =
     [
         ("Red", DrawingRed), ("Orange", 0xFF8A3D), ("Yellow", 0xFFD84D), ("Green", 0x1E9E5A),
@@ -36,6 +43,9 @@ public partial class ImageWorkspace
     private ToolVariant _shapeMode = ShapeVariants[0];
     private uint _shapeRgb = DrawingRed;
     private int _shapeSize = 1;
+    private ToolVariant _penMode = PenVariants[0];
+    private uint _penRgb = DrawingRed;
+    private int _penSize = 1;
     private TextBlock? _stepIndicator;
     private string StepIndicatorText => $"Next: {NextStepNumber}";
 
@@ -65,6 +75,16 @@ public partial class ImageWorkspace
         ApplyToolVariant("Box", variant, "Choose a shape tool", caption);
     }
 
+    internal void SelectPenMode(string shortcut) =>
+        SelectPenMode(PenVariants.First(variant => variant.Shortcut == shortcut));
+
+    private void SelectPenMode(ToolVariant variant)
+    {
+        _penMode = variant;
+        ApplyToolVariant("Pen", variant, "Choose Pen or Highlighter pen",
+            variant.Name == HighlighterPenTool ? "Marker" : variant.Name);
+    }
+
     private void RenderToolOptions()
     {
         ToolOptions.Children.Clear();
@@ -78,6 +98,7 @@ public partial class ImageWorkspace
             "Label" => "Click to type · Enter to place · Drag to move · Double-click to edit",
             "Arrow" or "Line" or "Double arrow" => _arrowMode.Description,
             "Box" or "Circle" or "Highlight" or "Filled box" or StepsTool => _shapeMode.Description,
+            "Pen" or HighlighterPenTool => _penMode.Description,
             _ => _tool,
         };
         var title = Label(_tool == "Move" ? "Move around" : _tool, "Orbit.Text.BodyStrong");
@@ -144,8 +165,10 @@ public partial class ImageWorkspace
                 AddOptionNote("Solid mask");
                 break;
             case "Pen":
-                AddSwatches();
-                AddPicker("Brush size", ["2 px", "4 px", "8 px", "16 px"]);
+            case HighlighterPenTool:
+                AddAnnotationPalette(_penRgb, rgb => _penRgb = rgb, DrawingPalette);
+                AddAnnotationSegments("Brush size", ["S", "M", "L", "XL"], _penSize, index => _penSize = index);
+                AddAnnotationHint(_penMode.Description);
                 break;
             case "Eraser":
                 AddPicker("Eraser", ["Erase drawing", "Magic eraser"]);

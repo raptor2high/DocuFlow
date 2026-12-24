@@ -56,13 +56,13 @@ public partial class ImageWorkspace
     private AnnotationHandle? ShapeGrip(PictureShape shape, Point point)
     {
         var rotation = ShapeRotation(shape);
-        foreach (var (corner, opposite) in ShapeCorners(shape.Frame))
+        foreach (var (corner, opposite) in RectCorners(shape.Frame))
             if ((rotation.Transform(corner) - point).Length * AnnotationScale <= 7)
                 return new AnnotationHandle(corner, opposite);
         return null;
     }
 
-    private static (Point Corner, Point Opposite)[] ShapeCorners(Rect rect) =>
+    private static (Point Corner, Point Opposite)[] RectCorners(Rect rect) =>
         [(rect.TopLeft, rect.BottomRight), (rect.TopRight, rect.BottomLeft),
          (rect.BottomLeft, rect.TopRight), (rect.BottomRight, rect.TopLeft)];
 
@@ -193,7 +193,7 @@ public partial class ImageWorkspace
         if (grip <= 0) return;
         var rotation = ShapeRotation(shape);
         var edge = new Pen(Brushes.Black, grip / 8);
-        foreach (var (corner, _) in ShapeCorners(shape.Frame))
+        foreach (var (corner, _) in RectCorners(shape.Frame))
         {
             var at = rotation.Transform(corner);
             drawing.DrawRectangle(Brushes.White, edge, new Rect(at.X - grip / 2, at.Y - grip / 2, grip, grip));

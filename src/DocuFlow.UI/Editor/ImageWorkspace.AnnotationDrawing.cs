@@ -153,6 +153,8 @@ public partial class ImageWorkspace
                     DrawStroke(drawing, stroke.Preview);
                 if (_shapeDrag is { IsNew: true } shape)
                     DrawShape(drawing, shape.Preview);
+                if (_inkGesture is { Samples: not null } ink)
+                    DrawInk(drawing, ink.Preview);
                 if (_textBoxFrame is Rect frame)
                 {
                     var edge = new Pen(Brushes.White, 1 / AnnotationScale) { DashStyle = DashStyles.Dash };
@@ -170,6 +172,7 @@ public partial class ImageWorkspace
         if (_annotationDrag?.Preview.Id == mark.Id) return _annotationDrag.Preview;
         if (_strokeDrag?.Preview.Id == mark.Id) return _strokeDrag.Preview;
         if (_shapeDrag?.Preview.Id == mark.Id) return _shapeDrag.Preview;
+        if (_inkGesture?.Preview.Id == mark.Id) return _inkGesture.Preview;
         return mark;
     }
 
@@ -178,6 +181,7 @@ public partial class ImageWorkspace
         if (mark is PictureAnnotation label) DrawAnnotation(drawing, label, grip);
         else if (mark is PictureStroke stroke) DrawStroke(drawing, stroke, grip);
         else if (mark is PictureShape shape) DrawShape(drawing, shape, grip);
+        else if (mark is PictureInk ink) DrawInk(drawing, ink, grip);
     }
 
     private static BitmapSource CompositeAnnotations(BitmapSource image, IReadOnlyList<PictureMark> marks, int width, int height)
@@ -203,10 +207,19 @@ public partial class ImageWorkspace
         var scale = (double)crop.Bounds.Width / crop.SampleArea.Width;
         var scaleY = (double)crop.Bounds.Height / crop.SampleArea.Height;
         var rotation = new RotateTransform(crop.Angle, crop.SourceWidth / 2d, crop.SourceHeight / 2d);
+        var inkTransform = rotation.Value;
+        inkTransform.Translate(-crop.SampleArea.X, -crop.SampleArea.Y);
+        inkTransform.Scale(scale, scaleY);
         var area = new Rect(0, 0, crop.Bounds.Width, crop.Bounds.Height);
         var remaining = new List<PictureMark>();
         foreach (var mark in marks)
         {
+            if (mark is PictureInk ink)
+            {
+                var outline = ClipInk(TransformInk(ink.Outline, inkTransform), area);
+                if (!outline.IsEmpty()) remaining.Add(ink with { Outline = outline, Width = ink.Width * scale });
+                continue;
+            }
             if (mark is PictureShape shape)
             {
                 var center = MapPoint(shape.Center);

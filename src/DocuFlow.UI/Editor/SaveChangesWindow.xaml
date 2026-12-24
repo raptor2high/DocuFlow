@@ -1,0 +1,28 @@
+<Window x:Class="DocuFlow.UI.Editor.SaveChangesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:ClassModifier="internal" Title="Save changes"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        SizeToContent="Height" Width="428" UseLayoutRounding="True"
+        FontFamily="{StaticResource Orbit.Font.Text}" Foreground="{DynamicResource Orbit.TextPrimary}"
+        FocusManager.FocusedElement="{Binding ElementName=CancelButton}">
+    <Border Background="{DynamicResource Orbit.Surface}" BorderBrush="{DynamicResource Orbit.Stroke}"
+            BorderThickness="1" CornerRadius="14" Padding="26,22,22,18">
+        <StackPanel>
+            <TextBlock x:Name="Heading" Style="{StaticResource Orbit.Text.BodyStrong}"
+                       AutomationProperties.HeadingLevel="Level1" FontSize="18" TextWrapping="Wrap" />
+            <TextBlock x:Name="Explanation" Style="{StaticResource Orbit.Text.Body}"
+                       Foreground="{DynamicResource Orbit.TextSecondary}" TextWrapping="Wrap"
+                       Margin="0,8,0,20" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="DiscardButton" Content="Don't save" MinWidth="100" MinHeight="36" Margin="0,0,8,0"
+                        Style="{StaticResource Orbit.Button.Standard}" Click="OnDiscard" />
+                <Button x:Name="CancelButton" Content="Cancel" MinWidth="96" MinHeight="36" Margin="0,0,8,0"
+                        Style="{StaticResource Orbit.Button.Standard}" IsCancel="True" />
+                <Button x:Name="SaveButton" Content="Save" MinWidth="96" MinHeight="36"
+                        Style="{StaticResource Orbit.Button.Accent}" IsDefault="True" Click="OnSave" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

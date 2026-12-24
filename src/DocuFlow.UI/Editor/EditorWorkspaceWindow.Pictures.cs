@@ -18,6 +18,7 @@ public partial class EditorWorkspaceWindow
     private ImageWorkspace? _activePicture;
     private bool _isLoadingPicture;
     private bool _isClosed;
+    private bool _confirmingPictureClose;
 
     private void OnOpenPicture(object sender, RoutedEventArgs e) => OpenPicture();
     private void OnPictureExport(object sender, RoutedEventArgs e) => _activePicture?.ShowExport();
@@ -229,14 +230,32 @@ public partial class EditorWorkspaceWindow
         if (_activePicture is not null) ClosePicture(_activePicture);
     }
 
+    private bool ConfirmPictureClose(ImageWorkspace picture)
+    {
+        if (_confirmingPictureClose) return false;
+        picture.FinishPendingAnnotation();
+        if (!picture.HasUnsavedChanges) return true;
+
+        _confirmingPictureClose = true;
+        try
+        {
+            var dialog = new SaveChangesWindow(this, picture.DocumentName, picture.FilePath is not null);
+            if (dialog.ShowDialog() != true) return false;
+            return dialog.Selection switch
+            {
+                SaveChangesWindow.Choice.Discard => true,
+                SaveChangesWindow.Choice.Save => picture.SaveCopyBeforeClose(this),
+                _ => false,
+            };
+        }
+        finally { _confirmingPictureClose = false; }
+    }
+
     private void ClosePicture(ImageWorkspace picture)
     {
+        if (!_openPictures.Contains(picture) || !ConfirmPictureClose(picture)) return;
         int index = _openPictures.IndexOf(picture);
         if (index < 0) return;
-        picture.FinishPendingAnnotation();
-        if (picture.HasUnsavedChanges && MessageBox.Show(this,
-                $"Close {picture.DocumentName} without saving its edits?", "Unsaved picture",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         picture.PictureStateChanged -= RebuildPictureTabs;
         _openPictures.RemoveAt(index);
         if (ReferenceEquals(_activePicture, picture))

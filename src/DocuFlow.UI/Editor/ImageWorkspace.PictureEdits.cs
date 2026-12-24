@@ -134,7 +134,9 @@ public partial class ImageWorkspace
         return false;
     }
 
-    private void OpenExport(bool saveCopy)
+    internal bool SaveCopyBeforeClose(Window owner) => OpenExport(saveCopy: true, closeOwner: owner) && !HasUnsavedChanges;
+
+    private bool OpenExport(bool saveCopy, Window? closeOwner = null)
     {
         FinishPendingAnnotation();
         CancelAnnotationDrag();
@@ -154,14 +156,13 @@ public partial class ImageWorkspace
         var dialog = new ImageExportPreviewWindow(DocumentName, preview, width, height,
             FilePath, RenderFullImage)
         {
-            Owner = Window.GetWindow(this),
+            Owner = closeOwner ?? Window.GetWindow(this),
         };
-        if (saveCopy) dialog.StartSaveCopy();
-        if (dialog.ShowDialog() == true)
-        {
-            _savedRevision = revision;
-            PictureStateChanged?.Invoke();
-            CanvasStatus.Text = $"Saved {System.IO.Path.GetFileName(dialog.SavedPath)}";
-        }
+        if (saveCopy) dialog.StartSaveCopy(closeIfPickerCancelled: closeOwner is not null);
+        if (dialog.ShowDialog() != true) return false;
+        _savedRevision = revision;
+        PictureStateChanged?.Invoke();
+        CanvasStatus.Text = $"Saved {System.IO.Path.GetFileName(dialog.SavedPath)}";
+        return true;
     }
 }

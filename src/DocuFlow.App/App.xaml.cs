@@ -346,10 +346,10 @@ public partial class App : Application, ISettingsHost, ITrayCommands
     {
         if (_editorWorkspace is { } editor)
         {
-            var export = editor.OwnedWindows.OfType<ImageExportPreviewWindow>().FirstOrDefault();
-            if (export is not null)
+            var dialog = editor.OwnedWindows.OfType<Window>().FirstOrDefault(window => window.IsVisible);
+            if (dialog is not null)
             {
-                export.Activate();
+                dialog.Activate();
                 return;
             }
             editor.Close();

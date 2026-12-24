@@ -59,11 +59,8 @@ public partial class EditorWorkspaceWindow : Window
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (!e.Cancel) _activePicture?.FinishPendingAnnotation();
-        if (!e.Cancel && _openPictures.Any(picture => picture.HasUnsavedChanges))
-            e.Cancel = MessageBox.Show(this, "Close the Editor without saving your picture edits?",
-                "Unsaved pictures", MessageBoxButton.YesNo, MessageBoxImage.Warning,
-                MessageBoxResult.No) != MessageBoxResult.Yes;
+        if (!e.Cancel)
+            e.Cancel = _confirmingPictureClose || !_openPictures.ToArray().All(ConfirmPictureClose);
     }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
@@ -87,6 +84,11 @@ public partial class EditorWorkspaceWindow : Window
         else if (e.Key is Key.U or Key.O or Key.N)
         {
             _activePicture.SelectShapeMode(e.Key.ToString());
+            e.Handled = true;
+        }
+        else if (e.Key is Key.P or Key.M)
+        {
+            _activePicture.SelectPenMode(e.Key.ToString());
             e.Handled = true;
         }
         else if (e.Key == Key.OemBackslash)

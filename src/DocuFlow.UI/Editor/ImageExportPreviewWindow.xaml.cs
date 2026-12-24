@@ -130,15 +130,15 @@ public partial class ImageExportPreviewWindow : Window
         if (!_closed && !_saving && version == _estimateVersion) OutputStatus.Text = status;
     }
 
-    internal void StartSaveCopy()
+    internal void StartSaveCopy(bool closeIfPickerCancelled = false)
     {
         var format = _source is null ? WicImageCodec.Png : WicImageCodec.FormatOf(_source);
         if (format is not null && _formatChoices.TryGetValue(format, out var choice)) choice.IsChecked = true;
         else _formatChoices[WicImageCodec.Png].IsChecked = true;
-        Loaded += (_, _) =>
+        Loaded += async (_, _) =>
         {
-            if (_source is not null) OnSaveNext(this, new RoutedEventArgs());
-            else OnSaveAs(this, new RoutedEventArgs());
+            if (_source is not null) await SaveAsync(_source, "edited");
+            else await SaveAsAsync(closeIfPickerCancelled);
         };
     }
 
@@ -147,7 +147,9 @@ public partial class ImageExportPreviewWindow : Window
         if (_source is not null) await SaveAsync(_source, "edited");
     }
 
-    private async void OnSaveAs(object sender, RoutedEventArgs e)
+    private async void OnSaveAs(object sender, RoutedEventArgs e) => await SaveAsAsync();
+
+    private async Task SaveAsAsync(bool closeIfPickerCancelled = false)
     {
         if (_saving) return;
         var picker = new SaveFileDialog
@@ -160,6 +162,7 @@ public partial class ImageExportPreviewWindow : Window
             OverwritePrompt = false, // SafeOutput always chooses a new name when the path already exists.
         };
         if (picker.ShowDialog(this) == true) await SaveAsync(picker.FileName, suffix: null);
+        else if (closeIfPickerCancelled) DialogResult = false;
     }
 
     private async Task SaveAsync(string path, string? suffix)
