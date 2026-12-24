@@ -8,22 +8,36 @@ namespace DocuFlow.UI.Editor;
 public partial class ImageWorkspace
 {
     private const string ArrowGlyph = "\uE72A";
-    private const uint ArrowRed = 0xE8453C;
+    private const string BoxGlyph = "\uE003";
+    private const uint DrawingRed = 0xE8453C;
     private static readonly ToolVariant[] ArrowVariants =
     [
         new("Arrow", ArrowGlyph, "Drag to point at something", "A"),
         new("Line", "\uE738", "Drag to draw a straight line", "L"),
         new("Double arrow", "\uE8AB", "Drag: an arrow with a head at each end"),
     ];
-    private static readonly (string Name, uint Rgb)[] ArrowPalette =
+    private static readonly ToolVariant[] ShapeVariants =
     [
-        ("Red", ArrowRed), ("Orange", 0xFF8A3D), ("Yellow", 0xFFD84D), ("Green", 0x1E9E5A),
+        new("Box", BoxGlyph, "Drag to frame something", "U"),
+        new("Circle", "\uEA3A", "Drag to circle something", "O"),
+        new("Highlight", "\uE7E6", "Drag over text to highlight it, like a marker"),
+        new("Filled box", "\uEA3B", "Drag: a solid box in the colour you pick"),
+        new(StepsTool, "\uE8FD", "Click to drop 1, 2, 3... one after another", "N"),
+    ];
+    private static readonly (string Name, uint Rgb)[] DrawingPalette =
+    [
+        ("Red", DrawingRed), ("Orange", 0xFF8A3D), ("Yellow", 0xFFD84D), ("Green", 0x1E9E5A),
         ("Blue", 0x0A64E0), ("Magenta", 0xD6409F), ("White", 0xFFFFFF), ("Black", 0x000000),
     ];
 
     private ToolVariant _arrowMode = ArrowVariants[0];
-    private uint _arrowRgb = ArrowRed;
+    private uint _arrowRgb = DrawingRed;
     private int _arrowSize = 1;
+    private ToolVariant _shapeMode = ShapeVariants[0];
+    private uint _shapeRgb = DrawingRed;
+    private int _shapeSize = 1;
+    private TextBlock? _stepIndicator;
+    private string StepIndicatorText => $"Next: {NextStepNumber}";
 
     internal void SelectArrowMode(string mode) =>
         SelectArrowMode(ArrowVariants.First(variant => variant.Name == mode));
@@ -35,9 +49,26 @@ public partial class ImageWorkspace
             variant.Name == "Double arrow" ? "Both" : variant.Name);
     }
 
+    internal void SelectShapeMode(string shortcut) =>
+        SelectShapeMode(ShapeVariants.First(variant => variant.Shortcut == shortcut));
+
+    private void SelectShapeMode(ToolVariant variant)
+    {
+        _shapeMode = variant;
+        string caption = variant.Name switch
+        {
+            "Highlight" => "Marker",
+            "Filled box" => "Filled",
+            StepsTool => "Steps",
+            _ => variant.Name,
+        };
+        ApplyToolVariant("Box", variant, "Choose a shape tool", caption);
+    }
+
     private void RenderToolOptions()
     {
         ToolOptions.Children.Clear();
+        _stepIndicator = null;
         const string moveHint = "Drag to move around the picture · Ctrl + wheel to zoom";
         CanvasStatus.Text = _tool switch
         {
@@ -46,6 +77,7 @@ public partial class ImageWorkspace
             "Text" => "Drag a box and type · Enter to place · Drag to move · Use handles to resize · Double-click to edit",
             "Label" => "Click to type · Enter to place · Drag to move · Double-click to edit",
             "Arrow" or "Line" or "Double arrow" => _arrowMode.Description,
+            "Box" or "Circle" or "Highlight" or "Filled box" or StepsTool => _shapeMode.Description,
             _ => _tool,
         };
         var title = Label(_tool == "Move" ? "Move around" : _tool, "Orbit.Text.BodyStrong");
@@ -91,13 +123,19 @@ public partial class ImageWorkspace
             case "Arrow":
             case "Line":
             case "Double arrow":
-                AddAnnotationPalette(_arrowRgb, rgb => _arrowRgb = rgb, ArrowPalette);
+                AddAnnotationPalette(_arrowRgb, rgb => _arrowRgb = rgb, DrawingPalette);
                 AddAnnotationSegments("Stroke size", ["S", "M", "L", "XL"], _arrowSize, index => _arrowSize = index);
                 AddAnnotationHint(_arrowMode.Description);
                 break;
             case "Box":
-                AddPicker("Shape", ["Box", "Circle", "Numbered step"]);
-                AddSwatches();
+            case "Circle":
+            case "Highlight":
+            case "Filled box":
+            case StepsTool:
+                AddAnnotationPalette(_shapeRgb, rgb => _shapeRgb = rgb, DrawingPalette);
+                AddAnnotationSegments("Size", ["S", "M", "L", "XL"], _shapeSize, index => _shapeSize = index);
+                if (_tool == StepsTool) _stepIndicator = AddAnnotationHint(StepIndicatorText, "Orbit.TextSecondary");
+                AddAnnotationHint(_shapeMode.Description);
                 break;
             case "Blur":
                 AddPicker("Mask style", ["Blur", "Pixelate", "Spotlight"]);

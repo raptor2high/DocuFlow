@@ -226,16 +226,17 @@ public partial class ImageWorkspace
         ToolOptions.Children.Add(group);
     }
 
-    private void AddAnnotationHint(string text)
+    private TextBlock AddAnnotationHint(string text, string foreground = "Orbit.TextTertiary")
     {
         var note = Label(text);
         note.FontSize = 12.5;
         note.TextWrapping = TextWrapping.NoWrap;
         note.VerticalAlignment = VerticalAlignment.Center;
-        note.SetResourceReference(ForegroundProperty, "Orbit.TextTertiary");
+        note.SetResourceReference(ForegroundProperty, foreground);
         var group = new StackPanel { Orientation = Orientation.Horizontal };
         group.Children.Add(note);
         AddAnnotationGroup(group);
+        return note;
     }
 
     private static Color AnnotationColor(uint rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);

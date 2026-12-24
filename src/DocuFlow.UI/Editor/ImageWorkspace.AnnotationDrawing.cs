@@ -129,7 +129,7 @@ public partial class ImageWorkspace
         AnnotationArtwork.Width = CanvasPicture.Width;
         AnnotationArtwork.Height = CanvasPicture.Height;
         AnnotationRotation.Angle = CropRotation.Angle;
-        if (_showBefore || (CurrentAnnotations.Count == 0 && _textBoxFrame is null && _strokeDrag is null))
+        if (_showBefore || (CurrentAnnotations.Count == 0 && !HasAnnotationGesture))
         {
             AnnotationArtwork.Source = null;
         }
@@ -151,6 +151,8 @@ public partial class ImageWorkspace
                 }
                 if (_strokeDrag is { Part: StrokePart.Draw } stroke)
                     DrawStroke(drawing, stroke.Preview);
+                if (_shapeDrag is { IsNew: true } shape)
+                    DrawShape(drawing, shape.Preview);
                 if (_textBoxFrame is Rect frame)
                 {
                     var edge = new Pen(Brushes.White, 1 / AnnotationScale) { DashStyle = DashStyles.Dash };
@@ -167,6 +169,7 @@ public partial class ImageWorkspace
     {
         if (_annotationDrag?.Preview.Id == mark.Id) return _annotationDrag.Preview;
         if (_strokeDrag?.Preview.Id == mark.Id) return _strokeDrag.Preview;
+        if (_shapeDrag?.Preview.Id == mark.Id) return _shapeDrag.Preview;
         return mark;
     }
 
@@ -174,6 +177,7 @@ public partial class ImageWorkspace
     {
         if (mark is PictureAnnotation label) DrawAnnotation(drawing, label, grip);
         else if (mark is PictureStroke stroke) DrawStroke(drawing, stroke, grip);
+        else if (mark is PictureShape shape) DrawShape(drawing, shape, grip);
     }
 
     private static BitmapSource CompositeAnnotations(BitmapSource image, IReadOnlyList<PictureMark> marks, int width, int height)
@@ -197,11 +201,25 @@ public partial class ImageWorkspace
     {
         if (marks.Count == 0) return marks;
         var scale = (double)crop.Bounds.Width / crop.SampleArea.Width;
+        var scaleY = (double)crop.Bounds.Height / crop.SampleArea.Height;
         var rotation = new RotateTransform(crop.Angle, crop.SourceWidth / 2d, crop.SourceHeight / 2d);
         var area = new Rect(0, 0, crop.Bounds.Width, crop.Bounds.Height);
         var remaining = new List<PictureMark>();
         foreach (var mark in marks)
         {
+            if (mark is PictureShape shape)
+            {
+                var center = MapPoint(shape.Center);
+                double width = shape.Frame.Width * scale;
+                double height = shape.Frame.Height * scaleY;
+                var shiftedShape = shape with
+                {
+                    Frame = new Rect(center.X - width / 2, center.Y - height / 2, width, height),
+                    Angle = shape.Angle + crop.Angle, Width = shape.Width * scale,
+                };
+                if (ShapeTouchesArea(shiftedShape, area)) remaining.Add(shiftedShape);
+                continue;
+            }
             if (mark is PictureStroke stroke)
             {
                 var shiftedStroke = stroke with
@@ -225,7 +243,7 @@ public partial class ImageWorkspace
         Point MapPoint(Point point)
         {
             var offset = rotation.Transform(point) - crop.SampleArea.TopLeft;
-            return new Point(offset.X * scale, offset.Y * crop.Bounds.Height / crop.SampleArea.Height);
+            return new Point(offset.X * scale, offset.Y * scaleY);
         }
     }
 }

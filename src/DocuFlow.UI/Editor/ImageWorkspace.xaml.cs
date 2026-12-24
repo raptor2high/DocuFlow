@@ -41,7 +41,7 @@ public partial class ImageWorkspace : UserControl
         PictureDimensions.Text = Dimensions;
 
         AddToolGroup("Select", ("Move", "\uE7C2"), ("Crop", "\uE7A8"));
-        AddToolGroup("Draw", ("Text", TextGlyph), ("Arrow", ArrowGlyph), ("Box", "\uE003"), ("Pen", "\uE70F"));
+        AddToolGroup("Draw", ("Text", TextGlyph), ("Arrow", ArrowGlyph), ("Box", BoxGlyph), ("Pen", "\uE70F"));
         AddToolGroup("Hide", ("Blur", "\uE890"), ("Black", "\uE003"));
         AddToolGroup("Pixel", ("Pixel", "\uE70F"));
         AddToolGroup("AI", ("Eraser", "\uE75C"));
@@ -101,6 +101,7 @@ public partial class ImageWorkspace : UserControl
                     {
                         "Text" => _annotationMode,
                         "Arrow" => _arrowMode.Name,
+                        "Box" => _shapeMode.Name,
                         _ => label,
                     });
                 }
@@ -108,6 +109,7 @@ public partial class ImageWorkspace : UserControl
             };
             if (label == "Text") WireToolPicker(button, "Text and Label", TextVariants, () => _annotationMode, SelectAnnotationMode);
             if (label == "Arrow") WireToolPicker(button, "Arrow tools", ArrowVariants, () => _arrowMode.Name, SelectArrowMode, "DRAW");
+            if (label == "Box") WireToolPicker(button, "Shape tools", ShapeVariants, () => _shapeMode.Name, SelectShapeMode, "DRAW");
             _tools.Add(label, button);
             ToolButtons.Children.Add(button);
         }

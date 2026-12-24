@@ -73,6 +73,7 @@ public partial class ImageWorkspace
                     {
                         "Text" => TextGlyph,
                         "Label" => LabelGlyph,
+                        _ when mark is PictureShape => ShapeVariants.First(variant => variant.Name == mark.Kind).Glyph,
                         _ => ArrowVariants.First(variant => variant.Name == mark.Kind).Glyph,
                     };
                     InspectorContent.Children.Add(ToolCard(mark.Kind, mark.Detail, glyph, () => SelectAnnotationLayer(mark)));

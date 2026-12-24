@@ -48,26 +48,20 @@ public partial class ImageWorkspace
         var stroke = drag.Original;
         var preview = drag.Part switch
         {
-            StrokePart.Draw => stroke with { To = ClampStrokePoint(point) },
-            StrokePart.Start => stroke with { From = ClampStrokePoint(stroke.From + delta) },
-            StrokePart.End => stroke with { To = ClampStrokePoint(stroke.To + delta) },
+            StrokePart.Draw => stroke with { To = ClampImagePoint(point) },
+            StrokePart.Start => stroke with { From = ClampImagePoint(stroke.From + delta) },
+            StrokePart.End => stroke with { To = ClampImagePoint(stroke.To + delta) },
             _ => TranslateStroke(stroke, delta),
         };
         _strokeDrag = drag with { Preview = preview };
         RefreshAnnotationOverlay();
     }
 
-    private Point ClampStrokePoint(Point point) =>
-        new(Math.Clamp(point.X, 0, _pixelWidth), Math.Clamp(point.Y, 0, _pixelHeight));
-
     private PictureStroke TranslateStroke(PictureStroke stroke, Vector offset)
     {
-        offset.X = ClampOffset(offset.X, stroke.From.X, stroke.To.X, _pixelWidth);
-        offset.Y = ClampOffset(offset.Y, stroke.From.Y, stroke.To.Y, _pixelHeight);
+        offset.X = ClampMarkOffset(offset.X, Math.Min(stroke.From.X, stroke.To.X), Math.Max(stroke.From.X, stroke.To.X), _pixelWidth);
+        offset.Y = ClampMarkOffset(offset.Y, Math.Min(stroke.From.Y, stroke.To.Y), Math.Max(stroke.From.Y, stroke.To.Y), _pixelHeight);
         return stroke with { From = stroke.From + offset, To = stroke.To + offset };
-
-        static double ClampOffset(double amount, double first, double second, double extent) =>
-            Math.Clamp(amount, Math.Min(0, -Math.Min(first, second)), Math.Max(0, extent - Math.Max(first, second)));
     }
 
     private bool FinishStrokeDrag(Point point)

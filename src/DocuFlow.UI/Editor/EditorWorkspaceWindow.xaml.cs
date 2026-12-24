@@ -84,6 +84,11 @@ public partial class EditorWorkspaceWindow : Window
             _activePicture.SelectArrowMode(e.Key == Key.A ? "Arrow" : "Line");
             e.Handled = true;
         }
+        else if (e.Key is Key.U or Key.O or Key.N)
+        {
+            _activePicture.SelectShapeMode(e.Key.ToString());
+            e.Handled = true;
+        }
         else if (e.Key == Key.OemBackslash)
         {
             _activePicture.ShowBefore(true);

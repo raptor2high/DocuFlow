@@ -64,6 +64,7 @@ public partial class ImageWorkspace
         UndoButton.IsEnabled = _revisionIndex > 0;
         RedoButton.IsEnabled = _revisionIndex < _revisions.Count;
         BeforeButton.IsEnabled = _revisionIndex > 0 && _tool != "Crop";
+        if (_stepIndicator is not null) _stepIndicator.Text = StepIndicatorText;
         RenderInspector();
         PictureStateChanged?.Invoke();
     }
