@@ -5,8 +5,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Threading;
 
 namespace DocuFlow.UI.Editor;
 
@@ -14,6 +12,11 @@ public partial class ImageWorkspace
 {
     private const string TextGlyph = "\uE8D2";
     private const string LabelGlyph = "\uE8EC";
+    private static readonly ToolVariant[] TextVariants =
+    [
+        new("Text", TextGlyph, "Text in a box", "T"),
+        new("Label", LabelGlyph, "Text on a coloured background"),
+    ];
     private static readonly (string Name, uint Rgb)[] AnnotationPalette =
     [
         ("Red", 0xEF4545), ("Orange", 0xFF8A3D), ("Yellow", 0xFFD754), ("Green", 0x209A60),
@@ -30,171 +33,13 @@ public partial class ImageWorkspace
     private bool _annotationBold = true;
     private bool _annotationOutline;
     private bool _annotationShadow;
-    private readonly DispatcherTimer _annotationCloseTimer = new() { Interval = TimeSpan.FromMilliseconds(180) };
-    private Popup? _annotationPicker;
-    private bool _annotationPickerUsesKeyboard;
+    internal void SelectAnnotationMode(string mode) =>
+        SelectAnnotationMode(TextVariants.First(variant => variant.Name == mode));
 
-    internal void SelectAnnotationMode(string mode)
+    private void SelectAnnotationMode(ToolVariant variant)
     {
-        DismissAnnotationPicker();
-        _annotationMode = mode;
-        var anchor = _tools["Text"];
-        anchor.Content = mode;
-        anchor.Tag = mode == "Text" ? TextGlyph : LabelGlyph;
-        anchor.ToolTip = $"{mode} · Choose Text or Label";
-        AutomationProperties.SetName(anchor, mode);
-        AutomationProperties.SetHelpText(anchor, "Opens the Text and Label picker.");
-        if (anchor.IsChecked != true) anchor.IsChecked = true;
-        else if (_tool != mode) UpdateTool(mode);
-    }
-
-    private void WireAnnotationPicker(RadioButton anchor)
-    {
-        anchor.MouseEnter += (_, _) =>
-        {
-            _annotationCloseTimer.Stop();
-            OpenAnnotationPicker(anchor, keyboard: false);
-        };
-        anchor.MouseLeave += (_, _) => QueueAnnotationPickerClose();
-        anchor.Click += (_, _) => OpenAnnotationPicker(anchor, keyboard: !anchor.IsMouseOver);
-        anchor.PreviewKeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Enter)
-            {
-                OpenAnnotationPicker(anchor, keyboard: true);
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Escape && _annotationPicker is not null)
-            {
-                DismissAnnotationPicker();
-                e.Handled = true;
-            }
-        };
-        anchor.Unloaded += (_, _) => DismissAnnotationPicker();
-        ToolScroll.ScrollChanged += (_, e) =>
-        {
-            if (e.VerticalChange != 0) DismissAnnotationPicker();
-        };
-        _annotationCloseTimer.Tick += (_, _) =>
-        {
-            _annotationCloseTimer.Stop();
-            if (!anchor.IsMouseOver && _annotationPicker?.Child?.IsMouseOver != true)
-                DismissAnnotationPicker();
-        };
-    }
-
-    private void QueueAnnotationPickerClose()
-    {
-        if (_annotationPicker is null || _annotationPickerUsesKeyboard) return;
-        _annotationCloseTimer.Stop();
-        _annotationCloseTimer.Start();
-    }
-
-    internal void DismissAnnotationPicker()
-    {
-        _annotationCloseTimer.Stop();
-        var picker = _annotationPicker;
-        _annotationPicker = null;
-        _annotationPickerUsesKeyboard = false;
-        if (picker is not null) picker.IsOpen = false;
-    }
-
-    private void OpenAnnotationPicker(RadioButton anchor, bool keyboard)
-    {
-        if (_annotationPicker is not null)
-        {
-            if (keyboard) DismissAnnotationPicker();
-            else return;
-        }
-
-        var choices = new StackPanel { MinWidth = 248 };
-        KeyboardNavigation.SetDirectionalNavigation(choices, KeyboardNavigationMode.Cycle);
-        KeyboardNavigation.SetTabNavigation(choices, KeyboardNavigationMode.Cycle);
-        bool animate = !ThemeManager.Current.AnimationsSuppressed;
-        var panel = new Border
-        {
-            Child = choices, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(5),
-            Opacity = animate ? 0 : 1,
-        };
-        panel.SetResourceReference(BackgroundProperty, "Orbit.Surface");
-        panel.SetResourceReference(BorderBrushProperty, "Orbit.Stroke");
-        AutomationProperties.SetName(panel, "Text and Label");
-        panel.MouseEnter += (_, _) => _annotationCloseTimer.Stop();
-        panel.MouseLeave += (_, _) => QueueAnnotationPickerClose();
-        panel.IsKeyboardFocusWithinChanged += (_, _) =>
-        {
-            if (_annotationPickerUsesKeyboard && !panel.IsKeyboardFocusWithin) DismissAnnotationPicker();
-        };
-        panel.PreviewKeyDown += (_, e) =>
-        {
-            if (e.Key != Key.Escape) return;
-            e.Handled = true;
-            DismissAnnotationPicker();
-            anchor.Focus();
-        };
-
-        var popup = new Popup
-        {
-            Child = panel, PlacementTarget = anchor, Placement = PlacementMode.Right,
-            AllowsTransparency = true, StaysOpen = true,
-        };
-        var text = AddMode("Text", "Text in a box", TextGlyph, "T");
-        var label = AddMode("Label", "Text on a coloured background", LabelGlyph);
-        _annotationPicker = popup;
-        _annotationPickerUsesKeyboard = keyboard;
-        popup.Opened += (_, _) =>
-        {
-            if (animate)
-            {
-                panel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140))
-                {
-                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-                    FillBehavior = FillBehavior.Stop,
-                });
-                panel.Opacity = 1;
-            }
-            if (keyboard) (_annotationMode == "Text" ? text : label).Focus();
-        };
-        popup.IsOpen = true;
-
-        Button AddMode(string name, string description, string glyph, string shortcut = "")
-        {
-            var row = new DockPanel();
-            var marker = Label(_annotationMode == name ? "\uE73E" : "", "Orbit.Glyph");
-            marker.Width = 18;
-            marker.SetResourceReference(ForegroundProperty, "Orbit.AccentText");
-            row.Children.Add(marker);
-            var icon = Label(glyph, "Orbit.Glyph");
-            icon.Margin = new Thickness(4, 0, 10, 0);
-            row.Children.Add(icon);
-            if (shortcut.Length > 0)
-            {
-                var key = Label(shortcut);
-                key.VerticalAlignment = VerticalAlignment.Center;
-                key.Margin = new Thickness(8, 0, 0, 0);
-                DockPanel.SetDock(key, Dock.Right);
-                row.Children.Add(key);
-            }
-            var copy = new StackPanel();
-            copy.Children.Add(Label(name, "Orbit.Text.BodyStrong"));
-            copy.Children.Add(Label(description));
-            row.Children.Add(copy);
-            var item = new Button
-            {
-                Content = row, Style = (Style)FindResource("Orbit.Button.Subtle"),
-                HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(6, 5, 6, 5),
-            };
-            if (_annotationMode == name) item.SetResourceReference(BackgroundProperty, "Orbit.AccentSubtle");
-            AutomationProperties.SetName(item, name);
-            AutomationProperties.SetHelpText(item, description);
-            item.Click += (_, _) =>
-            {
-                SelectAnnotationMode(name);
-                anchor.Focus();
-            };
-            choices.Children.Add(item);
-            return item;
-        }
+        _annotationMode = variant.Name;
+        ApplyToolVariant("Text", variant, "Choose Text or Label");
     }
 
     private void RenderAnnotationOptions(TextBlock title)
@@ -204,7 +49,12 @@ public partial class ImageWorkspace
         ToolOptions.Children.Add(title);
 
         var colour = new SolidColorBrush(AnnotationColor(_annotationRgb));
-        AddAnnotationPalette(colour);
+        AddAnnotationPalette(_annotationRgb, rgb =>
+        {
+            _annotationRgb = rgb;
+            colour.Color = AnnotationColor(rgb);
+            UpdateAnnotationStyle(sizeChanged: false);
+        });
         AddAnnotationSegments("Text size", ["S", "M", "L", "XL"], _annotationSize, index =>
         {
             _annotationSize = index;
@@ -279,7 +129,7 @@ public partial class ImageWorkspace
         }
     }
 
-    private void AddAnnotationPalette(SolidColorBrush colour)
+    private void AddAnnotationPalette(uint selectedRgb, Action<uint> changeColour, (string Name, uint Rgb)[]? palette = null)
     {
         var row = new StackPanel
         {
@@ -289,7 +139,7 @@ public partial class ImageWorkspace
         var swatches = new List<(RadioButton Button, uint Rgb)>();
         var hex = new TextBox
         {
-            Text = $"#{_annotationRgb:X6}", Width = 86, Height = 32, MaxLength = 7,
+            Text = $"#{selectedRgb:X6}", Width = 86, Height = 32, MaxLength = 7,
             FontSize = 12.5, Margin = new Thickness(8, 0, 0, 0),
             Padding = new Thickness(8, 0, 6, 0), VerticalContentAlignment = VerticalAlignment.Center,
             ToolTip = "Enter a six-digit hex colour",
@@ -298,12 +148,12 @@ public partial class ImageWorkspace
         hex.SetResourceReference(BorderBrushProperty, "Orbit.Stroke");
         AutomationProperties.SetName(hex, "Custom hex colour");
         bool updating = false;
-        uint displayedRgb = _annotationRgb;
-        foreach (var (name, rgb) in AnnotationPalette)
+        uint displayedRgb = selectedRgb;
+        foreach (var (name, rgb) in palette ?? AnnotationPalette)
         {
             var swatch = new RadioButton
             {
-                Background = new SolidColorBrush(AnnotationColor(rgb)), IsChecked = rgb == _annotationRgb,
+                Background = new SolidColorBrush(AnnotationColor(rgb)), IsChecked = rgb == selectedRgb,
                 Style = (Style)FindResource("AnnotationSwatch"), ToolTip = $"{name} · #{rgb:X6}",
             };
             AutomationProperties.SetName(swatch, name);
@@ -319,7 +169,7 @@ public partial class ImageWorkspace
         hex.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter) { ReadHex(); e.Handled = true; }
-            else if (e.Key == Key.Escape) { hex.Text = $"#{_annotationRgb:X6}"; e.Handled = true; }
+            else if (e.Key == Key.Escape) { hex.Text = $"#{displayedRgb:X6}"; e.Handled = true; }
         };
         ToolOptions.Children.Add(row);
 
@@ -331,18 +181,17 @@ public partial class ImageWorkspace
                 if (displayedRgb != rgb) SetColour(rgb);
                 else hex.Text = $"#{displayedRgb:X6}";
             }
-            else hex.Text = $"#{_annotationRgb:X6}";
+            else hex.Text = $"#{displayedRgb:X6}";
         }
 
         void SetColour(uint rgb)
         {
             updating = true;
-            displayedRgb = _annotationRgb = rgb;
-            colour.Color = AnnotationColor(rgb);
+            displayedRgb = rgb;
             hex.Text = $"#{rgb:X6}";
             foreach (var (button, swatchRgb) in swatches) button.IsChecked = swatchRgb == rgb;
             updating = false;
-            UpdateAnnotationStyle(sizeChanged: false);
+            changeColour(rgb);
         }
     }
 

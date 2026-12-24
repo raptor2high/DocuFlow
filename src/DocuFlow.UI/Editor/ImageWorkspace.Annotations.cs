@@ -138,7 +138,7 @@ public partial class ImageWorkspace
     {
         if (_annotationDraft is not { } draft || _annotationInput is not { } input) return;
         var text = AnnotationText(draft, input.Text);
-        var previous = CurrentAnnotations.FirstOrDefault(label => label.Id == draft.Id);
+        var previous = CurrentAnnotations.OfType<PictureAnnotation>().FirstOrDefault(label => label.Id == draft.Id);
         EndAnnotationInput();
         if (string.IsNullOrWhiteSpace(text) || (previous is not null && previous.Text == text &&
             previous.Size == draft.Size && previous.Rgb == draft.Rgb && previous.Appearance == draft.Appearance)) return;
@@ -146,14 +146,14 @@ public partial class ImageWorkspace
         CommitAnnotation(label, $"{(previous is null ? "Added" : "Edited")} {label.Kind.ToLowerInvariant()}");
     }
 
-    private void CommitAnnotation(PictureAnnotation label, string description)
+    private void CommitAnnotation(PictureMark mark, string description)
     {
-        var labels = CurrentAnnotations.ToList();
-        int index = labels.FindIndex(item => item.Id == label.Id);
-        if (index < 0) labels.Add(label);
-        else labels[index] = label;
-        _selectedAnnotation = label.Id;
-        AddRevision(new PictureRevision(CurrentPreview, _pixelWidth, _pixelHeight, null, labels, description, label.Text));
+        var marks = CurrentAnnotations.ToList();
+        int index = marks.FindIndex(item => item.Id == mark.Id);
+        if (index < 0) marks.Add(mark);
+        else marks[index] = mark;
+        _selectedAnnotation = mark.Id;
+        AddRevision(new PictureRevision(CurrentPreview, _pixelWidth, _pixelHeight, null, marks, description, mark.Detail));
         RefreshPicture();
     }
 
@@ -170,7 +170,7 @@ public partial class ImageWorkspace
             ArrangeAnnotationInput();
         }
         else if (_tool == "Text" && !sizeChanged &&
-            CurrentAnnotations.FirstOrDefault(item => item.Id == _selectedAnnotation) is { Appearance: not null } selected)
+            CurrentAnnotations.OfType<PictureAnnotation>().FirstOrDefault(item => item.Id == _selectedAnnotation) is { Appearance: not null } selected)
         {
             var formatted = FitAnnotation(selected with { Rgb = _annotationRgb, Appearance = CurrentTextAppearance });
             if (formatted != selected) CommitAnnotation(formatted, "Formatted text");
@@ -182,12 +182,13 @@ public partial class ImageWorkspace
         }
     }
 
-    private void SelectAnnotationLayer(PictureAnnotation label)
+    private void SelectAnnotationLayer(PictureMark mark)
     {
         FinishPendingAnnotation();
-        if (_tool is not ("Move" or "Text" or "Label")) _tools["Move"].IsChecked = true;
-        _selectedAnnotation = label.Id;
-        if (_tool == label.Kind) SyncAnnotationOptions(label);
+        if (_tool != "Move" && (mark is PictureStroke || _tool is not ("Text" or "Label")))
+            _tools["Move"].IsChecked = true;
+        _selectedAnnotation = mark.Id;
+        if (mark is PictureAnnotation label && _tool == label.Kind) SyncAnnotationOptions(label);
         RefreshAnnotationOverlay();
         CanvasViewport.Focus();
     }
@@ -200,7 +201,7 @@ public partial class ImageWorkspace
             CanvasViewport.Focus();
             return true;
         }
-        if (key == Key.Escape && _textBoxStart is not null)
+        if (key == Key.Escape && (_textBoxStart is not null || _strokeDrag is not null))
         {
             CancelAnnotationDrag();
             return true;
@@ -214,22 +215,28 @@ public partial class ImageWorkspace
             return true;
         }
         if (key != Key.Delete) return false;
-        var label = CurrentAnnotations.FirstOrDefault(item => item.Id == id);
-        if (label is null) return false;
+        var mark = CurrentAnnotations.FirstOrDefault(item => item.Id == id);
+        if (mark is null) return false;
         CancelAnnotationDrag();
         _selectedAnnotation = null;
         AddRevision(new PictureRevision(CurrentPreview, _pixelWidth, _pixelHeight, null,
-            CurrentAnnotations.Where(item => item.Id != id).ToArray(), $"Deleted {label.Kind.ToLowerInvariant()}", label.Text));
+            CurrentAnnotations.Where(item => item.Id != id).ToArray(), $"Deleted {mark.Kind.ToLowerInvariant()}", mark.Detail));
         RefreshPicture();
         return true;
     }
 
-    private PictureAnnotation? HitAnnotation(Point point)
+    private PictureMark? HitAnnotation(Point point)
     {
         if (!new Rect(0, 0, _pixelWidth, _pixelHeight).Contains(point)) return null;
         for (int i = CurrentAnnotations.Count - 1; i >= 0; i--)
         {
-            var label = CurrentAnnotations[i];
+            var mark = CurrentAnnotations[i];
+            if (mark is PictureStroke stroke)
+            {
+                if (_tool == "Move" && HitStroke(stroke, point)) return stroke;
+                continue;
+            }
+            var label = (PictureAnnotation)mark;
             var bounds = AnnotationRect(label, FormatAnnotation(label, Brushes.Black));
             var inverse = AnnotationMatrix(label);
             inverse.Invert();
@@ -260,13 +267,24 @@ public partial class ImageWorkspace
 
     private bool HandleAnnotationPointerDown(Point point, MouseButtonEventArgs e)
     {
+        if (IsStrokeTool(_tool)) return BeginStroke(point);
         if (_tool is not ("Move" or "Text" or "Label")) return false;
         var inputWasOpen = _annotationInput is not null;
         FinishPendingAnnotation();
         var selected = CurrentAnnotations.FirstOrDefault(item => item.Id == _selectedAnnotation);
-        var grip = selected is null ? null : AnnotationGrip(selected, point);
-        var label = grip is not null ? selected : HitAnnotation(point);
-        if (label is not null)
+        var grip = selected is PictureAnnotation selectedLabel ? AnnotationGrip(selectedLabel, point) : null;
+        var strokeGrip = _tool == "Move" && selected is PictureStroke selectedStroke ? StrokeGrip(selectedStroke, point) : null;
+        var mark = grip is not null || strokeGrip is not null ? selected : HitAnnotation(point);
+        if (mark is PictureStroke stroke)
+        {
+            _selectedAnnotation = stroke.Id;
+            if (CanvasViewport.CaptureMouse())
+                _strokeDrag = new StrokeDrag(stroke, point, strokeGrip ?? StrokePart.Body, stroke);
+            CanvasViewport.Focus();
+            RefreshAnnotationOverlay();
+            return true;
+        }
+        if (mark is PictureAnnotation label)
         {
             _selectedAnnotation = label.Id;
             if (e.ClickCount == 2 && grip is null)
@@ -325,6 +343,11 @@ public partial class ImageWorkspace
 
     private bool UpdateAnnotationPointer(Point point)
     {
+        if (_strokeDrag is { } stroke)
+        {
+            UpdateStrokeDrag(stroke, point);
+            return true;
+        }
         if (_textBoxStart is Point start)
         {
             _textBoxFrame = new Rect(start, new Point(Math.Clamp(point.X, 0, _pixelWidth),
@@ -371,13 +394,20 @@ public partial class ImageWorkspace
             return true;
         }
 
+        if (IsStrokeTool(_tool))
+        {
+            CanvasViewport.Cursor = InsidePicture(point) ? Cursors.Cross : null;
+            return false;
+        }
         if (_tool is not ("Move" or "Text" or "Label")) return false;
         var selected = CurrentAnnotations.FirstOrDefault(item => item.Id == _selectedAnnotation);
-        if (selected is not null && AnnotationGrip(selected, point) is { } grip)
+        if (selected is PictureAnnotation selectedLabel && AnnotationGrip(selectedLabel, point) is { } grip)
         {
             CanvasViewport.Cursor = grip.Reflow ? Cursors.SizeWE :
                 (grip.At.X == 0) == (grip.At.Y == 0) ? Cursors.SizeNWSE : Cursors.SizeNESW;
         }
+        else if (_tool == "Move" && selected is PictureStroke selectedStroke && StrokeGrip(selectedStroke, point) is not null)
+            CanvasViewport.Cursor = Cursors.Cross;
         else if (HitAnnotation(point) is not null) CanvasViewport.Cursor = Cursors.SizeAll;
         else
         {
@@ -394,6 +424,7 @@ public partial class ImageWorkspace
 
     private bool FinishAnnotationDrag(Point point)
     {
+        if (FinishStrokeDrag(point)) return true;
         if (_textBoxStart is Point start)
         {
             UpdateAnnotationPointer(point);
@@ -422,6 +453,7 @@ public partial class ImageWorkspace
     private void CancelAnnotationDrag()
     {
         if (!HasAnnotationGesture) return;
+        _strokeDrag = null;
         _annotationDrag = null;
         _textBoxStart = null;
         _textBoxFrame = null;
@@ -429,5 +461,5 @@ public partial class ImageWorkspace
         RefreshAnnotationOverlay();
     }
 
-    private bool HasAnnotationGesture => _annotationDrag is not null || _textBoxStart.HasValue;
+    private bool HasAnnotationGesture => _annotationDrag is not null || _strokeDrag is not null || _textBoxStart.HasValue;
 }

@@ -7,7 +7,7 @@ namespace DocuFlow.UI.Editor;
 public partial class ImageWorkspace
 {
     private sealed record PictureRevision(BitmapSource Preview, int Width, int Height, CropEdit? Crop,
-        IReadOnlyList<PictureAnnotation> Annotations, string Description, string Detail);
+        IReadOnlyList<PictureMark> Annotations, string Description, string Detail);
     private readonly List<PictureRevision> _revisions = [];
     private int _revisionIndex;
     private PictureRevision? _savedRevision;
@@ -19,7 +19,7 @@ public partial class ImageWorkspace
     internal event Action? PictureStateChanged;
     private PictureRevision? CurrentRevision => _revisionIndex == 0 ? null : _revisions[_revisionIndex - 1];
     private BitmapSource CurrentPreview => CurrentRevision?.Preview ?? _picture;
-    private IReadOnlyList<PictureAnnotation> CurrentAnnotations => CurrentRevision?.Annotations ?? [];
+    private IReadOnlyList<PictureMark> CurrentAnnotations => CurrentRevision?.Annotations ?? [];
     internal bool HasUnsavedChanges => !ReferenceEquals(CurrentRevision, _savedRevision) &&
         (_revisionIndex != 0 || _savedRevision is not null);
 
@@ -34,8 +34,8 @@ public partial class ImageWorkspace
             return;
         }
 
-        var labels = CropAnnotations(CurrentAnnotations, edit);
-        AddRevision(new PictureRevision(preview, edit.Bounds.Width, edit.Bounds.Height, edit, labels,
+        var marks = CropAnnotations(CurrentAnnotations, edit);
+        AddRevision(new PictureRevision(preview, edit.Bounds.Width, edit.Bounds.Height, edit, marks,
             "Cropped picture", $"{edit.Bounds.Width:N0} × {edit.Bounds.Height:N0} px"));
         _selectedAnnotation = null;
         bool keepCropPanel = _quickTool == QuickTool.Crop;
@@ -136,19 +136,20 @@ public partial class ImageWorkspace
     private void OpenExport(bool saveCopy)
     {
         FinishPendingAnnotation();
+        CancelAnnotationDrag();
         ShowBefore(false);
         var revision = CurrentRevision;
         var edits = _revisions.Take(_revisionIndex).Select(item => item.Crop).OfType<CropEdit>().ToArray();
-        var labels = CurrentAnnotations;
+        var marks = CurrentAnnotations;
         int width = _pixelWidth, height = _pixelHeight;
         BitmapSource RenderFullImage()
         {
             var image = _loadOriginal();
             foreach (var crop in edits) image = RenderCrop(image, crop, preview: false);
-            return CompositeAnnotations(image, labels, width, height);
+            return CompositeAnnotations(image, marks, width, height);
         }
 
-        var preview = CompositeAnnotations(CurrentPreview, labels, width, height);
+        var preview = CompositeAnnotations(CurrentPreview, marks, width, height);
         var dialog = new ImageExportPreviewWindow(DocumentName, preview, width, height,
             FilePath, RenderFullImage)
         {

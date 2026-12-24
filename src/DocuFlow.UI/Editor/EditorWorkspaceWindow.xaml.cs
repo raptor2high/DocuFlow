@@ -79,6 +79,11 @@ public partial class EditorWorkspaceWindow : Window
             _activePicture.SelectAnnotationMode("Text");
             e.Handled = true;
         }
+        else if (e.Key is Key.A or Key.L)
+        {
+            _activePicture.SelectArrowMode(e.Key == Key.A ? "Arrow" : "Line");
+            e.Handled = true;
+        }
         else if (e.Key == Key.OemBackslash)
         {
             _activePicture.ShowBefore(true);
@@ -94,7 +99,7 @@ public partial class EditorWorkspaceWindow : Window
 
     protected override void OnDeactivated(EventArgs e)
     {
-        _activePicture?.DismissAnnotationPicker();
+        _activePicture?.DismissToolPicker();
         _activePicture?.ShowBefore(false);
         base.OnDeactivated(e);
     }

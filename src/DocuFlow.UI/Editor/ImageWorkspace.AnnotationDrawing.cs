@@ -9,10 +9,17 @@ public partial class ImageWorkspace
 {
     private enum TextBackground { Plain, Filled, Contrast }
     private sealed record TextAppearance(int Face, bool Bold, bool Outline, bool Shadow, TextBackground Background);
-    private sealed record PictureAnnotation(Guid Id, string Text, Point At, double Size, double LineWidth, uint Rgb,
-        double Angle = 0, TextAppearance? Appearance = null, double MinimumWidth = 0)
+    private abstract record PictureMark(Guid Id)
     {
-        public string Kind => Appearance is null ? "Label" : "Text";
+        public abstract string Kind { get; }
+        public abstract string Detail { get; }
+    }
+
+    private sealed record PictureAnnotation(Guid Id, string Text, Point At, double Size, double LineWidth, uint Rgb,
+        double Angle = 0, TextAppearance? Appearance = null, double MinimumWidth = 0) : PictureMark(Id)
+    {
+        public override string Kind => Appearance is null ? "Label" : "Text";
+        public override string Detail => Text;
     }
     private static readonly Typeface LabelTypeface = new(new FontFamily("Segoe UI"), FontStyles.Normal,
         FontWeights.SemiBold, FontStretches.Normal);
@@ -122,7 +129,7 @@ public partial class ImageWorkspace
         AnnotationArtwork.Width = CanvasPicture.Width;
         AnnotationArtwork.Height = CanvasPicture.Height;
         AnnotationRotation.Angle = CropRotation.Angle;
-        if (_showBefore || (CurrentAnnotations.Count == 0 && _textBoxFrame is null))
+        if (_showBefore || (CurrentAnnotations.Count == 0 && _textBoxFrame is null && _strokeDrag is null))
         {
             AnnotationArtwork.Source = null;
         }
@@ -137,10 +144,13 @@ public partial class ImageWorkspace
                 foreach (var entry in CurrentAnnotations)
                 {
                     if (_annotationDraft?.Id == entry.Id) continue;
-                    var label = _annotationDrag?.Preview.Id == entry.Id ? _annotationDrag.Preview : entry;
-                    bool selected = _selectedAnnotation == label.Id && (_tool is "Text" or "Label" or "Move");
-                    DrawAnnotation(drawing, label, selected ? 7 / AnnotationScale : 0);
+                    var mark = PreviewMark(entry);
+                    bool selected = _selectedAnnotation == mark.Id &&
+                        (_tool == "Move" || (mark is PictureAnnotation && (_tool is "Text" or "Label")));
+                    DrawPictureMark(drawing, mark, selected ? 7 / AnnotationScale : 0);
                 }
+                if (_strokeDrag is { Part: StrokePart.Draw } stroke)
+                    DrawStroke(drawing, stroke.Preview);
                 if (_textBoxFrame is Rect frame)
                 {
                     var edge = new Pen(Brushes.White, 1 / AnnotationScale) { DashStyle = DashStyles.Dash };
@@ -153,16 +163,29 @@ public partial class ImageWorkspace
         ArrangeAnnotationInput();
     }
 
-    private static BitmapSource CompositeAnnotations(BitmapSource image, IReadOnlyList<PictureAnnotation> labels, int width, int height)
+    private PictureMark PreviewMark(PictureMark mark)
     {
-        if (labels.Count == 0) return image;
+        if (_annotationDrag?.Preview.Id == mark.Id) return _annotationDrag.Preview;
+        if (_strokeDrag?.Preview.Id == mark.Id) return _strokeDrag.Preview;
+        return mark;
+    }
+
+    private static void DrawPictureMark(DrawingContext drawing, PictureMark mark, double grip = 0)
+    {
+        if (mark is PictureAnnotation label) DrawAnnotation(drawing, label, grip);
+        else if (mark is PictureStroke stroke) DrawStroke(drawing, stroke, grip);
+    }
+
+    private static BitmapSource CompositeAnnotations(BitmapSource image, IReadOnlyList<PictureMark> marks, int width, int height)
+    {
+        if (marks.Count == 0) return image;
         var view = new DrawingVisual();
         RenderOptions.SetBitmapScalingMode(view, BitmapScalingMode.HighQuality);
         using (var drawing = view.RenderOpen())
         {
             drawing.PushTransform(new ScaleTransform((double)image.PixelWidth / width, (double)image.PixelHeight / height));
             drawing.DrawImage(image, new Rect(0, 0, width, height));
-            foreach (var label in labels) DrawAnnotation(drawing, label);
+            foreach (var mark in marks) DrawPictureMark(drawing, mark);
         }
         var result = new RenderTargetBitmap(image.PixelWidth, image.PixelHeight, 96, 96, PixelFormats.Pbgra32);
         result.Render(view);
@@ -170,24 +193,39 @@ public partial class ImageWorkspace
         return result;
     }
 
-    private static IReadOnlyList<PictureAnnotation> CropAnnotations(IReadOnlyList<PictureAnnotation> labels, CropEdit crop)
+    private static IReadOnlyList<PictureMark> CropAnnotations(IReadOnlyList<PictureMark> marks, CropEdit crop)
     {
-        if (labels.Count == 0) return labels;
+        if (marks.Count == 0) return marks;
         var scale = (double)crop.Bounds.Width / crop.SampleArea.Width;
         var rotation = new RotateTransform(crop.Angle, crop.SourceWidth / 2d, crop.SourceHeight / 2d);
         var area = new Rect(0, 0, crop.Bounds.Width, crop.Bounds.Height);
-        var remaining = new List<PictureAnnotation>();
-        foreach (var label in labels)
+        var remaining = new List<PictureMark>();
+        foreach (var mark in marks)
         {
-            var at = rotation.Transform(label.At) - crop.SampleArea.TopLeft;
+            if (mark is PictureStroke stroke)
+            {
+                var shiftedStroke = stroke with
+                {
+                    From = MapPoint(stroke.From), To = MapPoint(stroke.To), Width = stroke.Width * scale,
+                };
+                if (StrokeTouchesArea(shiftedStroke, area)) remaining.Add(shiftedStroke);
+                continue;
+            }
+            var label = (PictureAnnotation)mark;
             var shifted = label with
             {
-                At = new Point(at.X * scale, at.Y * crop.Bounds.Height / crop.SampleArea.Height),
+                At = MapPoint(label.At),
                 Size = label.Size * scale, LineWidth = label.LineWidth * scale,
                 Angle = label.Angle + crop.Angle, MinimumWidth = label.MinimumWidth * scale,
             };
             if (area.IntersectsWith(AnnotationBounds(shifted))) remaining.Add(shifted);
         }
         return remaining;
+
+        Point MapPoint(Point point)
+        {
+            var offset = rotation.Transform(point) - crop.SampleArea.TopLeft;
+            return new Point(offset.X * scale, offset.Y * crop.Bounds.Height / crop.SampleArea.Height);
+        }
     }
 }

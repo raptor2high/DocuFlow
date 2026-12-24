@@ -36,11 +36,12 @@ public partial class ImageWorkspace : UserControl
         _originalHeight = _pixelHeight = height;
         _loadOriginal = loadOriginal ?? (() => picture);
         InitializeComponent();
+        InitializeToolPicker();
         CanvasPicture.Source = picture;
         PictureDimensions.Text = Dimensions;
 
         AddToolGroup("Select", ("Move", "\uE7C2"), ("Crop", "\uE7A8"));
-        AddToolGroup("Draw", ("Text", "\uE8D2"), ("Arrow", "\uE72A"), ("Box", "\uE003"), ("Pen", "\uE70F"));
+        AddToolGroup("Draw", ("Text", TextGlyph), ("Arrow", ArrowGlyph), ("Box", "\uE003"), ("Pen", "\uE70F"));
         AddToolGroup("Hide", ("Blur", "\uE890"), ("Black", "\uE003"));
         AddToolGroup("Pixel", ("Pixel", "\uE70F"));
         AddToolGroup("AI", ("Eraser", "\uE75C"));
@@ -96,11 +97,17 @@ public partial class ImageWorkspace : UserControl
                         _quickTool = null;
                         if (_inspector == Inspector.Simple) RenderInspector();
                     }
-                    UpdateTool(label == "Text" ? _annotationMode : label);
+                    UpdateTool(label switch
+                    {
+                        "Text" => _annotationMode,
+                        "Arrow" => _arrowMode.Name,
+                        _ => label,
+                    });
                 }
                 if (button.IsLoaded) button.BringIntoView();
             };
-            if (label == "Text") WireAnnotationPicker(button);
+            if (label == "Text") WireToolPicker(button, "Text and Label", TextVariants, () => _annotationMode, SelectAnnotationMode);
+            if (label == "Arrow") WireToolPicker(button, "Arrow tools", ArrowVariants, () => _arrowMode.Name, SelectArrowMode, "DRAW");
             _tools.Add(label, button);
             ToolButtons.Children.Add(button);
         }

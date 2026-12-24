@@ -67,9 +67,16 @@ public partial class ImageWorkspace
                 break;
             case Inspector.Layers:
                 Section("Layers", "The original picture is the base layer.");
-                foreach (var label in CurrentAnnotations.Reverse())
-                    InspectorContent.Children.Add(ToolCard(label.Kind, label.Text, label.Appearance is null ? LabelGlyph : TextGlyph,
-                        () => SelectAnnotationLayer(label)));
+                foreach (var mark in CurrentAnnotations.Reverse())
+                {
+                    var glyph = mark.Kind switch
+                    {
+                        "Text" => TextGlyph,
+                        "Label" => LabelGlyph,
+                        _ => ArrowVariants.First(variant => variant.Name == mark.Kind).Glyph,
+                    };
+                    InspectorContent.Children.Add(ToolCard(mark.Kind, mark.Detail, glyph, () => SelectAnnotationLayer(mark)));
+                }
                 InspectorContent.Children.Add(ToolCard("Original picture", Dimensions, "\uEB9F"));
                 break;
             case Inspector.History:

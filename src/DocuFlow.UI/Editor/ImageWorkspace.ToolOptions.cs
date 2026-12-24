@@ -7,6 +7,34 @@ namespace DocuFlow.UI.Editor;
 
 public partial class ImageWorkspace
 {
+    private const string ArrowGlyph = "\uE72A";
+    private const uint ArrowRed = 0xE8453C;
+    private static readonly ToolVariant[] ArrowVariants =
+    [
+        new("Arrow", ArrowGlyph, "Drag to point at something", "A"),
+        new("Line", "\uE738", "Drag to draw a straight line", "L"),
+        new("Double arrow", "\uE8AB", "Drag: an arrow with a head at each end"),
+    ];
+    private static readonly (string Name, uint Rgb)[] ArrowPalette =
+    [
+        ("Red", ArrowRed), ("Orange", 0xFF8A3D), ("Yellow", 0xFFD84D), ("Green", 0x1E9E5A),
+        ("Blue", 0x0A64E0), ("Magenta", 0xD6409F), ("White", 0xFFFFFF), ("Black", 0x000000),
+    ];
+
+    private ToolVariant _arrowMode = ArrowVariants[0];
+    private uint _arrowRgb = ArrowRed;
+    private int _arrowSize = 1;
+
+    internal void SelectArrowMode(string mode) =>
+        SelectArrowMode(ArrowVariants.First(variant => variant.Name == mode));
+
+    private void SelectArrowMode(ToolVariant variant)
+    {
+        _arrowMode = variant;
+        ApplyToolVariant("Arrow", variant, "Choose Arrow, Line or Double arrow",
+            variant.Name == "Double arrow" ? "Both" : variant.Name);
+    }
+
     private void RenderToolOptions()
     {
         ToolOptions.Children.Clear();
@@ -17,6 +45,7 @@ public partial class ImageWorkspace
             "Crop" => CropHint,
             "Text" => "Drag a box and type · Enter to place · Drag to move · Use handles to resize · Double-click to edit",
             "Label" => "Click to type · Enter to place · Drag to move · Double-click to edit",
+            "Arrow" or "Line" or "Double arrow" => _arrowMode.Description,
             _ => _tool,
         };
         var title = Label(_tool == "Move" ? "Move around" : _tool, "Orbit.Text.BodyStrong");
@@ -60,8 +89,11 @@ public partial class ImageWorkspace
                 RenderAnnotationOptions(title);
                 break;
             case "Arrow":
-                AddPicker("Arrow style", ["Arrow", "Double arrow", "Line"]);
-                AddSwatches();
+            case "Line":
+            case "Double arrow":
+                AddAnnotationPalette(_arrowRgb, rgb => _arrowRgb = rgb, ArrowPalette);
+                AddAnnotationSegments("Stroke size", ["S", "M", "L", "XL"], _arrowSize, index => _arrowSize = index);
+                AddAnnotationHint(_arrowMode.Description);
                 break;
             case "Box":
                 AddPicker("Shape", ["Box", "Circle", "Numbered step"]);
